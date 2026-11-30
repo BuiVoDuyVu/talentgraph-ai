@@ -35,3 +35,5 @@ Effective 2026-11-30 at 08:41 AM, Bùi Võ Duy Vũ replaced Autonomous Developme
 ## Phase 2 local engineering
 
 Phase 1 is complete (10/10). Use local main and task branches as described in CONTRIBUTING.md. Set repo-local identity to TalentGraph AI Local <demo@example.invalid>. Keep zero remotes and use no push or destructive Git commands. Before staging, inspect files for credentials and personal emails. Keep .env.example placeholder-only and test with mock AI first. On Windows select Java 21 through JAVA_HOME for mvn.cmd and use npm.cmd for frontend tasks.
+
+When Codex's workspace-write sandbox mounts .git read-only, Codex authors and verifies tracked files and inspects Git state with read-only commands. Antigravity acts as Release Manager for sanctioned local-only Git writes, including repository initialization, repo-local configuration, staging, commits and task branches. For TG-011, Antigravity creates the handoff commit, then independently runs the verifier on the clean tree.

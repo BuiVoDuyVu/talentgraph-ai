@@ -16,6 +16,6 @@
 | 2026-11-30 | TG-008 Round 1 remediation | USD 0 | USD 0 recorded | Local documentation and model checks. No new holds or paid calls. |
 | 2026-11-30 | TG-009 ADR design verification | USD 0 | USD 0 recorded | Local design and static checks. |
 | 2026-11-30 | TG-010 UI/UX specification | USD 0 | USD 0 recorded | Local verification and Starter quota checkpoint. Zero new holds or commitments. |
-| 2026-11-30 | TG-011 local repository preparation | USD 0 | USD 0 recorded | Offline foundation files. Zero paid calls or holds. |
+| 2026-11-30 | TG-011 v0.1.0 repository and review handoff | USD 0 | USD 0 recorded | Local Git inspection and offline verification. Zero paid calls or holds. |
 
 Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not been independently reconciled. Approved spend for this task is USD 0. Before any paid use, reconcile billing and outstanding reservations, present the estimate, maximum exposure and remaining allowance, and obtain explicit owner approval. The [budget policy](product/BUDGET-POLICY.md) defines envelopes, taxes and ambiguous charges.

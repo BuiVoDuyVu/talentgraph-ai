@@ -63,7 +63,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 
 | Milestone | ID | Task | Status |
 |---|---|---|---|
-| M2.1 | TG-011 | Repository & AGENTS.md | BLOCKED |
+| M2.1 | TG-011 | Repository & AGENTS.md | IN_REVIEW |
 | M2.1 | TG-012 | Spring Boot Setup | PLANNED |
 | M2.1 | TG-013 | React Setup | PLANNED |
 | M2.1 | TG-014 | PostgreSQL, pgvector & Flyway | PLANNED |
