@@ -1,0 +1,74 @@
+# TalentGraph AI — Acceptance log
+
+| Date | Task | Baseline | Status | Evidence |
+|---|---|---|---|---|
+| 2026-11-29 | TG-001 | v0.2.0 | ACCEPTED | Product Owner Bùi Võ Duy Vũ explicitly approved in chat; screenshot shows F:\talentgraph-ai containing extracted package folder. Local contents were verified later as recorded below. |
+| 2026-11-29 | TG-002 | v0.1.0 | IN_REVIEW | SRS, USER-STORIES and ACCEPTANCE-SCENARIOS drafted and submitted for review. Historical entry superseded for review by v0.2.0. |
+| 2026-11-29 | TG-001 | v0.3.0 | IN_REVIEW | Budget amendment reviewed and documentation corrected. Product Owner approval pending. |
+| 2026-11-29 | TG-002 | v0.2.0 | IN_REVIEW | SRS, user stories and acceptance scenarios reviewed against the amended PRD and roadmap. Product Owner approval pending. |
+
+The rows above record the earlier review checkpoint. Later decisions on the same date follow in event order.
+
+| Date | Task | Baseline | Status | Evidence |
+|---|---|---|---|---|
+| 2026-11-29 | TG-001 | v0.3.0 | ACCEPTED | Bùi Võ Duy Vũ explicitly approved the amendment in the TG-003 request. Historical v0.2.0 acceptance stands. |
+| 2026-11-29 | TG-002 | v0.2.0 | ACCEPTED | The same Product Owner message explicitly approved the requirements baseline. |
+| 2026-11-29 | TG-003 | v0.1.0 | IN_REVIEW | Owner commissioned the task. Five requirements documents are submitted for review. |
+
+| Date | Task | Baseline | Status | Evidence |
+|---|---|---|---|---|
+| 2026-11-29 | TG-003 | v0.1.1 | IN_REVIEW | Owner approved the review plan. Corrections and document checks are recorded in the [change log](../CHANGE-LOG.md#tg-003-review-evidence). Task acceptance is pending. |
+| 2026-11-29 | TG-003 | v0.1.1 | ACCEPTED | The Product Owner explicitly accepted this version in chat and requested the TG-004 brief. All five TG-003 specifications are covered. |
+| 2026-11-29 | TG-004 | v0.1.0 | IN_REVIEW | The owner approved the architecture brief. The [system architecture](../architecture/SYSTEM-ARCHITECTURE.md) is submitted for separate acceptance. |
+| 2026-11-29 | TG-004 | v0.1.0 | ACCEPTED | The Product Owner explicitly accepted the submission and its three architecture decisions in chat. |
+| 2026-11-29 | TG-005 | v0.1.0 | IN_REVIEW | Owner approved the design brief. The [database design and ERD](../architecture/DATABASE-DESIGN.md) is submitted for owner acceptance. |
+| 2026-11-29 | TG-005 | v0.1.0 | CHANGES_REQUESTED | Round 1 returned this artifact. Owner approved brief v1.0.0 and revision to v0.2.0. D1/D2 await explicit selection. |
+| 2026-11-29 | TG-005 | v0.2.0 | IN_REVIEW | Owner confirmed D1 and D2 under the approved v1.0.0 brief. Codex submitted the revised design for independent round 2. |
+| 2026-11-29 | TG-005 | v0.2.0 | REVIEW_PASS | Antigravity passed round 2. The verified design is awaiting owner acceptance. |
+| 2026-11-29 | TG-005 | v0.2.0 | ACCEPTED | Product Owner Bùi Võ Duy Vũ accepted the reviewed database design in chat following the [round 2 pass](../coordination/tasks/TG-005/REVIEW-REPORT.md). SHA-256 `915ac48220183d6f56d9ceaeb5185fe4ec877c1317f82a062e149c2a9c59f378`. |
+| 2026-11-30 | TG-006 | brief v1.0.0 | APPROVED | Product Owner approved scope, A1 scoped non-disclosure and A2 deferred raw CV download. |
+| 2026-11-30 | TG-006 | v0.1.0 | IN_REVIEW | Codex submitted the [API contract](../api/API-CONTRACT.md) for independent review. |
+| 2026-11-30 | TG-006 | v0.1.0 | CHANGES_REQUESTED | Independent Round 1 reported four high, two medium and one low finding. |
+| 2026-11-30 | TG-006 | v0.2.0 | IN_REVIEW | Codex revised the contract and submitted seven dispositions for Round 2. |
+| 2026-11-30 | TG-006 | v0.2.0 | IN_REVIEW | Product Owner Bùi Võ Duy Vũ confirmed acceptance in chat for SHA-256 `d1cf57a304cc0b259bf9fb71128278df1c5dde63284ac1aa09ea5ca4db684ebc`. Independent Round 2 verdict pending. Apply this decision on REVIEW_PASS for the same artifact. |
+| 2026-11-30 | TG-006 | v0.2.0 | REVIEW_PASS | Round 2 verified the exact artifact identified above. |
+| 2026-11-30 | TG-006 | v0.2.0 | ACCEPTED | Closed against Round 2 and the earlier version-specific owner decision. |
+| 2026-11-30 | TG-007 | v0.1.0 | IN_REVIEW | Implementation submitted under standing authorization. Independent verdict pending. |
+| 2026-11-30 | TG-007 | v0.1.0 | CHANGES_REQUESTED | Antigravity issued a preliminary Round 1 verdict against the submitted digest. Five findings require disposition. |
+| 2026-11-30 | TG-007 | v0.2.0 | IN_REVIEW | Five dispositions submitted for independent Round 2 review, SHA-256 `89aa690fd0a6455b3bab710044c7a77fb8e7d9fd78e180f7efc791d34259612b`. |
+| 2026-11-30 | TG-007 | v0.2.0 | REVIEW_PASS | Antigravity closed all five findings in [Round 2](../coordination/tasks/TG-007/REVIEW-REPORT.md). |
+| 2026-11-30 | TG-007 | v0.2.0 | ACCEPTED | Codex verified SHA-256 89aa690fd0a6455b3bab710044c7a77fb8e7d9fd78e180f7efc791d34259612b and recorded delegated technical acceptance. |
+| 2026-11-30 | TG-008 | v0.1.0 | IN_REVIEW | Submitted security design, SHA-256 0e63f102b5e0c713017ccf29c1239192e4e8c64b49d147239266d6f3a1b081fc. Independent review pending. |
+| 2026-11-30 | TG-008 | v0.1.0 | CHANGES_REQUESTED | Antigravity Round 1, two HIGH, two MEDIUM and one LOW. Reviewed SHA-256 0e63f102b5e0c713017ccf29c1239192e4e8c64b49d147239266d6f3a1b081fc. |
+| 2026-11-30 | TG-008 | v0.2.0 | IN_REVIEW | Revised design submitted for Round 2. SHA-256 ddd262ce94d2232dd361478f33c255725d623b36993a6b9ac31aa1a92ed0d607. Accepted count remains 7/58. |
+| 2026-11-30 | TG-008 | v0.2.0 | REVIEW_PASS | Round 2, five findings closed, SHA-256 ddd262ce94d2232dd361478f33c255725d623b36993a6b9ac31aa1a92ed0d607. |
+| 2026-11-30 | TG-008 | v0.2.0 | ACCEPTED | Delegated technical acceptance on verified review. |
+| 2026-11-30 | TG-010 | Premium v0.2.0 | DESIGN_APPROVED | Owner confirmed the complete Figma redesign. Technical task closure requires its own evidence. |
+| 2026-11-30 | TG-009 | v0.1.0 | IN_REVIEW | ADR catalog submitted to Antigravity for independent review. SHA-256 55cc85b87c59225d51482117858a6f14787975b98e1a03d4d308c0db12ceade6. |
+| 2026-11-30 | TG-009 | v0.1.0 | REVIEW_PASS | Antigravity verified Round 1 in the [review report](../coordination/tasks/TG-009/REVIEW-REPORT.md). |
+| 2026-11-30 | TG-009 | v0.1.0 | ACCEPTED | Codex recorded delegated technical acceptance after verifying ADR catalog SHA-256 55cc85b87c59225d51482117858a6f14787975b98e1a03d4d308c0db12ceade6. |
+| 2026-11-30 | TG-010 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex completed the English engineering specification. |
+| 2026-11-30 | TG-010 | v0.1.0 | IN_REVIEW | Submitted [UI/UX specification](../design/UI-UX-SPEC.md), SHA-256 88ef20bfb50185947c9422ed005386b9dd686b2c579849da520ddacda1f54813, for independent technical review. |
+| 2026-11-30 | TG-010 | v0.1.0 | REVIEW_PASS | Antigravity verified the specification in [Round 1](../coordination/tasks/TG-010/REVIEW-REPORT.md). |
+| 2026-11-30 | TG-010 | v0.1.0 | ACCEPTED | Codex verified SHA-256 88ef20bfb50185947c9422ed005386b9dd686b2c579849da520ddacda1f54813 and recorded delegated technical acceptance. |
+| 2026-11-30 | TG-011 | v0.1.0 | AUTHORIZED | Local repository work under brief v1.0.0 and standing Phase 2 authority. |
+
+Accepted task count: 10/58 (Phase 1: 10/10 COMPLETE). Final product acceptance reserved for TG-058.
+
+The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
+
+## Budget decision
+
+The Product Owner set a USD 10 lifetime ceiling for total incremental project spending, including taxes and fees. The proposed envelopes are USD 5 for AI development, USD 2 for evaluation and USD 3 in reserve. Each paid use requires separate approval.
+
+## Local verification on 2026-11-29
+
+The consolidated input package was `TalentGraph-AI-Baseline-TG001-v0.3-TG002-v0.2.zip`, SHA-256 `7137afdd0408e1657eb3bff99ee75bddcd12173a2d1971e867c467adb9ac0d8e`. All eight Markdown entries passed ZIP CRC verification. Immediately before this correction, all eight local documents matched their archived entries byte for byte. This correction updates the working copies of PRD.md and ACCEPTANCE-LOG.md.
+
+The accepted TG-001 v0.2.0 documents are present under `TalentGraph-AI-TG-001-v0.2/docs/product/`. The following SHA-256 values identify the extracted files checked for preservation during this correction. The original standalone v0.2.0 ZIP remains unverified.
+
+| Extracted file | SHA-256 |
+|---|---|
+| MVP-SCOPE.md | `37017315cab379b87b3ec23e65762d2a187e8d2b4d0f328161a2aaf1df4c4212` |
+| PRD.md | `15f783e562916d2703478736f4bf381dbb1b34f31767ef5dd656a02609098cad` |
+| PRODUCT-ROADMAP.md | `59aaf0b659022b379ef56cdce94a4780f93c143bad4785b044b71eac45df5e55` |

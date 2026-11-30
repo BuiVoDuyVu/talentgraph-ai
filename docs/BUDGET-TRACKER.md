@@ -1,0 +1,21 @@
+# Budget tracker
+
+| Date | Activity | Recorded incremental cost | Outstanding project reservations | Evidence |
+|---|---|---:|---:|---|
+| 2026-11-29 | Baseline documentation, TG-003 specification and management setup | USD 0 | USD 0 recorded | Local document work and connected document maintenance. No paid provider experiment or purchase. |
+| 2026-11-29 | TG-003 specification review and corrections | USD 0 | USD 0 recorded | Local document checks and report updates. |
+| 2026-11-29 | TG-004 architecture and demo policy | USD 0 | USD 0 recorded | Documentation and static review. |
+| 2026-11-29 | TG-005 database design and logical checks | USD 0 | USD 0 recorded | Markdown design, local structure checks and in-memory reference model. |
+| 2026-11-29 | Shared workspace handoff | USD 0 | USD 0 recorded | No new commitments. Recorded project commitments, holds and settled spending are all USD 0. |
+| 2026-11-29 | TG-005 v0.2.0 revision | USD 0 | USD 0 recorded | Local Markdown and reference-model checks. No new commitments. |
+| 2026-11-30 | TG-006 API contract v0.1.0 | USD 0 | USD 0 recorded | Local specification and static checks. |
+| 2026-11-30 | TG-006 Round 1 corrections | USD 0 | USD 0 recorded | Local specification and static verification. |
+| 2026-11-30 | TG-007 design and reference checks | USD 0 | USD 0 recorded | Offline fixtures and local verification. |
+| 2026-11-30 | TG-007 v0.2.0 Round 2 submission | USD 0 | USD 0 recorded | Local reference checks, zero paid calls and zero new holds. |
+| 2026-11-30 | TG-008 design and verification | USD 0 | USD 0 recorded | Offline checks, zero paid dispatches and zero new holds. |
+| 2026-11-30 | TG-008 Round 1 remediation | USD 0 | USD 0 recorded | Local documentation and model checks. No new holds or paid calls. |
+| 2026-11-30 | TG-009 ADR design verification | USD 0 | USD 0 recorded | Local design and static checks. |
+| 2026-11-30 | TG-010 UI/UX specification | USD 0 | USD 0 recorded | Local verification and Starter quota checkpoint. Zero new holds or commitments. |
+| 2026-11-30 | TG-011 local repository preparation | USD 0 | USD 0 recorded | Offline foundation files. Zero paid calls or holds. |
+
+Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not been independently reconciled. Approved spend for this task is USD 0. Before any paid use, reconcile billing and outstanding reservations, present the estimate, maximum exposure and remaining allowance, and obtain explicit owner approval. The [budget policy](product/BUDGET-POLICY.md) defines envelopes, taxes and ambiguous charges.

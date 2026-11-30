@@ -1,0 +1,143 @@
+# Task board
+
+Snapshot on 2026-11-30. Full Autonomous Development — Final Acceptance Only. Accepted 10/58, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+
+## TG-005 Database Design and ERD
+
+Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are approved. The owner confirmed D1 and D2. Antigravity issued REVIEW_PASS for v0.2.0 in round 2. The workflow is AWAITING_OWNER_ACCEPTANCE. The section below records the earlier approved plan. The [handoff status](coordination/WORKFLOW-STATUS.md) records the current independent-review handoff.
+
+**ACCEPTED.** The Product Owner accepted the [v0.2.0 database design](architecture/DATABASE-DESIGN.md) after round 2. Milestone M1.2. Inputs are TG-001 v0.3.0, TG-002 v0.2.0, TG-003 v0.1.1 and the accepted [TG-004 architecture](architecture/SYSTEM-ARCHITECTURE.md). Estimated incremental cost USD 0.
+
+| Work after approval | Acceptance evidence |
+|---|---|
+| Model the MVP data | Deliver a logical ERD and entity dictionary covering identity, profiles, companies/jobs/applications, private document references, durable processing, discovery, administrative audit and the usage ledger. Assign each entity one write owner within the seven accepted modules. Show cardinality, optionality, primary and foreign keys, uniqueness, version and deletion behavior. Trace all 20 MVP FRs, allowing read-only requirements to reuse existing entities. |
+| Define integrity and transaction boundaries | For duplicate application versus job closure, stale recruiter writes, claim expiry versus deletion and concurrent AI reservations/settlements, identify the authoritative rows, constraints, serialization or revision checks, commit boundary and expected retry outcome. Separate row-level checks from cross-row invariants that require a transaction. |
+| Design reads and indexes | Map candidate/company-scoped views, job claims, keyword search and eligible vector retrieval to query shapes and proposed indexes. Explain write/storage costs and identify choices that need later measurements. Include content/model version compatibility and permission rechecks. |
+| Review privacy and lifecycle | Trace each private source to its object reference, suggestions, projections, vectors and cleanup state. Distinguish immediate access revocation, retryable physical purge and minimal audit/financial records. Verify opt-out preserves only the accepted application workflow fields. |
+| Cross-check and submit | Compare ERD edges against keys and dictionary entries. Walk concurrent outcomes against TG-003, verify module ownership against TG-004, review links and record remaining decisions with their roadmap tasks. Submit as IN_REVIEW for separate owner acceptance. |
+
+**Output and scope.** Produce one English document at `docs/architecture/DATABASE-DESIGN.md` containing the ERD, dictionary, constraint/transaction and query/index rationale. Update existing tracking and knowledge documents. Keep executable DDL, Flyway migrations and database startup at TG-014. TG-006 owns API contracts, TG-007 owns embedding/model parameters and TG-008 owns retention periods and detailed security design. Keep optional FR-21 through FR-23 deferred. This brief covers documentation and design checks only.
+
+## TG-004 System Architecture
+
+**ACCEPTED.** The Product Owner accepted [architecture v0.1.0](architecture/SYSTEM-ARCHITECTURE.md) and its three decisions. Milestone M1.2. Dependencies met: TG-001 v0.3.0, TG-002 v0.2.0 and TG-003 v0.1.1. Estimated incremental cost USD 0. The objective is to show how the approved modular monolith delivers the accepted behavior and how a developer can run the planned topology locally.
+
+| Work after approval | Deliverable and acceptance check |
+|---|---|
+| Define system context and responsibilities | Identify actors, trust boundaries and external dependencies. Map each MVP FR to a responsible module. Specify which module owns each write and which consumers use its interface. Keep FR-21 through FR-23 deferred. |
+| Draw component and local deployment views | Label dependencies and execution boundaries for the React client, Spring Boot modules and worker, PostgreSQL with FTS/pgvector, private object storage and provider adapter. Show local mock mode and the optional gated provider path. Mark later RabbitMQ, Redis and monitoring milestones separately. |
+| Walk critical flows end to end | Trace job closure versus a retried application, resume processing versus deletion or claim expiry, eligible hybrid search with keyword fallback, and a provider timeout with outstanding budget reservation. Identify authorization checks, transaction boundaries, durable state and observable failure outcomes in each relevant flow. |
+| Review trade-offs and handoffs | Explain why the approved local design and durable jobs fit the MVP. Review module names and arrows across diagrams, trace data ownership and compare each walkthrough to the accepted use cases and state transitions. Record unresolved decisions with downstream task owners. |
+
+**Output and allowed changes.** Produce one English document at `docs/architecture/SYSTEM-ARCHITECTURE.md` with embedded diagrams, traceability and trade-offs. Update the task board, logs, reporting and interview notes as needed. Keep detailed ERD, API contracts, AI pipeline parameters, security design and ADRs with TG-005 through TG-009. No source, Git setup, infrastructure installation, deployment or paid API calls.
+
+**Review gate.** Verify diagram readability and links, coverage of all 20 MVP FRs, agreement with the TG-003 permission and lifecycle rules, and explicit ownership of every critical write. Document findings and corrections. Submit the architecture for separate owner acceptance as IN_REVIEW.
+
+## TG-003 review plan
+
+**Review plan approved and executed on 2026-11-29.** The Product Owner accepted the corrected v0.1.1 submission on the same date. See the [review evidence](CHANGE-LOG.md#tg-003-review-evidence). Inputs are the accepted TG-001 v0.3.0 product baseline and TG-002 v0.2.0 requirements. The five submitted documents already exist under requirements/. Review and correct those documents within TG-003. Record evidence in the change log and submit issues affecting scope to the owner.
+
+1. Walk all 13 business areas against the SRS. Check each rule and use case for a unique ID, related FR, actors, preconditions, main/alternative/exception flows, postconditions, validation, authorization and observable acceptance criteria.
+2. Compare the job, resume processing and application transition tables with the use cases. Walk valid edges, rejected edges, terminal states, replay, concurrent submission and closure, stale stage writes and deletion during processing. Require one consistent outcome for each ordering.
+3. Walk the permission matrix by role and resource owner. Check foreign companies, direct identifiers, opt-out after shortlisting, disabled accounts, deleted resumes, and the distinction between an existing application and discovery access.
+4. Trace each MVP FR to its story, scenarios, rule and use case. Verify the 23 FR, 10 NFR, 23 stories and 46 scenarios. Keep FR-21 through FR-23 deferred. Check paid dispatch against both budget limits, ambiguous billing and duplicate settlement.
+5. Resolve in-scope discrepancies, record document-level results and limitations, present alternatives and request explicit TG-003 acceptance. Success requires all five artifacts to agree, no unresolved scope or critical privacy, authorization or budget conflict, and zero incremental cost. Exclude source code, Git initialization, system setup, live provider experiments and TG-004.
+
+
+## Phase 1 — Product Planning & System Design
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M1.1 | TG-001 | PRD & Scope | ACCEPTED |
+| M1.1 | TG-002 | SRS & User Stories | ACCEPTED |
+| M1.1 | TG-003 | Business Rules & Use Cases | ACCEPTED |
+| M1.2 | TG-004 | System Architecture | ACCEPTED |
+| M1.2 | TG-005 | Database Design & ERD | ACCEPTED |
+| M1.2 | TG-006 | API Contract | ACCEPTED |
+| M1.2 | TG-007 | AI Pipeline Design | ACCEPTED |
+| M1.2 | TG-008 | Security & Privacy Design | ACCEPTED |
+| M1.2 | TG-009 | ADRs | ACCEPTED |
+| M1.2 | TG-010 | UI/UX with Figma (Stitch optional) | ACCEPTED |
+
+## Phase 2 — Project Foundation
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M2.1 | TG-011 | Repository & AGENTS.md | BLOCKED |
+| M2.1 | TG-012 | Spring Boot Setup | PLANNED |
+| M2.1 | TG-013 | React Setup | PLANNED |
+| M2.1 | TG-014 | PostgreSQL, pgvector & Flyway | PLANNED |
+| M2.1 | TG-015 | Docker Compose | PLANNED |
+| M2.2 | TG-016 | Authentication & RBAC | PLANNED |
+| M2.2 | TG-017 | CI Pipeline | PLANNED |
+
+## Phase 3 — Core Recruitment Platform
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M3.1 | TG-018 | Candidate & Recruiter Profiles | PLANNED |
+| M3.1 | TG-019 | Company & Job Management | PLANNED |
+| M3.1 | TG-020 | Job Applications | PLANNED |
+| M3.2 | TG-021 | Recruitment Pipeline | PLANNED |
+| M3.2 | TG-022 | Candidate & Recruiter Dashboards | PLANNED |
+
+## Phase 4 — Resume Processing & AI
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M4.1 | TG-023 | Resume Upload & Storage | PLANNED |
+| M4.1 | TG-024 | Document Parsing | PLANNED |
+| M4.1 | TG-025 | Persistent Processing Jobs | PLANNED |
+| M4.2 | TG-026 | AI Provider Integration | PLANNED |
+| M4.2 | TG-027 | Structured Outputs & Validation | PLANNED |
+| M4.2 | TG-028 | Skill Normalization | PLANNED |
+| M4.2 | TG-029 | AI Usage Tracking | PLANNED |
+
+## Phase 5 — Search & Recommendation
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M5.1 | TG-030 | Keyword Search Baseline | PLANNED |
+| M5.1 | TG-031 | Embedding Generation | PLANNED |
+| M5.1 | TG-032 | Semantic Search | PLANNED |
+| M5.1 | TG-033 | Hybrid Search & RRF | PLANNED |
+| M5.2 | TG-034 | Matching Engine | PLANNED |
+| M5.2 | TG-035 | Explainable Score | PLANNED |
+| M5.2 | TG-036 | Job Recommendation & Skill Gap | PLANNED |
+
+## Phase 6 — Data Engineering & Evaluation
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M6.1 | TG-037 | Synthetic Data Generator | PLANNED |
+| M6.1 | TG-038 | Skill Taxonomy | PLANNED |
+| M6.1 | TG-039 | Labeled Evaluation Dataset | PLANNED |
+| M6.2 | TG-040 | Search Quality Metrics | PLANNED |
+| M6.2 | TG-041 | Ranking & Model Experiments | PLANNED |
+| M6.2 | TG-042 | Weight Calibration & Fairness | PLANNED |
+| M6.2 | TG-043 | Evaluation Report | PLANNED |
+
+## Phase 7 — Performance, Reliability & Security
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M7.1 | TG-044 | RabbitMQ, Retry & DLQ | PLANNED |
+| M7.1 | TG-045 | Transactional Outbox & Recovery | PLANNED |
+| M7.1 | TG-046 | Redis & Embedding Deduplication | PLANNED |
+| M7.1 | TG-047 | DB & Vector Index Optimization | PLANNED |
+| M7.2 | TG-048 | Security Hardening | PLANNED |
+| M7.2 | TG-049 | Automated Test Suite | PLANNED |
+| M7.2 | TG-050 | Load Testing & Benchmark | PLANNED |
+| M7.2 | TG-051 | Prometheus & Grafana | PLANNED |
+
+## Phase 8 — Production Deployment & Portfolio
+
+| Milestone | ID | Task | Status |
+|---|---|---|---|
+| M8.1 | TG-052 | Production Docker & Nginx | PLANNED |
+| M8.1 | TG-053 | Budget-Constrained Demo Deployment | PLANNED |
+| M8.1 | TG-054 | CI/CD, Backup & Rollback | PLANNED |
+| M8.2 | TG-055 | Technical Documentation | PLANNED |
+| M8.2 | TG-056 | README & Demo Video | PLANNED |
+| M8.2 | TG-057 | CV Bullet Points | PLANNED |
+| M8.2 | TG-058 | Interview Preparation | PLANNED |

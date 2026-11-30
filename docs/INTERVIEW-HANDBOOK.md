@@ -1,0 +1,148 @@
+# Sổ tay phỏng vấn TalentGraph AI
+
+## TG-005 v0.2.0 — Bốn câu hỏi từ vòng review
+
+**Xóa CV có làm mất kỹ năng không?** Nếu chỉ chấp nhận gợi ý từ CV, kỹ năng vẫn phụ thuộc nguồn. Nếu chọn lưu độc lập, hệ thống giữ giá trị tự khai và bỏ liên kết, đoạn trích, vị trí bằng chứng. Xóa toàn bộ profile thu hồi cả hai loại và khóa việc chuyển stage của đơn ngay khi yêu cầu xóa được chấp nhận. Tách các assertion thành từng hàng giúp kiểm tra chủ sở hữu và lần theo nguồn. JSON có giới hạn phù hợp cho dữ liệu gợi ý chưa được chấp nhận.
+
+**Vì sao biên nhận xóa cần cả owner và target?** Sau purge, khóa ngoại tới CV có thể đã NULL. Biên nhận vẫn có mã đối tượng bất biến và tài khoản sở hữu để trả trạng thái cho đúng người. Khi phục hồi từ backup cũ, cần nhật ký thu hồi ngoài snapshot để tránh mở lại dữ liệu đã xóa.
+
+**Vì sao cập nhật FTS ngay nhưng để embedding chạy sau?** Người dùng cần tìm được tin vừa đăng dù provider đang ngừng hoạt động. Transaction ghi luôn nội dung từ khóa, còn vector chỉ hợp lệ nếu hash và model vẫn khớp. Chi phí là GIN phải cập nhật theo mỗi lần ghi. Exact search là baseline; cần đo recall và p95 ở TG-047/050 trước khi chọn HNSW. Vector toàn số 0 không dùng được cho cosine.
+
+**Tại sao retry phải kiểm tra thời điểm và trạng thái đã ghi?** Worker chờ khóa có thể hết lease dù lúc bắt đầu transaction vẫn còn hạn. Kiểm tra bằng clock_timestamp() sau khi lấy khóa. Với lệnh chuyển stage, tra command_id sau kiểm tra quyền và trước so sánh revision để trả đúng kết quả lần đầu. Với chi phí, chỉ hủy ngay khoản HELD chắc chắn chưa gửi. Khi đã ghi DISPATCHING mà bị timeout, tiếp tục giữ tiền tới khi đối soát. Khóa trên job hoặc ngân sách có thể gây chờ khi tải cao; cần kiểm thử hai kết nối và đo tranh chấp trước khi thay thiết kế.
+
+## TG-005 v0.1.0 — Thiết kế dữ liệu đang chờ nghiệm thu
+
+**Vì sao cần cả unique constraint và row lock?** Hai request nộp đơn cùng mục đích phải quy về một đơn duy nhất cho cặp ứng viên–tin. Nhưng lệnh đóng tin chỉ sửa bảng job. Khóa duy nhất trên application không thể chặn việc đóng tin giữa lúc đọc và ghi. Thiết kế đề xuất cho hai lệnh dùng chung khóa trên job, rồi mới kiểm tra điều kiện tạo đơn trong transaction. Nếu đơn đã commit trước đó, lần gửi lại có quyền đọc vẫn lấy được kết quả cũ.
+
+**Vì sao chưa chọn HNSW ngay?** Exact vector search tạo baseline có thể lặp lại trên cùng tập dữ liệu đủ quyền. Chỉ mục gần đúng có thể giảm latency nhưng tốn bộ nhớ, tăng chi phí ghi và có thể làm giảm recall khi lọc theo quyền. Muốn bảo vệ quyết định này khi phỏng vấn, cần đo cả recall lẫn p95 trên cùng corpus. Hiện mới có kiểm tra cấu trúc tài liệu và mô hình thứ tự sự kiện.
+
+## TG-004 v0.1.0 đã nghiệm thu
+
+Ví dụ để giải thích khi phỏng vấn: ràng buộc duy nhất trên cặp ứng viên–tin tuyển dụng giúp chống trùng đơn. Lệnh đóng tin và lệnh tạo đơn còn phải thống nhất thứ tự ghi, vì hai thao tác này tác động lên dữ liệu khác nhau. Kiến trúc đã duyệt cho phép dùng một PostgreSQL transaction. Việc chọn khóa, ràng buộc và cơ chế tuần tự hóa cụ thể nằm trong kế hoạch TG-005.
+
+## TG-004 — Khi nào cần tách worker?
+
+Đề xuất ban đầu chạy worker có giới hạn song song trong cùng JVM với API. PostgreSQL lưu job và lượt claim để việc xử lý có thể tiếp tục sau khi tiến trình khởi động lại. Lựa chọn này giúp một người vận hành được bản demo local, nhưng parser có thể tranh CPU và bộ nhớ với request. Khi triển khai, hãy đo tuổi job lâu nhất, số retry và p95 của API dưới cùng tải. Nếu worker làm chậm request hoặc cần cách ly parser mạnh hơn, có thể tách tiến trình mà vẫn giữ quy tắc claim và commit đã nghiệm thu. Hiện chưa có số đo runtime.
+
+## Mốc nghiệm thu TG-003 v0.1.1
+
+Product Owner đã nghiệm thu đặc tả ngày 29/11/2026. Khi phỏng vấn, có thể trình bày quy tắc đã chốt và tình huống cần kiểm thử. Ví dụ, một đơn đã ghi trước khi tin đóng có thể được đọc lại khi retry. Bằng chứng ở mốc này là use case và bảng trạng thái. Bằng chứng thực thi sẽ cần test kiểm tra cả số đơn lẫn số lần ghi lịch sử khi triển khai.
+
+## TG-003 v0.1.1 — Retry sau khi tin đóng
+
+**Client mất phản hồi, tin vừa đóng, có trả lỗi cho lần gửi lại không?** Trước hết kiểm tra quyền hiện tại và xem đơn cùng mục đích đã được ghi chưa. Nếu đã ghi, trả lại đơn đó. Nếu chưa ghi, quy tắc của tin đã đóng chặn việc tạo đơn mới. Nếu lần nào cũng kiểm tra tin còn mở trước, người dùng có thể nhận thông báo thất bại cho một đơn thực tế đã tồn tại. Đây là quyết định trong đặc tả. Khi triển khai cần tái hiện cả hai thứ tự commit và kiểm tra số bản ghi lịch sử.
+
+## Phase 1 — Diễn giải thiết kế đang chờ nghiệm thu
+
+**Đã làm gì?** Hai baseline sản phẩm và yêu cầu đã được nghiệm thu. TG-003 mô tả luật, luồng, trạng thái và quyền truy cập. Chứng cứ hiện tại là tài liệu. Chưa có class, module chạy thực tế hay benchmark.
+
+**Nếu ứng viên bấm Apply hai lần thì sao?** Hai request có thể cùng đọc thấy chưa có đơn. Thiết kế dùng cặp candidate/job làm business identity và kiểm tra điều kiện nhận đơn khi ghi. Nếu server đã commit nhưng client mất phản hồi, retry trả kết quả cũ sau khi kiểm tra lại quyền. Khi triển khai, cần thử hai request đồng thời và trường hợp tin bị đóng giữa lúc đọc và ghi.
+
+**Vì sao không giữ transaction khi gọi AI?** Thời gian phản hồi bên ngoài có thể dài và timeout không cho biết nhà cung cấp đã xử lý hay chưa. Thiết kế tách claim, lời gọi bên ngoài và commit kết quả. Worker phải kiểm tra claim còn hiệu lực và CV còn tồn tại. Đổi lại, hệ thống cần lưu trạng thái bền vững và có cách phục hồi.
+
+**Mở rộng worker bằng cách nào?** Nhiều worker có thể cùng tìm việc nhưng chỉ claim hợp lệ được phép ghi kết quả. Trước khi khẳng định tăng throughput, cần đo với cùng dữ liệu, số worker và tải. RabbitMQ thuộc milestone sau.
+
+**Một ví dụ về authorization?** Recruiter được xem đơn thuộc công ty mình. Khi ứng viên tắt discovery, recruiter không được dùng đường dẫn shortlist cũ để đọc profile. Hai quyền này có mục đích khác nhau.
+
+**Giải thích ngân sách bằng con số.** Còn 1 USD và có hai request cùng cần 0,70 USD. Nếu cả hai cùng đọc số dư rồi gửi đi, tổng có thể lên 1,40 USD. Atomic reservation chỉ cho phép một request đủ hạn mức được gửi. Khi timeout, phải đối soát trước khi giải phóng khoản giữ.
+
+Tài liệu để trình bày gồm [use cases](requirements/USE-CASES.md), [state transitions](requirements/STATE-TRANSITIONS.md) và [permission matrix](requirements/PERMISSION-MATRIX.md).
+
+## TG-006 — Hợp đồng HTTP và quyền riêng tư
+
+1. **Vì sao cần cả commandId và expectedRevision?** Khi mất phản hồi, client gửi lại đúng commandId để nhận sự kiện đã ghi. Nếu hai recruiter thực hiện hai quyết định khác nhau trên cùng revision, chỉ một quyết định được ghi. Lệnh còn lại nhận 409 và phải đọc lại hồ sơ đơn.
+2. **Vì sao API trả 404 khi đoán ID của công ty khác?** Nếu có thể phân biệt ID tồn tại và ID sai, người dùng sẽ suy ra dữ liệu riêng. Đường dẫn chứa companyId giúp xác định công ty đang thao tác khi mở nhiều tab. Server vẫn kiểm tra membership ở lúc ghi. Candidate gọi chức năng admin nhận 403 ngay ở cấp vai trò.
+3. **Vì sao dùng cursor?** Khóa sắp xếp cùng ID giúp đọc tiếp từ vị trí cuối, tránh phải bỏ qua nhiều hàng bằng offset. Kết quả có thể dịch chuyển khi thứ hạng hoặc quyền thay đổi. Mỗi trang phải kiểm tra quyền hiện tại. Upload cũng cần giới hạn dung lượng và số request nhận đồng thời để bảo vệ tài nguyên.
+4. **Khi tìm kiếm không trả về ai, UI nên hiển thị gì?** Nếu truy vấn chạy thành công thì 200 với danh sách rỗng. Nếu chỉ còn keyword thì vẫn có thể trả 200 kèm KEYWORD_FALLBACK. Nếu cả hai nhánh lỗi, 503 cho phép UI mời thử lại. Trạng thái UNKNOWN của kỹ năng không chứng minh ứng viên thiếu kỹ năng đó.
+5. **Xóa CV khác xóa profile thế nào?** D2 giữ dữ liệu được lưu độc lập rõ ràng, còn bằng chứng gắn với CV bị xóa. D1 đóng băng lịch sử đơn ngay khi thu hồi profile. Công ty chỉ đọc các trường nghiệp vụ tối giản. Client tra biên nhận cleanup bằng tài khoản ngay cả khi bản ghi nguồn đã bị purge.
+6. **Tại sao biểu diễn USD bằng chuỗi sáu chữ số thập phân?** Đơn giá có thể nhỏ hơn một cent. Chuỗi giữ đúng độ chính xác giữa JSON và NUMERIC(14,6). Timeout của provider vẫn giữ phần ngân sách đã giữ chỗ, cho tới khi có kết quả đối soát.
+7. **Vì sao duyệt nội dung job cần hai revision?** rowRevision bảo vệ lệnh ghi đồng thời. contentRevision xác định nội dung admin đã xem. Sửa nội dung xóa clearance cũ. Lỗi REVISION_CONFLICT trong cùng error envelope giúp frontend biết lúc cần tải lại.
+
+Đây là thiết kế wire contract. Thời gian phản hồi, transaction trên PostgreSQL, phân quyền HTTP và khả năng chịu tải multipart cần đo trong các task triển khai.
+
+## TG-006 — Bài học từ vòng review đầu
+
+**Nếu hai admin cùng đọc trạng thái tài khoản, điều gì ngăn lệnh cũ ghi đè?** Cả hai gửi expectedSessionEpoch. Giao dịch đầu đổi trạng thái và tăng epoch, làm mất hiệu lực các phiên cũ. Lệnh đến sau nhận 409 và phải tải lại.
+
+**Nếu hai đơn có cùng submittedAt thì phân trang thế nào?** Sắp xếp thêm theo ID giảm dần và giữ cả hai giá trị trong cursor. Chiều này khớp với index đã thiết kế. Hiệu năng thực tế cần xác minh bằng execution plan trên PostgreSQL.
+
+## TG-007 — Từ CV đến kết quả tìm kiếm
+
+1. **Vì sao phải đếm code point?** Một ký tự ngoài BMP chiếm hai đơn vị UTF-16 trong Java. Thay từng code point nhạy cảm bằng một ký tự mặt nạ giữ nguyên tọa độ bằng chứng; bỏ qua mọi đoạn cắt qua mặt nạ.
+2. **Có JSON hợp lệ thì tin được kỹ năng không?** Schema kiểm tra hình dạng. Validator còn đối chiếu đoạn văn bản, loại dữ liệu và bằng chứng; mục không được chứng minh chuyển thành unknown. Thiếu bằng chứng không phải là ứng viên xác nhận thiếu kỹ năng.
+3. **Hai bộ máy tìm kiếm có thang điểm khác nhau thì hợp nhất thế nào?** RRF dùng thứ hạng duy nhất của mỗi ID trong từng danh sách. Hai kết quả cùng tổng điểm được xếp theo ID; k=60 là cấu hình ban đầu cần đánh giá bằng tập có nhãn.
+4. **Tại sao timeout vẫn chiếm ngân sách?** Nhà cung cấp có thể đã nhận request. Giữ UNCERTAIN và đối soát trước khi giải phóng. Mỗi lần thử mới cần hạn mức riêng và tiền giữ chỗ làm tròn lên tới micro-USD.
+5. **Vì sao chọn parser Java và mock?** Dùng cùng modular monolith giảm công vận hành. Mock kiểm tra được validator và trạng thái mà không tốn tiền. Giới hạn CPU/heap trong JVM vẫn cần test bằng fixture; kết quả mock chưa đo chất lượng của mô hình thật.
+
+**Vì sao model trả quote thay vì tự đếm ký tự?** Server tìm đúng một vị trí khớp trong cửa sổ đã che thông tin. Nếu quote lặp, lineIndex có thể xác định dòng chứa bằng chứng. Server loại quote còn mơ hồ trong dòng đó, giao với vùng che hoặc không xuất hiện. Cộng baseOffset ở đơn vị code point để trả tọa độ tuyệt đối.
+
+## TG-008 v0.1.0 — Thiết kế bảo mật
+
+### Vì sao cần kiểm tra session_epoch khi JWT đã có chữ ký?
+
+Chữ ký chứng minh token do hệ thống cấp. Identity còn phải kiểm tra account.enabled, epoch và thời hạn của session để lệnh khóa tài khoản có hiệu lực ngay. Mỗi request tốn thêm một indexed lookup. Access token giữ trong memory, refresh cookie có HttpOnly để JavaScript không đọc được. Origin check bảo vệ thao tác refresh.
+
+### Hai tab cùng dùng refresh token cũ thì chuyện gì xảy ra?
+
+Transaction đầu khóa account rồi session và đổi credential. Transaction sau nhận ra digest đã dùng, tăng session_epoch rồi commit trước khi trả 401. Cả token vừa cấp cũng mất hiệu lực. Single-flight giữa các tab giảm trường hợp người dùng phải đăng nhập lại.
+
+### Làm sao chặn cross-company IDOR và vẫn giải thích được lỗi cho ứng viên?
+
+Server kiểm tra 401 cho phiên, 403 cho role, 409 nếu Self thiếu live profile, sau đó 404 cho target thuộc tenant khác hoặc bị ẩn. Cùng một predicate áp dụng cho count, cursor và write. Runtime chỉ có INSERT trên audit_event. Nếu ghi audit thất bại, moderation rollback. Khóa chung khi thay đổi tập admin giúp hai request đồng thời không thể vô hiệu hóa admin cuối cùng.
+
+### Vì sao restore có thể làm lộ hồ sơ đã xóa?
+
+Snapshot cũ có thể vẫn chứa object và vector. Operator kiểm tra journal ngoài snapshot với checkpoint độc lập, replay tombstone theo sequence, rồi thử đọc lại trước khi mở traffic. Thiếu đoạn cuối thì hệ thống tiếp tục ở maintenance mode, kể cả khi PostgreSQL khởi động thành công.
+
+### Public demo xác minh nguồn dữ liệu thế nào?
+
+Seeder xác minh chữ ký của manifest và ràng buộc profile với account, ID và nội dung. Tự khai syntheticFixture không đủ để bật discovery. TG-053 chỉ phục vụ dữ liệu đã seed qua các route TG-006 hiện có. Edge và API đều chặn multipart upload.
+
+### Đổi HMAC key khi worker đang retry có hậu quả gì?
+
+Một processing_job_id có thể sinh operation_key mới khiến ledger coi retry là lần chi khác. Operator đóng paid gate, đợi xử lý hết retry và đối soát uncertain hold trước khi đổi khóa. Crash sau khi dispatch giữ nguyên hold. Các trả lời này mô tả thiết kế. Python chỉ kiểm tra mô hình, các phép thử trên Spring, PostgreSQL và trình duyệt còn NOT_VERIFIED.
+
+### TG-008 v0.2.0 — Nếu journal đã fsync nhưng PostgreSQL chưa commit thì sao?
+
+Khi khởi động, service giữ /ready ở 503, kiểm tra chuỗi MAC đến checkpoint độc lập rồi áp dụng lại tombstone và lưu cursor trong cùng transaction. MAC bao gồm sequence và action_type vì đổi DELETE_PROFILE thành OPT_OUT_PROFILE sẽ giữ lại dữ liệu đáng lẽ phải xóa. Python kiểm tra được phép sửa này. Thử nghiệm crash recovery trên PostgreSQL thuộc TG-054.
+
+## TG-009 — Bốn câu hỏi kiến trúc
+
+1. Vì sao chọn modular monolith? Tuyển dụng và kiểm duyệt cần transaction chung. Bảy module vẫn có chủ thể ghi riêng cho mỗi entity.
+2. Vì sao giữ exact search? Cần baseline trên cùng tập kết quả hợp lệ để đo recall và latency trước khi thêm ANN index.
+3. Vì sao kiểm tra lease ngay lúc ghi? Worker có thể chờ khóa tới sau khi hết hạn. Kiểm tra clock_timestamp và generation ngay khi publish chặn kết quả cũ.
+4. Vì sao timeout vẫn giữ tiền? Provider có thể đã xử lý. Giữ toàn bộ khoản dự phòng đến khi đối soát được kết quả để tránh chi hai lần.
+
+## TG-009 — Các tình huống kiểm chứng
+
+**Vì sao giữ modular monolith và PostgreSQL chung?** Một transaction có thể cập nhật stage cùng audit history. Tách dịch vụ hoặc vector store buộc hai bên đồng bộ quyền sau opt-out. Ở TG-047/050, so sánh API p95, throughput, query plan và recall trên cùng corpus khi worker bật và tắt. Chỉ xem xét tách khi số đo cho thấy nhu cầu scale độc lập hoặc isolation.
+
+**Worker cũ thức dậy sau khi hết lease thì sao?** SKIP LOCKED phân phối công việc. Khi publish, generation và lease_until theo database clock phải còn hợp lệ dù chưa có worker khác nhận job. TG-025 thử dừng worker giữa claim và commit.
+
+**Restore bản sao trước lúc xóa profile có làm dữ liệu hiện lại không?** D1 đóng băng đơn, D2 quy định dữ liệu nào phụ thuộc nguồn. Khi restore, service giữ readiness đóng, xác minh MAC chain với checkpoint độc lập rồi replay các revocation. TG-054 thử thiếu phần cuối journal và thử replay lặp.
+
+**Vì sao xác minh JWT lại cần đọc database?** Chữ ký xác nhận token đã được cấp. Live session_epoch mới cho biết quyền hiện tại. Khi refresh token đã dùng bị phát lại, việc tăng epoch thu hồi cả successor. TG-016 thử hai lần refresh tranh chấp.
+
+**Timeout sau dispatch xử lý ngân sách ra sao?** Giữ nguyên worst-case hold ở UNCERTAIN. Operator đối soát rồi mới settle hoặc release theo bằng chứng. TG-026/029 thử hai admission cùng lúc bằng mock để kiểm tra một khoản tiền không bị cam kết hai lần.
+
+Đây là design rationale. Mọi số đo latency, throughput, recall và kết quả concurrency, restore, security runtime đều là NOT_VERIFIED.
+
+### TG-010 — UI/UX và kiến trúc frontend
+
+**Vì sao dùng semantic tokens cho Tailwind và shadcn/ui?** Một badge lấy nền, viền và chữ từ cùng nhóm token. Khi màu cảnh báo đổi, chỉ cập nhật theme và kiểm tra lại contrast của cặp màu. Từng component vẫn giữ đúng ý nghĩa và icon.
+
+**Tại sao Skill Gap Analysis cần UNKNOWN?** Nếu CV không nhắc đến kỹ năng, hệ thống thiếu bằng chứng để kết luận. Chỉ MANUAL mới xác nhận CONFIRMED_MISSING. Với D2, ACCEPT_FROM_CV giữ liên kết bằng chứng, còn KEEP_INDEPENDENTLY ghi nhận lựa chọn độc lập và bỏ trích dẫn.
+
+**Khi nào hiển thị empty state của tìm kiếm?** Với 200 có danh sách rỗng, giữ bộ lọc và gợi ý điều chỉnh. Với 200 KEYWORD_FALLBACK, hiển thị chế độ suy giảm kể cả khi vẫn có kết quả. Với 503 SEARCH_UNAVAILABLE, giữ truy vấn để người dùng retry.
+
+**D1 ảnh hưởng thế nào đến recruiter pipeline?** Khi profile bị thu hồi, chỉ hiển thị lịch sử tối giản và khóa stage command mới. Khi ứng viên chỉ opt-out, phải loại họ khỏi discovery và shortlist nhưng recruiter vẫn có thể chuyển stage hợp lệ trên hồ sơ ứng tuyển hiện có.
+
+**Kiểm tra accessibility khi chuyển sang mobile ra sao?** Dùng Playwright kiểm tra focus khi mở và đóng drawer, keyboard order và reflow ở 390×844. Chạy axe-core và kiểm tra thủ công thông báo lỗi bằng screen reader. Các kết quả runtime hiện là NOT_VERIFIED.
+
+### TG-011 — Git và quản lý cấu hình
+
+1. **Vì sao cần .gitattributes trước commit đầu?** Git có thể chuẩn hóa CRLF thành LF khi staging. Với tài liệu đã nghiệm thu theo SHA-256, quy tắc -text giữ nguyên byte qua checkout.
+2. **.gitignore bảo vệ secret đến đâu?** Nó lọc untracked files khi staging. Tệp đã tracked vẫn có thể chứa secret, nên phải kiểm tra staged diff và chạy secret scan.
+3. **Vì sao đặt repo-local identity?** Commit lưu cả author và committer. Kiểm tra effective identity trước commit giúp phát hiện biến môi trường ghi đè user.email.
+4. **Mock default và .env.example giúp gì?** Template công bố tên biến và placeholder. Paid dispatch mặc định tắt để kiểm thử local không phát sinh phí.
+5. **Vì sao hạn chế reset --hard và force push?** Reset có thể làm mất thay đổi trong working tree. Force push có thể thay lịch sử mà reviewer đã đối chiếu. Commit sửa lỗi mới giữ được audit trail.

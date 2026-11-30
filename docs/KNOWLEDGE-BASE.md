@@ -1,0 +1,53 @@
+# Engineering knowledge base
+
+TG-005 round 2 implementation reminders: verify the profile-before-application locking path or atomically persist a revocation marker (TG-014/TG-021). Measure unfiltered recruiter pagination and search projection filter indexes on representative workloads (TG-014/TG-030/TG-047). These are future implementation checks.
+
+TG-005 v0.2.0 separates a cleanup receipt from its deleted target, an independently saved assertion from source evidence, and synchronous keyword visibility from asynchronous vector computation. D1 freezes application stages when profile deletion is accepted. D2 preserves a fact after CV deletion only if the owner explicitly chose independent storage or entered it manually.
+
+TG-005 distinguishes single-row checks, key constraints and shared-row serialization. See the [transaction walkthroughs](architecture/DATABASE-DESIGN.md#invariants-and-transaction-boundaries) for the proposed lock order, worker fence and lifetime cost ledger.
+
+The accepted TG-004 architecture uses a single PostgreSQL commit for application creation and initial history, while external object storage and provider calls require separate recovery steps. See the [architecture walkthroughs](architecture/SYSTEM-ARCHITECTURE.md#four-consistency-walkthroughs).
+
+The TG-003 v0.1.1 review distinguishes authorization to read a committed outcome from eligibility to perform a new write. A lost response followed by listing closure is the worked example in the [review evidence](CHANGE-LOG.md#tg-003-review-evidence).
+
+| Topic | Project example | Evidence level |
+|---|---|---|
+| Business identity and idempotency | Candidate/job identifies one application even if a successful response is lost. | Proposed TG-003 contract, UC-05 |
+| Transaction boundaries | Job closure and application creation need a consistent order. A stage update and its audit entry commit together. | Proposed TG-003 contract, UC-05 and UC-06 |
+| Worker recovery | A new claim fences the previous worker. Completion rechecks the source and claim before publishing. | Proposed TG-003 contract, UC-08 |
+| Privacy | Revocation cuts off access immediately. Cleanup can retry privately and backups follow their retention policy. | Proposed TG-003 contract, UC-14 |
+| Budget | Atomic worst-case reservations bound concurrent dispatch. Ambiguous usage remains reserved. | Accepted SRS FR-19, proposed TG-003 workflow UC-15 |
+
+Read the [use cases](requirements/USE-CASES.md) for observable outcomes and the [interview handbook](INTERVIEW-HANDBOOK.md) for a verbal walkthrough. Runtime behavior, throughput and coverage require evidence from later implementation tasks.
+
+## TG-006 HTTP boundaries
+
+The [API contract](api/API-CONTRACT.md) uses path-scoped company authority, keyset pagination, explicit command replay, revision checks and exact micro-USD strings. A deletion retry identifies the original profile independently of the current profile. Application replay checks the authorized committed intent before testing current job visibility. Unknown evidence and retrieval failure have distinct wire representations. Runtime verification belongs to the implementation tasks.
+
+## TG-006 Round 1 corrections
+
+The API uses the account session epoch as the moderation concurrency token. A recruiter can create a fresh company with its initial membership in one transaction. Editing an existing company always checks current membership. Public job browse is keyword-only; semantic retrieval stays on authenticated routes.
+
+## TG-007 AI pipeline
+
+Evidence uses normalized Unicode code points and rejects masked intervals. Durable publication checks the live generation after locks are acquired. Model space identity and scoped projection hash prevent stale vector reuse. RRF combines ranks, and budget holds survive ambiguous dispatch failures. See the [pipeline design](architecture/AI-PIPELINE-DESIGN.md).
+
+TG-007 v0.2.0 separates provider quotes from validated wire offsets. The Java validator resolves one exact occurrence in the window or specified line, adds the window base in code points, and checks the original slice and mask intervals. A hard budget denial ends extraction immediately. An uncertain dispatch keeps its hold.
+
+## TG-008 accepted security design
+
+Identity serializes credential consumption. Recruitment applies live company predicates before counting or mutating. Resumes admits authenticated fixture bytes, and cleanup extends deletion across backup restore via an external journal. The [design](security/SECURITY-PRIVACY-DESIGN.md) assigns each negative case to an implementation milestone. The [verification report](coordination/tasks/TG-008/IMPLEMENTATION-REPORT.md) separates model evidence from pending runtime checks. Before scaling beyond one JVM, verify admission across replicas, parser saturation and coherent revocation fences.
+
+Round 1 clarified that a signed resume authenticates only its own bytes. Discovery requires an independently verified profile bound to its owner and current content. The revocation journal authenticates the action and sequence along with the target so replay cannot silently weaken deletion into opt-out. Startup verifies the independent head and reconciles durable intent into PostgreSQL before readiness.
+
+## TG-009
+
+Use the [ADR catalog](architecture/ADRS.md) to locate decision owners, rejected alternatives and measurable revisit triggers. Review results must identify an exact artifact.
+
+## TG-010 frontend handoff
+
+The [screen inventory](design/UI-UX-SPEC.md#screen-and-contract-inventory) connects design frames to server operations. Key recruiter requests and cached pages by selected company, and discard late responses after a switch. Use the same status components on desktop and mobile so error, evidence and frozen-history semantics stay consistent. Production behavior awaits runtime tests.
+
+## TG-011 repository hygiene
+
+Normalize ordinary source to LF and preserve reviewed artifact bytes through explicit attributes. A clean checkout should reproduce their SHA-256 values. Verify effective Git author and committer before creating objects. Ignore rules protect untracked local configuration; staged content needs a separate scan.

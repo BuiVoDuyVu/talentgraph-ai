@@ -1,0 +1,111 @@
+# Change log
+
+## TG-006 revised after Round 1 on 2026-11-30
+
+Submitted v0.2.0 with seven finding dispositions. Static verification covers 65 routes and 13 JSON examples. Progress remains 5/58. See the [submission report](coordination/tasks/TG-006/IMPLEMENTATION-REPORT.md).
+
+## TG-006 API contract submitted on 2026-11-30
+
+Owner approved brief v1.0.0 and A1/A2. Codex submitted v0.1.0 for independent review with 65 HTTP endpoints and 12 validated JSON examples. Accepted task count remains 5/58.
+
+## TG-005 accepted on 2026-11-29
+
+The Product Owner accepted v0.2.0 after round 2. The accepted artifact matches the reviewed SHA-256. Progress is 5/58. Antigravity owns the next brief for TG-006. Incremental cost USD 0.
+
+## TG-005 independent review passed
+
+Verified the round 2 verdict, artifact digest and all eight closed findings. Workflow moved to AWAITING_OWNER_ACCEPTANCE. Progress remains 4/58.
+
+## TG-005 v0.2.0 independent review handoff
+
+Applied owner-confirmed D1 and D2 and responded to the eight independent findings. The design now has 21 entities and 26 FK edges. Static and reference-model checks, exact PowerShell reproduction and SHA-256 are in the [implementation report](coordination/tasks/TG-005/IMPLEMENTATION-REPORT.md). Round 2 is pending.
+
+## TG-005 round 1 intake
+
+Verified the reviewed design digest and recorded owner approval of brief v1.0.0 and revision to v0.2.0. Independent verdict CHANGES_REQUESTED. D1 and D2 are pending. The submitted design remains at v0.1.0.
+
+## 2026-11-29 — Shared workspace handoff
+
+Established the two-agent agreement, ownership protocol, workflow status and TG-005 implementation report. The earlier owner-approved database design submission remains v0.1.0 in review. The handoff awaits Antigravity's versioned brief. The roadmap and acceptance count remain 4/58.
+
+## TG-005 database design review
+
+2026-11-29. Submitted v0.1.0 for owner acceptance. Static Python checks matched 21 dictionary entities to three ERD views and all 25 labeled relationship edges to foreign-key columns and parent entities. Identifying edges matched child primary keys. Coverage matched all 20 MVP FRs and their seven primary owners against TG-004. Local links resolved. A small reference model enumerated 16 serial event orders for application admission/closure, competing stage writes, deletion/expiry versus publication and budget reservations with repeated settlement. These checks examine logical outcomes. PostgreSQL contention, isolation, migration behavior and index performance remain unmeasured. Project progress remains 4/58.
+
+## TG-004 acceptance and TG-005 planning
+
+On 2026-11-29 the Product Owner accepted TG-004 v0.1.0 and all three architecture decisions. Updated the acceptance history and project summaries. TG-005 remains PLANNED with its database design brief submitted for approval. Progress is 4/58. Incremental cost USD 0.
+
+## 2026-11-29 — TG-004 architecture submission
+
+Submitted the [system architecture](architecture/SYSTEM-ARCHITECTURE.md) after owner approval of the brief. Coverage includes the 20 MVP requirements, module write ownership, two embedded text diagrams and four concurrency, privacy and failure walkthroughs. TG-004 is IN_REVIEW and acceptance remains at 3/58. The owner separately added hands-on Figma and local website demo checkpoints to the working agreement and roadmap. The policy added no task IDs or task transitions.
+
+## 2026-11-29 ? TG-003 acceptance and TG-004 planning
+
+Recorded owner acceptance of TG-003 v0.1.1 and aligned five document headers, the roadmap, context and board. Milestone M1.1 is complete at 3/3. Project progress is 3/58. The TG-004 architecture brief awaits approval on the task board. Incremental cost USD 0.
+
+The static Markdown check matched FR-01 through FR-20 to the PRD, SRS and TG-003 traceability table, counted seven primary owners, verified all local architecture links, two text diagrams (maximum line width 82 columns), four walkthrough headings, demo checkpoints and all 58 board/roadmap IDs. The walkthrough outcomes were reviewed against the accepted use cases and state tables. No runtime tests or deployment were performed.
+
+## TG-003 review evidence
+
+2026-11-29. The owner approved the review plan for v0.1.0. The corrected specification is v0.1.1, IN_REVIEW. Business rule and use case identifiers are stable.
+
+| Input or competing events | Required result in the reviewed specification |
+|---|---|
+| Two identical applications, then a lost response and listing closure | One application and initial history entry. A currently authorized replay returns it after closure. A different candidate cannot submit a new application after closure. |
+| Two recruiters send different decisions against one revision | One stage change commits with its history. The losing command reports a conflict. An identical authorized replay adds no event. |
+| Admin clears revision A, recruiter edits to revision B | Approval metadata leaves the reviewed content revision intact. Editing invalidates clearance. Publishing B requires fresh clearance. |
+| A worker finishes after expiry but before reassignment | The expired worker cannot publish. Recovery may requeue within the attempt limit. Deletion before completion fences publication. Completion before deletion is followed by revocation. |
+| Opt-out with an existing shortlist and application | Profile discovery, direct lookup and cached shortlist evidence cease. The authorized company's application view retains only application reference, job, stage and stage history. Membership loss denies that view. |
+| Same upload identity with different content | The owner receives a conflict. The first job and its source survive unchanged. |
+| Two USD 0.70 attempts compete for USD 1 of headroom | At most one reservation succeeds. After a timeout its USD 0.70 remains held, leaving USD 0.30. Settlement at USD 0.50 replaces the hold and leaves USD 0.50. Duplicate settlement leaves that balance unchanged. The tighter envelope or lifetime balance governs every admission. |
+
+**Verification method.** Read the PRD, SRS, stories and scenarios against all 15 contracts, the three state tables and the permission matrix. A local Python check reads Markdown tables and checks the baseline IDs, FR/story/scenario mappings, required rule/use-case fields, matching rule/use-case guards, document links, unique and reachable transition edges, terminal states, roadmap inventory and historical file hashes. The cases above were walked against the specifications. Runtime tests for transaction isolation, authorization and provider billing belong to implementation. TG-006/007/008 retain wire contracts, retry timings, session controls and retention decisions.
+
+## 2026-11-29 — Phase 1 project management
+
+Established the working agreement, context, full roadmap board, decision history, budget tracker, knowledge base and Vietnamese interview handbook. Reconciled the repeated approval in the master instructions with the existing acceptance record. The current count remains 2/58. The five TG-003 v0.1.0 artifacts remain in review. The board contains the proposed review plan. This documentation checkpoint incurred USD 0.
+
+## 2026-11-30 — Standing authorization and TG-007 submission
+
+Closed TG-006 v0.2.0 as ACCEPTED on Round 2 evidence (6/58 distinct tasks). Recorded Autonomous Development — Demo Approval Only. Submitted TG-007 v0.1.0 with reproducible schema, offset, vector, ranking and reservation checks. Independent review pending.
+
+## TG-007 v0.2.0 submitted for Round 2
+
+Codex addressed the five Round 1 findings, verified both schema boundaries and ran the reference checks. The [implementation report](coordination/tasks/TG-007/IMPLEMENTATION-REPORT.md) records the reference checks for SHA-256 `89aa690fd0a6455b3bab710044c7a77fb8e7d9fd78e180f7efc791d34259612b`. USD 0.
+
+## 2026-11-30 — TG-007 accepted
+
+Antigravity passed v0.2.0 in Round 2. Codex verified SHA-256 89aa690fd0a6455b3bab710044c7a77fb8e7d9fd78e180f7efc791d34259612b and recorded delegated acceptance, 7/58 overall and 7/10 in Phase 1.
+
+## 2026-11-30 — TG-008 submitted
+
+Codex submitted the [security design](security/SECURITY-PRIVACY-DESIGN.md) and [implementation report](coordination/tasks/TG-008/IMPLEMENTATION-REPORT.md) under standing authorization. Delivery is IN_REVIEW, 7/58 accepted.
+
+## 2026-11-30 — TG-008 Round 2 submission
+
+Codex revised synthetic admission, journal replay, refresh controls, database privileges and purge ordering, and overload handling in v0.2.0. Antigravity owns Round 2 verification. Progress remains 7/58.
+
+## 2026-11-30 — TG-008 delegated acceptance
+
+Codex verified Round 2 REVIEW_PASS for v0.2.0 at SHA-256 ddd262ce94d2232dd361478f33c255725d623b36993a6b9ac31aa1a92ed0d607. All five findings closed. Accepted 8/58, Phase 1 8/10.
+
+## 2026-11-30 — Final acceptance only
+
+Recorded the new authorization and approved Premium Redesign. Closed TG-008 after verifying the Round 2 digest. Submitted TG-009 for independent review. Count 8/58. No runtime benchmarks claimed.
+
+## 2026-11-30 — TG-009 delegated acceptance
+
+Round 1 REVIEW_PASS and matching ADR digest closed TG-009 v0.1.0 at 9/58. TG9-L-001 corrected the security heading and host-tool note.
+
+## 2026-11-30 — TG-010 specification v0.1.0
+
+Codex mapped 26 approved screens to the HTTP contract, documented semantic tokens, domain constraints and accessibility gates, and submitted the specification for independent review under brief v1.4.0. Accepted count remains 9/58.
+
+## 2026-11-30 — Phase 1 complete
+
+TG-010 v0.1.0 received delegated acceptance on the independently reviewed digest. Phase 1 closed at 10/10 and the project reached 10/58. TG10-L-001 carries the explicit keyword fallback contract into TG-032/TG-033.
+
+## 2026-11-30 — TG-011 implementation checkpoint
+
+Prepared six repository foundation files and the reproducible offline verifier. Read-only Git metadata blocks the initial commit and independent review handoff.

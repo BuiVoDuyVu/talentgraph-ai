@@ -1,0 +1,51 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.zip binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+
+# Preserve reviewed bytes across staging and fresh checkouts.
+/docs/api/API-CONTRACT.md -text !eol
+/docs/architecture/ADRS.md -text !eol
+/docs/architecture/AI-PIPELINE-DESIGN.md -text !eol
+/docs/architecture/DATABASE-DESIGN.md -text !eol
+/docs/architecture/SYSTEM-ARCHITECTURE.md -text !eol
+/docs/coordination/tasks/TG-005/IMPLEMENTATION-REPORT.md -text !eol
+/docs/coordination/tasks/TG-005/REVIEW-REPORT.md -text !eol
+/docs/coordination/tasks/TG-005/TASK-BRIEF.md -text !eol
+/docs/coordination/tasks/TG-006/IMPLEMENTATION-REPORT.md -text !eol
+/docs/coordination/tasks/TG-006/REVIEW-REPORT.md -text !eol
+/docs/coordination/tasks/TG-006/TASK-BRIEF.md -text !eol
+/docs/coordination/tasks/TG-007/IMPLEMENTATION-REPORT.md -text !eol
+/docs/coordination/tasks/TG-007/REVIEW-REPORT.md -text !eol
+/docs/coordination/tasks/TG-007/TASK-BRIEF.md -text !eol
+/docs/coordination/tasks/TG-008/IMPLEMENTATION-REPORT.md -text !eol
+/docs/coordination/tasks/TG-008/REVIEW-REPORT.md -text !eol
+/docs/coordination/tasks/TG-008/TASK-BRIEF.md -text !eol
+/docs/coordination/tasks/TG-009/IMPLEMENTATION-REPORT.md -text !eol
+/docs/coordination/tasks/TG-009/REVIEW-REPORT.md -text !eol
+/docs/coordination/tasks/TG-009/TASK-BRIEF.md -text !eol
+/docs/coordination/tasks/TG-010/IMPLEMENTATION-REPORT.md -text !eol
+/docs/coordination/tasks/TG-010/REVIEW-REPORT.md -text !eol
+/docs/coordination/tasks/TG-010/TASK-BRIEF.md -text !eol
+/docs/coordination/tasks/TG-011/TASK-BRIEF.md -text !eol
+/docs/design/UI-UX-SPEC.md -text !eol
+/docs/product/BUDGET-POLICY.md -text !eol
+/docs/product/MVP-SCOPE.md -text !eol
+/docs/product/PRD.md -text !eol
+/docs/requirements/ACCEPTANCE-SCENARIOS.md -text !eol
+/docs/requirements/BUSINESS-RULES.md -text !eol
+/docs/requirements/PERMISSION-MATRIX.md -text !eol
+/docs/requirements/REQUIREMENTS-TRACEABILITY.md -text !eol
+/docs/requirements/SRS.md -text !eol
+/docs/requirements/STATE-TRANSITIONS.md -text !eol
+/docs/requirements/USE-CASES.md -text !eol
+/docs/requirements/USER-STORIES.md -text !eol
+/docs/security/SECURITY-PRIVACY-DESIGN.md -text !eol
+/TalentGraph-AI-TG-001-v0.2/docs/product/MVP-SCOPE.md -text !eol
+/TalentGraph-AI-TG-001-v0.2/docs/product/PRD.md -text !eol
+/TalentGraph-AI-TG-001-v0.2/docs/product/PRODUCT-ROADMAP.md -text !eol
