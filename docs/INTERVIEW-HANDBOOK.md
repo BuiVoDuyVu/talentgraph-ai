@@ -154,3 +154,15 @@ Khi khởi động, service giữ /ready ở 503, kiểm tra chuỗi MAC đến 
 3. **Error envelope bảo vệ dữ liệu đầu vào thế nào?** FAIL_ON_UNKNOWN_PROPERTIES phát hiện field ngoài contract. Response dùng route template, chỉ trả field và code cho lỗi validation, và đặt Cache-Control no-store để tránh lưu lỗi vào cache.
 4. **Vì sao foreign preflight cần xử lý tại CorsProcessor?** Spring MVC có thể từ chối OPTIONS trước khi vào controller. Tại điểm từ chối, processor ghi trực tiếp HTTP 403 và serialize ApiErrorResponse bằng ObjectMapper chung để giữ đúng contract.
 5. **Vì sao phải dọn MDC trong finally?** Tomcat tái sử dụng thread. Nếu request ném exception mà correlationId còn trong MDC, log của request kế tiếp có thể mang nhầm UUID. Filter dọn MDC cả khi xử lý thành công lẫn khi phát sinh lỗi.
+
+## TG-013 · React, TypeScript, Tailwind và accessibility
+
+**Vì sao tách CSS custom properties khỏi Tailwind utility?** Mỗi giá trị thiết kế có một nguồn trong tokens.css. Tailwind ánh xạ màu, bán kính và shadow sang var(--tg-*), nên có thể rà contrast hoặc đối chiếu cả 35 giá trị với bản đã duyệt.
+
+**TypeScript xử lý lỗi API thế nào khi JSON đến từ mạng?** Kiểu generic mô tả dữ liệu thành công ở thời điểm biên dịch. Với lỗi, client kiểm tra cấu trúc runtime, giữ correlationId và Retry-After để tra cứu hoặc cân nhắc thời gian thử lại. Lỗi mạng trả thông báo an toàn. HTTP 200 với KEYWORD_FALLBACK vẫn là kết quả hợp lệ.
+
+**Vì sao dùng Vite proxy với cookie SameSite=Strict?** Trình duyệt gọi /api/v1 trên origin của frontend. Vite chuyển tiếp sang backend cổng 8080. Cookie theo quy tắc của trình duyệt, còn backend chịu trách nhiệm kiểm tra quyền.
+
+**React tránh cập nhật trạng thái cũ sau khi unmount thế nào?** Effect tạo AbortController riêng cho từng lần gọi. Cleanup hủy request và callback kiểm tra signal trước khi cập nhật. Nút Retry khởi tạo lần kiểm tra mới sau lỗi.
+
+**Kiểm tra keyboard accessibility của drawer thế nào?** Dùng Tab tới nút mở, kiểm tra focus bị giới hạn trong native modal, nhấn Escape và kiểm tra focus trở về nút mở. RTL kiểm tra handler và focus return; Antigravity kiểm tra hành vi trình duyệt thật ở 390×844.

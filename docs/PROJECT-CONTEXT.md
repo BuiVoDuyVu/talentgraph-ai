@@ -4,7 +4,7 @@ TalentGraph AI is a synthetic recruitment and explainable search portfolio for B
 
 ## Delivery snapshot on 2026-11-30
 
-Phase 1 is complete (10/10). TG-011 v0.1.0 received delegated technical acceptance after Antigravity’s Round 1 REVIEW_PASS. Overall progress is 11/58, with Phase 2 at 1/7. TG-001 v0.3.0 and TG-002 v0.2.0 are accepted. TG-001 v0.2.0 remains a historical acceptance. TG-003 v0.1.1 is accepted. The [TG-004 architecture brief](TASK-BOARD.md#tg-004-system-architecture) has been executed. The [TG-004 v0.1.0 architecture](architecture/SYSTEM-ARCHITECTURE.md) is accepted. The [TG-005 database design](architecture/DATABASE-DESIGN.md) received CHANGES_REQUESTED in round 1. The owner confirmed D1 and D2 under brief v1.0.0. Antigravity verified all eight findings fixed in v0.2.0. The Product Owner accepted v0.2.0. TG-006 API Contract v0.2.0 passed Round 2 and was accepted under owner-approved brief v1.0.0 (A1/A2). Git initialization belongs to TG-011. The workspace contains documentation and the baseline package. The previous environment inspection found Java 21 via JAVA_HOME, Java 23 on PATH, Maven using Java 21, Node.js and Git installed. Antigravity’s host check found Docker absent from PATH and the standard installation location. The PostgreSQL installation directory exists at `C:\Program Files\PostgreSQL`.
+Phase 1 is complete (10/10). TG-011 v0.1.0 received delegated technical acceptance after Antigravity’s Round 1 REVIEW_PASS. Overall progress is 12/58, with Phase 2 at 2/7. TG-001 v0.3.0 and TG-002 v0.2.0 are accepted. TG-001 v0.2.0 remains a historical acceptance. TG-003 v0.1.1 is accepted. The [TG-004 architecture brief](TASK-BOARD.md#tg-004-system-architecture) has been executed. The [TG-004 v0.1.0 architecture](architecture/SYSTEM-ARCHITECTURE.md) is accepted. The [TG-005 database design](architecture/DATABASE-DESIGN.md) received CHANGES_REQUESTED in round 1. The owner confirmed D1 and D2 under brief v1.0.0. Antigravity verified all eight findings fixed in v0.2.0. The Product Owner accepted v0.2.0. TG-006 API Contract v0.2.0 passed Round 2 and was accepted under owner-approved brief v1.0.0 (A1/A2). Git initialization belongs to TG-011. The workspace contains documentation and the baseline package. The previous environment inspection found Java 21 via JAVA_HOME, Java 23 on PATH, Maven using Java 21, Node.js and Git installed. Antigravity’s host check found Docker absent from PATH and the standard installation location. The PostgreSQL installation directory exists at `C:\Program Files\PostgreSQL`.
 
 ## Technical direction
 
@@ -20,4 +20,6 @@ TG-008 v0.2.0 is technically accepted. The approved [Premium Figma design](https
 
 TG-009 ADR catalog v0.1.0 received delegated technical acceptance after Round 1 REVIEW_PASS.
 
-TG-012 v0.1.0 is in independent review on feature/TG-012-spring-boot-setup. Antigravity owns the post-fix Maven and live boot checks. The board records 11/58 accepted tasks.
+TG-012 v0.1.0 received delegated technical acceptance after Round 1 REVIEW_PASS.
+
+TG-013 v0.1.0 is in independent review on feature/TG-013-react-setup. Antigravity owns build, tests and live desktop/mobile verification.

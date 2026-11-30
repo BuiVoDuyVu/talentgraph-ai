@@ -40,4 +40,6 @@ When Codex's workspace-write sandbox mounts .git read-only, Codex authors and ve
 
 ## Local scheduler and single-writer handoff
 
+The owner approved the existing TalentGraph-Workflow mechanism. At the next idle implementation handoff, follow the external-to-scheduler transfer in the runbook. For each agent's next real quota recovery, preserve the limit observation, eligibility time, actual launch source and first completed project action. Resume independent review in the existing Antigravity project session after its own deadline. Record reboot or network recovery only when supported by host and task evidence.
+
 The local TalentGraph-Workflow scheduler and Antigravity share one Codex writer. Before each new dispatch inspect the scheduler status and pause/stop flags. Keep the existing runner until it checkpoints; then the Technical Lead may transfer future starts with delegate. While the scheduler owns launches, publish task briefs and reviews via the shared workspace and do not start Codex separately. On quota or worker failure record the affected agent's safe status and verified reset timestamp (if available). Antigravity remains the independent reviewer and release manager. At TG-058 READY_FOR_FINAL_ACCEPTANCE disable project scheduling. See the [scheduler runbook](docs/coordination/automation/README.md).

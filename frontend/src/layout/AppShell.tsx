@@ -1,0 +1,62 @@
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { BriefcaseBusiness, CircleUserRound, Compass, Fingerprint, FlaskConical, Menu, Network, Shield, X } from 'lucide-react'
+import { HealthStatusWidget } from './HealthStatusWidget'
+import { WorkspaceRoutes } from '../routes/WorkspaceRoutes'
+
+const destinations = [
+  ['/', 'Job directory', Compass], ['/auth', 'Account access', Fingerprint],
+  ['/candidate', 'Candidate', CircleUserRound], ['/recruiter', 'Recruiter', BriefcaseBusiness],
+  ['/admin', 'Admin', Shield],
+] as const
+
+function Navigation({ close }: { close?: () => void }) {
+  return <>
+    <div className="flex items-center gap-3 px-3 py-5 font-display text-xl font-bold">
+      <Network aria-hidden="true" className="text-cyan" />TalentGraph AI
+    </div>
+    <nav aria-label="Workspace" className="mt-5 grid gap-1">
+      {destinations.map(([to, label, Icon]) => <NavLink end to={to} key={to} onClick={close}
+        className={({isActive}) => 'nav-link ' + (isActive ? 'bg-violet-dark' : 'hover:bg-navy-deep')}>
+        <Icon size={18} aria-hidden="true" />{label}
+      </NavLink>)}
+    </nav>
+  </>
+}
+
+export function AppShell() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  const area = destinations.find(([to]) => to === pathname && ['/candidate','/recruiter','/admin'].includes(to))
+  const close = () => dialog.current?.close()
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)')
+    const resized = () => { if (desktop.matches && dialog.current?.open) dialog.current.close() }
+    desktop.addEventListener('change', resized)
+    return () => desktop.removeEventListener('change', resized)
+  }, [])
+  return <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
+    <a href="#main-content" className="skip">Skip to main content</a>
+    <aside className="side hidden md:block"><Navigation /></aside>
+    <dialog ref={dialog} id="mobile-navigation" aria-label="Workspace navigation" className="side drawer"
+      onCancel={event => { event.preventDefault(); close() }}
+      onClose={() => { setOpen(false); trigger.current?.focus() }}>
+      <button className="close-menu" aria-label="Close navigation" onClick={close}><X /></button>
+      <Navigation close={close} />
+    </dialog>
+    <div className="min-w-0">
+      <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border bg-surface px-4 md:px-8">
+        <button ref={trigger} aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-navigation"
+          aria-expanded={open} className="grid size-11 place-items-center md:hidden"
+          onClick={() => { dialog.current?.showModal(); setOpen(true) }}><Menu aria-hidden="true" /></button>
+        <span className="font-medium">{area?.[1] ?? 'Public'} area</span>
+        <span className="chip ml-auto bg-lavender text-violet-dark"><FlaskConical size={15} aria-hidden="true" />Synthetic data only</span>
+      </header>
+      <main id="main-content" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:px-8 md:py-12">
+        <WorkspaceRoutes /><HealthStatusWidget />
+      </main>
+    </div>
+  </div>
+}

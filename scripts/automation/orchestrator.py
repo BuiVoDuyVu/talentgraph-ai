@@ -131,6 +131,29 @@ def windows_status():
            "missed=$i.NumberOfMissedRuns}|ConvertTo-Json -Compress")
     r=subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",cmd],capture_output=True,text=True,timeout=30,creationflags=FLAGS)
     return json.loads(r.stdout) if not r.returncode else {"state":"UNAVAILABLE"}
+def observe_host(status):
+    """Read Windows' local connectivity assessment; never contact an AI service."""
+    cmd = ("$ErrorActionPreference='Stop'; "
+           "$boot=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime(); "
+           "$profiles=@(Get-NetConnectionProfile); "
+           "$online=@($profiles | Where-Object { $_.IPv4Connectivity -eq 'Internet' "
+           "-or $_.IPv6Connectivity -eq 'Internet' }).Count -gt 0; "
+           "[pscustomobject]@{boot=$boot.ToString('o');online=$online}|ConvertTo-Json -Compress")
+    try:
+        result = subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",cmd],
+                                capture_output=True,text=True,timeout=30,creationflags=FLAGS,check=True)
+        sample = json.loads(result.stdout)
+        timed(sample["boot"])
+        if not isinstance(sample["online"],bool):
+            raise ValueError("Invalid connectivity sample")
+    except (KeyError, ValueError, OSError, subprocess.SubprocessError):
+        return "HOST_STATUS_UNKNOWN"
+    previous = status.get("hostSample")
+    if previous != sample:
+        status["hostSample"] = sample
+        log(f"HOST_SAMPLE boot={sample['boot']} internet={sample['online']}")
+    return "ONLINE" if sample["online"] else "OFFLINE"
+
 def run_codex(cp,k):
     # Only the verified subscription client is supported. No env, config or CLI fallback to API billing.
     node=shutil.which("node.exe")
@@ -181,6 +204,7 @@ def tick():
             finish(status,"FINAL_STOP" if not rc else "FINAL_STOP_DISABLE_FAILED")
             return status["lastOutcome"]
         cp=read("codex")
+        connectivity=observe_host(status)
         for name in AGENTS:
             data=cp if name=="codex" else read(name)
             if data["taskId"]!=k:
@@ -203,8 +227,12 @@ def tick():
         reason=decision(status,cp,k,state,folder,flow,key)
         if reason!="DISPATCH":
             finish(status,reason);return reason
+        if connectivity!="ONLINE":
+            finish(status,connectivity);return connectivity
         if busy():finish(status,"EXISTING_CLI");return "EXISTING_CLI"
         if flags()!="RUNNING":finish(status,flags());return flags()
+        if cp["nextRunTime"]:
+            log(f"RETRY_START agent=codex task={k} due={cp['nextRunTime']}")
         cp.update(inFlight=True,lastCompletedAction="Authorized attempt claimed")
         write("codex",cp)
         status.update(activeAgent="codex",lastOutcome="RUNNING_CODEX")
@@ -256,7 +284,10 @@ def main():
                 cp.update(inFlight=False,lastCompletedAction="External coordinator reconciled interrupted artifacts")
             else:cp.update(lastSuccess=iso(now()),quotaStatus="AVAILABLE",nextRunTime=None,resetTime=None,retryCount=0,inFlight=False)
             write(args.agent,cp)
-        log(args.action.upper())
+        if args.action in {"quota","failure","success"}:
+            log(f"EXTERNAL_REPORT agent={args.agent} task={cp['taskId']} outcome={args.action} reset={cp['resetTime']} due={cp['nextRunTime']}")
+        else:
+            log(args.action.upper())
 if __name__=="__main__":
     main()
 

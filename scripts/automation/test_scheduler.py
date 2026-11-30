@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as tmp:
         (root/"docs/TASK-BOARD.md").write_text("\n".join(data),encoding="utf8")
     board()
     (co/"WORKFLOW-STATUS.md").write_text("TG-012 v0.1.0 IMPLEMENTING",encoding="utf8")
-    with patch.multiple(o,ROOT=root,COORD=co,DATA=co/"automation"),patch.object(o,"busy",return_value=False),patch.object(o,"taskctl",return_value=0) as ctl,patch.object(o,"run_codex") as cli:
+    with patch.multiple(o,ROOT=root,COORD=co,DATA=co/"automation"),patch.object(o,"busy",return_value=False),patch.object(o,"observe_host",return_value="ONLINE") as network,patch.object(o,"taskctl",return_value=0) as ctl,patch.object(o,"run_codex") as cli:
         o.init()
         assert o.tick()=="EXTERNAL_WRITER"
         (o.DATA/"scheduler-writer.flag").touch()
@@ -56,6 +56,11 @@ with tempfile.TemporaryDirectory() as tmp:
         (o.DATA/"stop.flag").touch()
         assert o.tick()=="STOPPED"
         (o.DATA/"stop.flag").unlink()
+        for unavailable in ("OFFLINE","HOST_STATUS_UNKNOWN"):
+            network.return_value=unavailable
+            assert o.tick()==unavailable
+            assert o.read("codex")["retryCount"]==0
+        network.return_value="ONLINE"
         with patch.object(o,"busy",return_value=True):assert o.tick()=="EXISTING_CLI"
         cli.assert_not_called()
         reset=o.now()+dt.timedelta(minutes=40)

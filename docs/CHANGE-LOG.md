@@ -121,3 +121,15 @@ Antigravity issued REVIEW_PASS for both local main commits. Codex recorded techn
 ## 2026-11-30 — TG-012 v0.1.0 in review
 
 Added the Java 21 modular monolith foundation, health and readiness endpoints, error contract and mock AI configuration. Corrected the foreign-origin preflight response, scheduler process detection, reset parsing and retry ceiling after the preliminary audit.
+
+## 2026-11-30 — TG-012 v0.1.0 technical acceptance
+
+Antigravity passed Round 1 and committed the verified backend. Codex recorded delegated acceptance at 12/58, Phase 2 2/7.
+
+## 2026-11-30 — TG-013 v0.1.0 in review
+
+Codex submitted the React foundation, 35 semantic tokens, accessible UI primitives, role routes, typed same-origin client and live health widget. Independent build, tests and browser QA are pending.
+
+## 2026-11-30 — TG-013 v0.2.0 in review
+
+Corrected TG13-F-001 by reading the source CSS directly in the token and AppShell tests. Strict type checking and the Python verifier passed. Antigravity owns Round 2 verification. Accepted count is 12/58. Incremental cost is USD 0.

@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply m-0 bg-bg font-sans text-text-primary; }
+  h1 { @apply font-display text-[28px] font-bold leading-9 tracking-tight md:text-4xl; }
+  h2 { @apply mb-2 font-display text-lg font-semibold; }
+  p { @apply max-w-prose leading-6 text-text-secondary; }
+  :focus-visible { outline: 2px solid var(--tg-violet-dark); outline-offset: 2px; }
+  .side :focus-visible, details :focus-visible { outline-color: var(--tg-cyan); }
+}
+
+@layer components {
+  .chip { @apply inline-flex min-w-max items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-sm font-medium; }
+  .side { @apply bg-navy-sidebar px-4 py-3 text-surface; }
+  .nav-link { @apply flex min-h-11 items-center gap-3 rounded-r-sm px-3 text-sm font-medium; }
+  .drawer { margin: 0; height: 100dvh; max-height: none; width: min(256px, 85vw); border: 0; }
+  .drawer::backdrop { background: var(--tg-navy-deep); opacity: .62; }
+  .close-menu { @apply ml-auto grid size-11 place-items-center; }
+  .skip { @apply fixed left-4 top-4 z-50 -translate-y-[200%] rounded-r-sm bg-surface p-3 text-violet-dark focus:translate-y-0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

@@ -59,8 +59,15 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-11-30 | TG-012 | v0.1.0 | AUTHORIZED | Spring Boot Setup, brief v1.0.0, under standing roadmap authority at USD 0. |
 | 2026-11-30 | TG-012 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex completed the Spring Boot foundation and Round 0 corrections. |
 | 2026-11-30 | TG-012 | v0.1.0 | IN_REVIEW | Submitted under brief v1.0.0 for independent Maven and live HTTP verification. |
+| 2026-11-30 | TG-012 | v0.1.0 | REVIEW_PASS | Antigravity verified 18/18 tests, five live JAR probes, scheduler regressions and static integrity in Round 1. |
+| 2026-11-30 | TG-012 | v0.1.0 | ACCEPTED | Codex recorded delegated technical acceptance after Round 1. Commit ffbb5a216b9105363934bd05cd95b7ce730372c6. |
+| 2026-11-30 | TG-013 | v0.1.0 | AUTHORIZED | Brief v1.0.0 activated under standing authority at USD 0. |
+| 2026-11-30 | TG-013 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex implemented the React foundation, API client and tests. |
+| 2026-11-30 | TG-013 | v0.1.0 | IN_REVIEW | READY_FOR_REVIEW. Independent install, build, Vitest and desktop/mobile QA pending. |
+| 2026-11-30 | TG-013 | v0.1.0 | CHANGES_REQUESTED | Antigravity passed the production build. Vitest passed 20/28, with eight failures attributed to TG13-F-001. |
+| 2026-11-30 | TG-013 | v0.2.0 | IN_REVIEW | Codex corrected both stylesheet reads. Round 2 build, Vitest and browser QA await independent verification. |
 
-Accepted task count: 11/58 (Phase 1: 10/10 COMPLETE, Phase 2: 1/7). Final product acceptance reserved for TG-058.
+Accepted task count: 12/58 (Phase 1: 10/10 COMPLETE, Phase 2: 2/7). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

@@ -55,3 +55,9 @@ Normalize ordinary source to LF and preserve reviewed artifact bytes through exp
 ## TG-012 Spring MVC request lifecycle
 
 Controller advice handles mapped controller errors. MVC preflight can terminate before a controller runs, so the CORS processor serializes the same error record using the configured ObjectMapper and Clock. The first filter attaches the server UUID to the servlet request and MDC. Readiness indicators can add dependency checks as the monolith grows while the public response stays generic. A busy dependency can make an instance unready while its process remains live. Load capacity awaits TG-050.
+
+## TG-013 · Frontend foundation and verification
+
+React renders role routes inside one responsive shell. The native dialog handles mobile modality and cancellation. Components consume Tailwind roles backed by the 35 approved CSS variables. A shared same-origin client preserves HTTP status, correlation ID, typed errors and retry delay. The shell probes health once per mount and on manual retry. Cleanup aborts stale requests. Route labels describe destinations and confer no permissions.
+
+Reuse these primitives when domain screens arrive. Keep pagination cursor-based and authorize each resource on the server. Frontend throughput, production bundle size and accessibility measurements await their runtime gates.
