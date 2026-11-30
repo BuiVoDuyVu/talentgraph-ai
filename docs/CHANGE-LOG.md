@@ -113,3 +113,11 @@ Prepared six repository foundation files and the reproducible offline verifier. 
 ## TG-011 local foundation verified
 
 Verified local main commit 8938af642510782c97ad156827e6d4288ac38e00 and submitted the documentation handoff under brief v1.1.0. Antigravity owns the second commit and independent verification.
+
+## 2026-11-30 — TG-011 delegated acceptance
+
+Antigravity issued REVIEW_PASS for both local main commits. Codex recorded technical acceptance. Overall progress reached 11/58, Phase 2 1/7.
+
+## 2026-11-30 — TG-012 v0.1.0 in review
+
+Added the Java 21 modular monolith foundation, health and readiness endpoints, error contract and mock AI configuration. Corrected the foreign-origin preflight response, scheduler process detection, reset parsing and retry ceiling after the preliminary audit.

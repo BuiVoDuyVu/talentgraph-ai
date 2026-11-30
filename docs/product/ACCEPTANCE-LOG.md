@@ -54,8 +54,13 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-11-30 | TG-011 | v0.1.0 | AUTHORIZED | Local repository work under brief v1.0.0 and standing Phase 2 authority. |
 | 2026-11-30 | TG-011 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex verified Commit 1 and prepared the six foundation files and handoff under brief v1.1.0. |
 | 2026-11-30 | TG-011 | v0.1.0 | IN_REVIEW | Verified local foundation commit 8938af642510782c97ad156827e6d4288ac38e00. Independent clean-tree verification and acceptance pending. |
+| 2026-11-30 | TG-011 | v0.1.0 | REVIEW_PASS | Antigravity verified both local main commits and clean-tree verifier exit 0. See [independent review](../coordination/tasks/TG-011/REVIEW-REPORT.md). |
+| 2026-11-30 | TG-011 | v0.1.0 | ACCEPTED | Codex recorded delegated technical acceptance under standing authority. Phase 2 reached 1/7. |
+| 2026-11-30 | TG-012 | v0.1.0 | AUTHORIZED | Spring Boot Setup, brief v1.0.0, under standing roadmap authority at USD 0. |
+| 2026-11-30 | TG-012 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex completed the Spring Boot foundation and Round 0 corrections. |
+| 2026-11-30 | TG-012 | v0.1.0 | IN_REVIEW | Submitted under brief v1.0.0 for independent Maven and live HTTP verification. |
 
-Accepted task count: 10/58 (Phase 1: 10/10 COMPLETE). Final product acceptance reserved for TG-058.
+Accepted task count: 11/58 (Phase 1: 10/10 COMPLETE, Phase 2: 1/7). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

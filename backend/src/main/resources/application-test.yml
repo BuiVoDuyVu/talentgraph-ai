@@ -1,0 +1,4 @@
+app:
+  ai:
+    provider-mode: mock
+    paid-dispatch-enabled: false

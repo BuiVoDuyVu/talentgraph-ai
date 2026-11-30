@@ -146,3 +146,11 @@ Khi khởi động, service giữ /ready ở 503, kiểm tra chuỗi MAC đến 
 3. **Vì sao đặt repo-local identity?** Commit lưu cả author và committer. Kiểm tra effective identity trước commit giúp phát hiện biến môi trường ghi đè user.email.
 4. **Mock default và .env.example giúp gì?** Template công bố tên biến và placeholder. Paid dispatch mặc định tắt để kiểm thử local không phát sinh phí.
 5. **Vì sao hạn chế reset --hard và force push?** Reset có thể làm mất thay đổi trong working tree. Force push có thể thay lịch sử mà reviewer đã đối chiếu. Commit sửa lỗi mới giữ được audit trail.
+
+### TG-012 — Spring Boot modular monolith
+
+1. **Vì sao chọn modular monolith?** Bảy module có ranh giới sở hữu dữ liệu riêng và dùng chung một đơn vị triển khai. Nhóm có thể thay đổi logic của một module mà chưa cần vận hành nhiều service. Khi tăng tải, cần đo bottleneck trước khi quyết định tách service.
+2. **Liveness và readiness trả lời hai câu hỏi nào?** Liveness cho biết tiến trình còn phục vụ HTTP. Readiness tổng hợp các ReadinessIndicator để quyết định instance có thể nhận traffic hay chưa. Khi dependency lỗi, client nhận 503 và Retry-After 5 giây, còn tên dependency được giữ nội bộ.
+3. **Error envelope bảo vệ dữ liệu đầu vào thế nào?** FAIL_ON_UNKNOWN_PROPERTIES phát hiện field ngoài contract. Response dùng route template, chỉ trả field và code cho lỗi validation, và đặt Cache-Control no-store để tránh lưu lỗi vào cache.
+4. **Vì sao foreign preflight cần xử lý tại CorsProcessor?** Spring MVC có thể từ chối OPTIONS trước khi vào controller. Tại điểm từ chối, processor ghi trực tiếp HTTP 403 và serialize ApiErrorResponse bằng ObjectMapper chung để giữ đúng contract.
+5. **Vì sao phải dọn MDC trong finally?** Tomcat tái sử dụng thread. Nếu request ném exception mà correlationId còn trong MDC, log của request kế tiếp có thể mang nhầm UUID. Filter dọn MDC cả khi xử lý thành công lẫn khi phát sinh lỗi.

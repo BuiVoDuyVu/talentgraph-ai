@@ -51,3 +51,7 @@ The [screen inventory](design/UI-UX-SPEC.md#screen-and-contract-inventory) conne
 ## TG-011 repository hygiene
 
 Normalize ordinary source to LF and preserve reviewed artifact bytes through explicit attributes. A clean checkout should reproduce their SHA-256 values. Verify effective Git author and committer before creating objects. Ignore rules protect untracked local configuration; staged content needs a separate scan. For TG-011, hash the raw bytes returned by git show HEAD:<path> to detect staging conversions. Commit 2 records the verified Commit 1 ID and lets the independent reviewer run the clean-tree check against the handoff itself.
+
+## TG-012 Spring MVC request lifecycle
+
+Controller advice handles mapped controller errors. MVC preflight can terminate before a controller runs, so the CORS processor serializes the same error record using the configured ObjectMapper and Clock. The first filter attaches the server UUID to the servlet request and MDC. Readiness indicators can add dependency checks as the monolith grows while the public response stays generic. A busy dependency can make an instance unready while its process remains live. Load capacity awaits TG-050.

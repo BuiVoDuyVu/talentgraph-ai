@@ -35,3 +35,9 @@ tmp/
 
 !/TalentGraph-AI-Baseline-TG001-v0.3-TG002-v0.2.zip
 !/TalentGraph-AI-TG-001-v0.2/
+
+# Per-workstation checkpoints, locks and bounded scheduler logs.
+/docs/coordination/automation/*.json
+/docs/coordination/automation/*.lock
+/docs/coordination/automation/*.flag
+/docs/coordination/automation/*.log
