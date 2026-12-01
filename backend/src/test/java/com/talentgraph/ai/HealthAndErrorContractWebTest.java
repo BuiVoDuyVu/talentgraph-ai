@@ -38,6 +38,14 @@ class HealthAndErrorContractWebTest {
 
     @TestConfiguration
     static class Checks {
+        // Isolate MVC error-contract probes from the production route catalogue.
+        @Bean
+        @org.springframework.core.annotation.Order(1)
+        org.springframework.security.web.SecurityFilterChain probes(org.springframework.security.config.annotation.web.builders.HttpSecurity http) throws Exception {
+            return http.securityMatcher("/api/v1/test-probe/*", "/api/v1/test-crash", "/api/v1/unknown-resource")
+                    .csrf(c -> c.disable()).authorizeHttpRequests(a -> a.anyRequest().permitAll()).build();
+        }
+
         @Bean
         Indicator indicator() { return new Indicator(); }
     }

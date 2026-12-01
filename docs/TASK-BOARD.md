@@ -2,7 +2,7 @@
 
 Snapshot on 2026-12-01. Full Autonomous Development — Final Acceptance Only. Accepted 15/58, Phase 2 5/7, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
-TG-015 v0.3.0 ACCEPTED after Round 4 REVIEW_PASS. The active milestone is M2.2 Security & CI. The next task is TG-016 Authentication & RBAC.
+TG-015 v0.3.0 ACCEPTED after Round 4 REVIEW_PASS. The active milestone is M2.2 Security & CI. TG-016 v0.1.0 is IN_REVIEW. See the [TG-016 implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md).
 
 ## TG-005 Database Design and ERD
 
@@ -70,7 +70,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M2.1 | TG-013 | React Setup | ACCEPTED |
 | M2.1 | TG-014 | PostgreSQL, pgvector & Flyway | ACCEPTED |
 | M2.1 | TG-015 | Docker Compose | ACCEPTED |
-| M2.2 | TG-016 | Authentication & RBAC | NOT_STARTED |
+| M2.2 | TG-016 | Authentication & RBAC | IN_REVIEW |
 | M2.2 | TG-017 | CI Pipeline | PLANNED |
 
 ## Phase 3 — Core Recruitment Platform

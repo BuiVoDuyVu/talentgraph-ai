@@ -163,3 +163,7 @@ Codex addressed TG15-F-003 after the Round 3 live frontend failure. The image re
 ## 2026-12-01 — TG-015 v0.3.0 ACCEPTED
 
 Antigravity issued Round 4 REVIEW_PASS after all nine live Docker Compose gates passed, with zero open findings. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 15/58, Phase 2 5/7. Recorded lifetime spend is USD 0.00. The active milestone is M2.2 Security & CI. The next task is TG-016 Authentication & RBAC. [Review report](coordination/tasks/TG-015/REVIEW-REPORT.md).
+
+## 2026-12-01 — TG-016 v0.1.0
+
+Codex submitted five identity endpoints, session revocation and rotation, the role catalogue, an offline administrator guard, P3 and the backend and frontend test suites. Review evidence is in the [TG-016 implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md).

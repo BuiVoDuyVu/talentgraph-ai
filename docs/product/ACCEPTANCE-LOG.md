@@ -84,6 +84,9 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-015 | v0.3.0 | IN_REVIEW | Codex submitted the PID directive fix and build-time check for Round 4. |
 | 2026-12-01 | TG-015 | v0.3.0 | REVIEW_PASS | Antigravity issued Round 4 REVIEW_PASS after all nine live Docker Compose gates passed, with zero open findings. Review commit `aa4e843e17d79954e62afe754f1785e7143fdf0a` on `feature/TG-015-docker-compose`. |
 | 2026-12-01 | TG-015 | v0.3.0 | ACCEPTED | Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Review commit `aa4e843e17d79954e62afe754f1785e7143fdf0a`. Accepted 15/58, Phase 2 5/7. Lifetime spend USD 0.00. |
+| 2026-12-01 | TG-016 | v0.1.0 | AUTHORIZED | Standing M2.2 authority, Antigravity brief v1.0.0, USD 0.00. |
+| 2026-12-01 | TG-016 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex submitted identity, RBAC, P3 and test sources. Backend execution evidence pending. |
+| 2026-12-01 | TG-016 | v0.1.0 | IN_REVIEW | Submitted to Antigravity for independent Maven, PostgreSQL 18, frontend and Compose verification. |
 
 Accepted task count: 15/58 (Phase 1: 10/10 COMPLETE, Phase 2: 5/7). Final product acceptance reserved for TG-058.
 

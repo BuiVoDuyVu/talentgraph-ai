@@ -25,3 +25,7 @@
 | 2026-12-01 | TG-015 v0.3.0 delegated technical acceptance | USD 0.00 | USD 0 recorded | Round 4 passed. Recorded lifetime spend USD 0.00. |
 
 Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not been independently reconciled. Approved spend for this task is USD 0. Before any paid use, reconcile billing and outstanding reservations, present the estimate, maximum exposure and remaining allowance, and obtain explicit owner approval. The [budget policy](product/BUDGET-POLICY.md) defines envelopes, taxes and ambiguous charges.
+
+## 2026-12-01 — TG-016 v0.1.0
+
+Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.

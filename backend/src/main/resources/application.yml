@@ -19,6 +19,8 @@ server:
     include-message: never
     include-binding-errors: never
 app:
+  auth:
+    cookie-mode: ${AUTH_COOKIE_MODE:secure}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   ai:

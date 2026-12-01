@@ -1,3 +1,6 @@
+import { AuthProvider, useAuth } from '../features/auth/AuthProvider'
+import { StatusBadge } from '../components/ui/StatusBadge'
+import { Button } from '../components/ui/Button'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { BriefcaseBusiness, CircleUserRound, Compass, Fingerprint, FlaskConical, Menu, Network, Shield, X } from 'lucide-react'
@@ -24,7 +27,16 @@ function Navigation({ close }: { close?: () => void }) {
   </>
 }
 
-export function AppShell() {
+export function AppShell() { return <AuthProvider><Shell /></AuthProvider> }
+
+function Shell() {
+  const { actor, signOut } = useAuth()
+  const [leaving, setLeaving] = useState(false)
+  const [logoutError, setLogoutError] = useState(false)
+  async function logout() {
+    setLeaving(true); setLogoutError(false)
+    try { await signOut() } catch { setLogoutError(true) } finally { setLeaving(false) }
+  }
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -53,6 +65,8 @@ export function AppShell() {
           onClick={() => { dialog.current?.showModal(); setOpen(true) }}><Menu aria-hidden="true" /></button>
         <span className="font-medium">{area?.[1] ?? 'Public'} area</span>
         <span className="chip ml-auto bg-lavender text-violet-dark"><FlaskConical size={15} aria-hidden="true" />Synthetic data only</span>
+        {actor && <><StatusBadge status={actor.role} /><Button variant="secondary" loading={leaving} onClick={logout}>Sign out</Button></>}
+        {logoutError && <span role="alert">Sign-out failed. Try again.</span>}
       </header>
       <main id="main-content" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:px-8 md:py-12">
         <WorkspaceRoutes /><HealthStatusWidget />

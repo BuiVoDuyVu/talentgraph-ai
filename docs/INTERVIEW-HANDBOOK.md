@@ -190,3 +190,17 @@ Khi khởi động, service giữ /ready ở 503, kiểm tra chuỗi MAC đến 
 **Vì sao Nginx chuyển tiếp /api/ cùng origin?** Browser gửi request tới cùng scheme, host và port đã phục vụ SPA. Nginx phân biệt đường dẫn API với client route và proxy tới backend qua DNS nội bộ. API trả lỗi vẫn có security headers và no-store.
 
 **Healthcheck nào cho biết hệ thống sẵn sàng?** pg_isready qua TCP kiểm tra PostgreSQL đã nhận kết nối. Backend phải trả thành công ở /api/v1/ready trước khi Compose khởi động frontend. Cần kiểm tra cả đường dẫn qua Nginx để phát hiện proxy cấu hình sai.
+
+## TG-016 — Authentication và RBAC
+
+**Vì sao dùng tryAcquire trước Argon2id?** Mỗi phép hash yêu cầu vùng nhớ 64 MiB. Hai permit giới hạn số phép tính đồng thời. Request thứ ba nhận 503 và Retry-After trước khi cấp phát. Login không tồn tại vẫn thực hiện dummy hash cùng chi phí.
+
+**Ed25519 xác minh điều gì?** Server chọn public key từ kid trong key ring cục bộ, kiểm tra EdDSA, chữ ký, issuer, audience, thời hạn và các claim định kiểu. Chỉ server có private key mới ký được access token. Khi đổi khóa, giữ public key cũ đến hết thời hạn token.
+
+**Tại sao refresh replay phải commit trước khi trả 401?** Hai transaction khóa account rồi session theo cùng thứ tự. Lần đầu thu hồi session và tạo session kế thừa deadline. Lần sau nhìn thấy revoked trong epoch còn hiệu lực nên tăng epoch. Ném exception trước commit sẽ rollback việc vô hiệu hóa. Kiểm tra Origin hoặc Referer bảo vệ thao tác dùng cookie khỏi CSRF.
+
+**Vì sao GET /me vẫn cần PostgreSQL?** Chữ ký không phản ánh việc sign-out, disable hoặc đổi role vừa xảy ra. Join theo sid và accountId kiểm tra epoch, deadline, role và trạng thái. Khi DB lỗi, trả 503 để giữ quyền truy cập ở trạng thái đóng.
+
+**Tại sao khóa từng account chưa đủ cho last-admin guard?** Hai transaction có thể khóa hai admin khác nhau rồi cùng đếm được hai người. Transaction advisory lock dùng chung tuần tự hóa cả phép đếm lẫn thay đổi. Khi chỉ còn một enabled admin, thao tác tiếp theo nhận 409.
+
+**Khi tăng số replica cần xem lại gì?** Mỗi instance có token bucket và hai permit riêng. Tổng lưu lượng cho phép tăng theo số replica. Production phải chia sẻ key ring để mọi instance xác minh cùng một grant; TG-046 kiểm tra quota phân tán.

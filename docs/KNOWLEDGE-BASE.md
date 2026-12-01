@@ -73,3 +73,9 @@ Two partial GIN indexes cover keyword search by source. Exact cosine distance su
 ## TG-015 — Local Compose operations
 
 The Postgres image creates roles and installs vector on first initialization. Flyway then uses the schema owner while normal queries use the restricted app role. TCP health probes avoid passing during the temporary socket-only bootstrap. The frontend publishes a single browser origin, and only the backend can reach both bridges. Inspect the failing dependency first when startup stalls. Persistent local volumes support one workstation. The [startup guide](../README.md) covers shutdown and volume retention.
+
+## TG-016 — Identity, sessions and RBAC
+
+Passwords owns the two Argon2id slots. AccessTokens signs short-lived grants and verifies against a local key ring. IdentityService owns the account-first transaction order, digest-only session storage and live authority checks. IdentitySecurity applies the TG-006 route catalogue before MVC dispatch. Downstream mutations must recheck ownership and authority in their own transaction.
+
+For offline synthetic provisioning use AdminPopulationGuard.provision or change inside the application context. Every administrator transition acquires the same transaction advisory lock before locking the account. Refresh replay invalidates the epoch only after proving the revoked credential was live in the current epoch. The [TG-016 implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md) describes failure paths and verification.

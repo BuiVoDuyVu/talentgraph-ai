@@ -87,6 +87,11 @@ public class GlobalExceptionHandler {
         return response(request, 405, ApiErrorCode.INVALID_REQUEST, null, List.of());
     }
 
+    @ExceptionHandler({org.springframework.dao.DataAccessException.class, org.springframework.transaction.TransactionException.class})
+    ResponseEntity<ApiErrorResponse> unavailable(HttpServletRequest request) {
+        return response(request, 503, ApiErrorCode.TEMPORARILY_UNAVAILABLE, 5, List.of());
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> unexpected(HttpServletRequest request) {
         return response(request, 500, ApiErrorCode.TEMPORARILY_UNAVAILABLE, null, List.of());

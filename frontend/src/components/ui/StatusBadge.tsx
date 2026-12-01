@@ -4,6 +4,9 @@ const positive = 'bg-emerald-soft text-emerald-text'
 const negative = 'bg-error-soft text-error-text'
 const neutral = 'bg-surface-subtle text-text-primary'
 const statuses = {
+  CANDIDATE: [Check, 'Candidate', neutral],
+  RECRUITER: [Check, 'Recruiter', neutral],
+  ADMIN: [Check, 'Admin', neutral],
   SUPPORTED: [Check, 'Supported', positive],
   CONFIRMED_MISSING: [X, 'Confirmed missing', negative],
   UNKNOWN: [CircleHelp, 'Unknown', neutral],
