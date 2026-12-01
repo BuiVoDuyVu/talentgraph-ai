@@ -2,6 +2,7 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
+import xml.etree.ElementTree as ET
 import re
 import os
 
@@ -119,16 +120,29 @@ print("PASS distinct accepted tasks 15/58 and board coverage 58/58")
 
 task = root / "docs/coordination/tasks/TG-016"
 task_events = [(row[2].strip(), row[3].strip()) for row in events if row[1].strip() == "TG-016"]
-check(task_events == [("v0.1.0", event) for event in ("AUTHORIZED", "IMPLEMENTATION_COMPLETE", "IN_REVIEW")], "TG-016 events")
+check(task_events == [
+    ("v0.1.0", "AUTHORIZED"),
+    ("v0.1.0", "IMPLEMENTATION_COMPLETE"),
+    ("v0.1.0", "IN_REVIEW"),
+    ("v0.1.0", "CHANGES_REQUESTED"),
+    ("v0.2.0", "IN_REVIEW"),
+], "TG-016 versioned event sequence")
+
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+dependencies = ET.parse(root / "backend/pom.xml").findall("m:dependencies/m:dependency", ns)
+versions = [dep.findtext("m:version", namespaces=ns) for dep in dependencies
+            if dep.findtext("m:groupId", namespaces=ns) == "org.bouncycastle"
+            and dep.findtext("m:artifactId", namespaces=ns) == "bcprov-jdk18on"]
+check(versions == ["1.87"], "bcprov-jdk18on version")
 for artifact in ["TASK-BRIEF.md", "IMPLEMENTATION-REPORT.md", "verify.py"]:
     check((task / artifact).is_file(), artifact)
-check("READY_FOR_REVIEW" in read(task / "IMPLEMENTATION-REPORT.md"), "handoff")
+check("v0.2.0 · READY_FOR_REVIEW" in read(task / "IMPLEMENTATION-REPORT.md"), "handoff")
 for name in ["IdentityController", "IdentitySecurity", "IdentityService", "AdminPopulationGuard",
              "AccessTokens", "Passwords", "RefreshCookie", "RateLimits", "RoutePolicy"]:
     check((root / "backend/src/main/java/com/talentgraph/ai/identity" / (name + ".java")).is_file(), name)
 for name in ["AuthAndRbacIT", "identity/IdentityWebTest", "identity/IdentityPrimitivesTest"]:
     check((root / "backend/src/test/java/com/talentgraph/ai" / (name + ".java")).is_file(), name)
-for name in ["AuthProvider.tsx", "AccountAccess.tsx", "Auth.test.tsx"]:
+for name in ["AuthProvider.tsx", "AccountAccess.tsx", "Auth.test.tsx", "session.ts", "session.worker.ts", "sessionClient.ts"]:
     check((root / "frontend/src/features/auth" / name).is_file(), name)
 for path in (root / "frontend/src").rglob("*"):
     if path.suffix not in {".ts", ".tsx", ".js", ".jsx"}:

@@ -44,3 +44,47 @@
 ## 4. Next Action & Quota Recovery Plan
 - Codex exhausted its ChatGPT Plus usage window at `2026-12-01 15:05 +07:00` (`resetTime = 2026-12-01T19:27:00+07:00`, recorded via `scripts/automation/orchestrator.py quota --agent codex`).
 - Antigravity armed a single automatic resume timer for **`2026-12-01 19:32 +07:00`** (`reset + 5m`). Upon wakeup, Antigravity will immediately dispatch Codex to close `TG16-F-001`–`TG16-F-004` (`TG-016 v0.2.0`), re-run all verification gates (`verify.py`, Trivy `0` CVEs on `bcprov-jdk18on`, `mvn.cmd test`, live PostgreSQL 18 `postgres-it`, `npm.cmd run typecheck` + `test` + `build`, `docker compose config --quiet`), issue Round 2 **`REVIEW_PASS`**, record **`TG-016 ACCEPTED` (`16/58`)**, and continue autonomously into **`TG-017` → `TG-058`**.
+
+
+---
+
+# Round 2 — Independent Verification & Final Verdict (`2026-12-01 19:40 +07:00`)
+
+## 1. Round 2 Review Metadata
+- **Task ID:** `TG-016` — Authentication & RBAC (`v0.2.0`)
+- **Task Brief Verified:** `docs/coordination/tasks/TG-016/TASK-BRIEF.md` (`v1.0.0`)
+- **Implementation Report Reviewed:** `docs/coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md` (`v0.2.0`)
+- **Active Branch:** `feature/TG-016-auth-rbac`
+- **Reviewer:** Antigravity (Technical Lead, Independent Reviewer & Release Manager)
+- **Round 2 Verdict:** **`REVIEW_PASS`** *(All `4` Round 1 findings (`TG16-F-001`–`TG16-F-004`) independently verified **CLOSED**; all static, Trivy `bcprov-jdk18on:1.87`, Gitleaks, Java 21 Maven `31/31`, live PostgreSQL 18 `11/11`, Frontend `tsc` + Vitest `35/35` + Vite build, and Compose config gates **PASS** with `0` open findings. Authorized for delegated technical acceptance `16/58` under standing Product Owner roadmap authorization.)*
+
+---
+
+## 2. Finding Dispositions (Round 1 → Round 2)
+
+| Finding ID | Severity | Verification of Fix | Disposition |
+|---|---|---|---|
+| `TG16-F-001` | **HIGH** | Verified `backend/pom.xml` pins `org.bouncycastle:bcprov-jdk18on:1.87` (enforced by `TG-016/verify.py`), compiled & tested against Maven Central `1.87`, and `trivy fs --scanners vuln --severity HIGH,CRITICAL backend/pom.xml` confirmed **`0` HIGH/CRITICAL CVEs** on Bouncy Castle (`TrivyBcprovHits=0`). | **CLOSED** |
+| `TG16-F-002` | **MEDIUM** | Verified `frontend/src/features/auth/sessionClient.ts` (`connectLocked`) uses per-tab lifetime Web Locks (`tg-identity-peer-*`) + locked `BroadcastChannel` monotonic-revision snapshot exchange (fail-closed on 1s peer timeout, zero persistent browser storage). Verified 2 new Vitest race tests in `Auth.test.tsx` (`7/7` passed) exercising both multi-client `createSessionCoordinator` and delayed-broadcast fallback tabs with strictly `1` `/api/v1/auth/sessions/refresh` request each. | **CLOSED** |
+| `TG16-F-003` | **MEDIUM** | Verified `TG-016/IMPLEMENTATION-REPORT.md` (`v0.2.0 · READY_FOR_REVIEW`), `TG-016/verify.py`, `ACCEPTANCE-LOG.md`, `WORKFLOW-STATUS.md`, and `CHANGE-LOG.md` cleanly record cross-tab session coordination, Round 1 dispositions, and versioned `TG-016` events (`verify.py` exit `0`). | **CLOSED** |
+| `TG16-F-004` | **LOW** | Verified `AdminPopulationGuard.java#L43-L44` checks `!oldEnabled && enabled && !"ACCESS_RESTORED".equals(reason)` under the row lock and returns `422 INVALID_VALUE`. Verified live on PostgreSQL 18 via new `AuthAndRbacIT.restoringDisabledAccountRequiresAccessRestored` (`PASS`). | **CLOSED** |
+
+- **Open Findings:** `0` (`CRITICAL`: `0`, `HIGH`: `0`, `MEDIUM`: `0`, `LOW`: `0`)
+
+---
+
+## 3. Round 2 Independent Verification Matrix (`2026-12-01 19:38–19:40 +07:00`)
+
+| Gate | Command | Observed Result |
+|---|---|---|
+| Static Verifier | `python -I -B docs/coordination/tasks/TG-016/verify.py` | **PASS (`exit 0`)** — `6/6` frozen SHA-256, `398` local Markdown links/anchors, `4/4` archive digests, `0` credential/email hits, `15/58` accepted, `58/58` board rows, `bcprov-jdk18on:1.87`, cross-tab files, and in-memory storage boundary verified. |
+| Trivy Dependency Verification | `trivy fs --scanners vuln --severity HIGH,CRITICAL backend/pom.xml` | **PASS (`0` Bouncy Castle CVEs)** — `TrivyBcprovHits=0` on `org.bouncycastle:bcprov-jdk18on:1.87`. |
+| Gitleaks & Compose Config | `gitleaks dir backend`, `gitleaks dir frontend/src`, `docker compose --env-file .env.docker.example config --quiet` | **PASS (`exit 0`, `0` leaks)**. |
+| Backend Unit & MockMvc (Java 21) | `$env:JAVA_HOME='C:\Users\Hi\.jdk\jdk-21.0.13+9'; mvn.cmd test` | **PASS (`exit 0`, `BUILD SUCCESS`)** — `Tests run: 31, Failures: 0, Errors: 0, Skipped: 0`. |
+| Live PostgreSQL 18 Integration Suite | `mvn.cmd -o test '-Dgroups=postgres-it' '-Dtest.excludedGroups='` | **PASS (`exit 0`, `BUILD SUCCESS`)** — `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` (`AuthAndRbacIT` `7/7` + `PostgresSchemaAndFlywayIT` `4/4`). |
+| Frontend Typecheck, Vitest & Build | `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run build` | **PASS (`exit 0`)** — `tsc --noEmit` clean, Vitest `6` files **`35/35` passed** (`Auth.test.tsx` `7/7`), Vite built (`index.js` `204.12 kB`, `session.worker.js` `3.55 kB`). |
+
+---
+
+## 4. Acceptance Authorization
+`TG-016 v0.2.0` satisfies all requirements in `TASK-BRIEF.md` (`v1.0.0`) with `0` open findings and `USD 0.00` incremental spend. Antigravity commits `TG-016 v0.2.0` + Round 2 `REVIEW_PASS` on `feature/TG-016-auth-rbac` and authorizes Codex to record delegated technical acceptance **`TG-016 v0.2.0 ACCEPTED` (`16/58`, Phase 2 `6/7`)**, then immediately advances to **`TG-017` (CI Pipeline & Intermediate Technical Demo #1)** on `feature/TG-017-ci-pipeline`.

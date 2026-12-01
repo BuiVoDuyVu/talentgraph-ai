@@ -40,7 +40,9 @@ public class AdminPopulationGuard {
         var rows = db.queryForList("SELECT role,enabled FROM account WHERE id=? FOR UPDATE",id);
         if (rows.isEmpty()) throw new ApiException(NOT_FOUND,null);
         var old = rows.getFirst();
-        if ("ADMIN".equals(old.get("role")) && Boolean.TRUE.equals(old.get("enabled")) &&
+        boolean oldEnabled = Boolean.TRUE.equals(old.get("enabled"));
+        if (!oldEnabled && enabled && !"ACCESS_RESTORED".equals(reason)) throw Passwords.invalid();
+        if ("ADMIN".equals(old.get("role")) && oldEnabled &&
                 (!enabled || next!=Role.ADMIN) &&
                 db.queryForObject("SELECT count(*) FROM account WHERE enabled AND role='ADMIN'",Long.class)==1L)
             throw new ApiException(INVALID_STATE,null);

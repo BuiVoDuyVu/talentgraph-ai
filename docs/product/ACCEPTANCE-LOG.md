@@ -87,6 +87,8 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-016 | v0.1.0 | AUTHORIZED | Standing M2.2 authority, Antigravity brief v1.0.0, USD 0.00. |
 | 2026-12-01 | TG-016 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex submitted identity, RBAC, P3 and test sources. Backend execution evidence pending. |
 | 2026-12-01 | TG-016 | v0.1.0 | IN_REVIEW | Submitted to Antigravity for independent Maven, PostgreSQL 18, frontend and Compose verification. |
+| 2026-12-01 | TG-016 | v0.1.0 | CHANGES_REQUESTED | Antigravity recorded four findings at checkpoint b07405f47f2928ebc0855bbd3280cb1a3ac8282a in Round 1. |
+| 2026-12-01 | TG-016 | v0.2.0 | IN_REVIEW | Codex submitted all four corrections for independent Round 2 review. Accepted 15/58. |
 
 Accepted task count: 15/58 (Phase 1: 10/10 COMPLETE, Phase 2: 5/7). Final product acceptance reserved for TG-058.
 

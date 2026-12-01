@@ -167,6 +167,20 @@ class AuthAndRbacIT {
                 .isEqualTo("POLICY_VIOLATION");
         assertThat(db.queryForObject("SELECT count(*) FROM account WHERE id IN (?,?) AND enabled",Integer.class,a,b)).isOne();
     }
+    @Test void restoringDisabledAccountRequiresAccessRestored() {
+        var id = admin.provision(prefix+"restore", secret, "RECRUITER");
+        ownedAuditIds.add(admin.change(id, "RECRUITER", false, "SYNTHETIC_CHECK_FAILED"));
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> admin.change(id, "RECRUITER", true, "POLICY_VIOLATION"))
+                .satisfies(error -> {
+                    assertThat(error.code()).isEqualTo(ApiErrorCode.INVALID_VALUE);
+                    assertThat(error.code().status()).isEqualTo(422);
+                });
+        assertThat(db.queryForObject("SELECT enabled FROM account WHERE id=?", Boolean.class, id)).isFalse();
+        ownedAuditIds.add(admin.change(id, "RECRUITER", true, "ACCESS_RESTORED"));
+        ownedAuditIds.add(admin.change(id, "CANDIDATE", true, "POLICY_VIOLATION"));
+    }
+
     @Test void authorizationPrecedesProfileStateAndLookup() throws Exception {
         String adminPath="/api/v1/admin/moderation/jobs", companyPath="/api/v1/me/companies", profilePath="/api/v1/profile";
         send(get(adminPath)).andExpect(status().isUnauthorized());

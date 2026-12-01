@@ -1,8 +1,8 @@
 # TG-016 Authentication & RBAC
 
-**v0.1.0 · READY_FOR_REVIEW · 2026-12-01**
+**v0.2.0 · READY_FOR_REVIEW · 2026-12-01**
 
-Codex submitted the implementation for independent Antigravity verification under brief v1.0.0, M2.2. Branch `feature/TG-016-auth-rbac` points at the accepted TG-015 baseline `4eec188c4688c21ecee56d91ea175983aab7b648`. The board has 15 distinct accepted task IDs out of 58. Incremental and recorded lifetime spend are USD 0.00. Independent review, technical acceptance and the local commit are pending.
+Codex submits the Round 2 corrections under brief v1.0.0, M2.2 and standing roadmap authorization. Antigravity reviewed checkpoint b07405f47f2928ebc0855bbd3280cb1a3ac8282a on feature/TG-016-auth-rbac, based on accepted TG-015 (4eec188c4688c21ecee56d91ea175983aab7b648). Progress is 15/58 distinct accepted tasks. Incremental and lifetime spend are USD 0.00. Antigravity owns independent Round 2 verification and the local commit.
 
 ## Scope and design
 
@@ -18,18 +18,31 @@ An indexed join buys immediate revocation at the cost of one database read per p
 
 P3 uses the existing design tokens and controls. Registration creates a candidate, clears the password and offers sign-in. The server actor determines the workspace. Refresh requests share one in-flight promise and send the HttpOnly cookie with an empty body. The shell holds private state in memory, blocks wrong-role views and signs out with the bearer credential. See the [interview handbook](../../../INTERVIEW-HANDBOOK.md).
 
+## Session coordination
+
+`session.ts` serializes session mutations and coalesces overlapping refreshes. A queued refresh reuses a live grant when its token differs from the caller's token. `session.worker.ts` shares one coordinator across connected MessagePorts and publishes changes to each tab. `sessionClient.ts` connects to that worker or, when SharedWorker is unavailable, discovers active same-origin fallback clients by their lifetime Web Locks.
+
+Each fallback command holds the origin-wide command lock while querying peers over BroadcastChannel. Each peer replies with its in-memory revision and grant, including a null grant after logout. The holder adopts the newest revision before executing. A delayed update cannot overwrite a newer revision. If a discovered peer misses the one-second deadline, the command fails before issuing a request. In browsers lacking either Web Locks or BroadcastChannel the fallback cannot guarantee cross-tab single-flight.
+
+## Round 1 dispositions submitted for verification
+
+| Finding | Correction in v0.2.0 |
+|---|---|
+| TG16-F-001 | Upgraded org.bouncycastle:bcprov-jdk18on from 1.80 to 1.87 for CVE-2025-14813, CVE-2026-8763, CVE-2026-13506 and CVE-2026-5598. The verifier checks the direct dependency coordinates and version. Antigravity will repeat Trivy on this revision. |
+| TG16-F-002 | Added the locked snapshot exchange. Two Vitest races exercise the shared worker coordinator and two separate fallback clients. The fallback test withholds unsolicited updates. Both callers receive the same rotated grant and each test observes exactly one refresh fetch. |
+| TG16-F-003 | Updated the coordinator inventory, execution evidence, verifier and versioned review records. |
+| TG16-F-004 | The guard checks the previous enabled flag under the account row lock. The new PostgreSQL test expects 422 INVALID_VALUE for restoration with POLICY_VIOLATION, confirms the account remains disabled, then restores it with ACCESS_RESTORED and demotes the enabled account with POLICY_VIOLATION. |
+
 ## Execution evidence
 
-| Check | Codex observation |
+| Revision and executor | Observed result |
 |---|---|
-| Frontend typecheck | TypeScript 5.8.3, `tsc --noEmit`, exit 0. |
-| Frontend tests | Vitest 3.2.4, `vitest run`, 6 files, 32 passed. |
-| Frontend build | `tsc --noEmit` and Vite 6.4.1 production build exited 0. |
-| Package-script launcher | All three requested npm.cmd invocations were unavailable on the sandbox PATH. The installed package entry points above ran through Node 24 and child_process.execFileSync. Repeat the npm scripts on the independent host. |
-| Compose | The Docker CLI could not discover its plugin in this sandbox. The installed docker-compose.exe ran `--env-file .env.docker.example config --quiet` and exited 0. |
-| Java primitives | Standalone JUnit Platform using Java 21, the prior Maven test classpath and an installed IDE Bouncy Castle library ran IdentityPrimitivesTest. All 3 passed, none skipped. A single hash measured 373.0 ms; the sum of JVM heap-pool high-water marks was 140.0 MiB, including JVM allocations. This run used the IDE library. Repeat under the pinned Maven dependency for acceptance. |
-| Memory cross-check | A separate Node Argon2id process with the same 65536 KiB, three passes, one lane, 16-byte salt and 32-byte output measured 142.5 ms. Its process peak RSS rose from 36,068 to 102,104 KiB. This is an independent cost measurement, not a backend throughput measurement. |
-| Maven and PostgreSQL 18 | Online Maven resolution failed with a socket permission error. With the explicit host Maven cache, the unit and postgres-it commands stopped before compilation because the three new dependencies were absent. The sandbox did not supply TG_TEST_DB variables. There is no full Maven, MockMvc or live race result in this submission. |
+| v0.1.0, Antigravity, Java 21 | Maven unit/MockMvc 31/31 passed. Argon2id at 64 MiB, 3 iterations, 1 lane measured 951.5 ms. The sum of JVM heap pool peaks was 158.0 MiB. |
+| v0.1.0, Antigravity, live PostgreSQL 18 | 10/10 passed, including AuthAndRbacIT 6/6 with simultaneous refresh and last-admin races, and PostgresSchemaAndFlywayIT 4/4. |
+| v0.1.0, Antigravity, other gates | Frontend 33/33, typecheck, build, Compose config and static verification passed. Gitleaks reported zero real leaks. Trivy identified the four Bouncy Castle findings above. |
+| v0.2.0, Codex | Ran tsc --noEmit, vitest run and vite build via Node REPL execFileSync. All exited 0. Vitest passed 35/35 across six files, including 7/7 in Auth.test.tsx. |
+| v0.2.0, Codex static verification | python -I -B docs/coordination/tasks/TG-016/verify.py exited 0. Checked six frozen baselines, four historical digests, 398 links and anchors, credential patterns, 15 distinct accepted IDs, 58 board rows, the dependency pin, session files and versioned events. |
+| v0.2.0, independent gates pending | Repeat Java 21 Maven, live PostgreSQL 18 including the new transition case, dependency scanning, Compose, frontend and static checks for the Round 2 verdict. |
 
 ## Negative-test coverage and reproduction
 

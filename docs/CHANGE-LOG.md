@@ -167,3 +167,7 @@ Antigravity issued Round 4 REVIEW_PASS after all nine live Docker Compose gates 
 ## 2026-12-01 — TG-016 v0.1.0
 
 Codex submitted five identity endpoints, session revocation and rotation, the role catalogue, an offline administrator guard, P3 and the backend and frontend test suites. Review evidence is in the [TG-016 implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md).
+
+## 2026-12-01 — TG-016 v0.2.0
+
+After Round 1 CHANGES_REQUESTED, Codex pinned Bouncy Castle 1.87, synchronized fallback session snapshots under the Web Lock, added two multi-client refresh regressions, and tightened the locked account restoration rule with PostgreSQL coverage. Frontend tests passed 35/35. The [implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md) is ready for independent Round 2 review. Accepted 15/58.
