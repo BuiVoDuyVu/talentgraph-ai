@@ -110,15 +110,15 @@ print("PASS workspace credential-pattern scan, zero matches")
 
 events = [line.strip("|").split("|") for line in read(root / "docs/product/ACCEPTANCE-LOG.md").splitlines() if line.startswith("| 20")]
 accepted = {row[1].strip() for row in events if row[3].strip() == "ACCEPTED"}
-check(accepted == {f"TG-{i:03}" for i in range(1, 17)}, "accepted IDs")
+check(accepted == {f"TG-{i:03}" for i in range(1, 18)}, "accepted IDs")
 board = read(root / "docs/TASK-BOARD.md")
 rows = re.findall(r"^\| M[\d.]+ \| (TG-\d{3}) \| [^|]+ \| ([A-Z_]+) \|", board, re.M)
 check(len(rows) == 58 and set(dict(rows)) == {f"TG-{i:03}" for i in range(1, 59)}, "board coverage")
 check({task for task, state in rows if state == "ACCEPTED"} == accepted, "board acceptance")
 check(dict(rows)["TG-016"] == "ACCEPTED", "TG-016 board state")
-check(dict(rows)["TG-017"] == "IN_REVIEW", "TG-017 board state")
+check(dict(rows)["TG-017"] == "ACCEPTED", "TG-017 board state")
 
-print("PASS distinct accepted tasks 16/58 and board coverage 58/58")
+print("PASS distinct accepted tasks 17/58 and board coverage 58/58")
 
 task = Path(__file__).parent
 task_events = [(row[2].strip(), row[3].strip()) for row in events if row[1].strip() == "TG-017"]
@@ -128,6 +128,8 @@ check(task_events == [
     ("v0.1.0", "IN_REVIEW"),
     ("v0.1.0", "CHANGES_REQUESTED"),
     ("v0.2.0", "IN_REVIEW"),
+    ("v0.2.0", "REVIEW_PASS"),
+    ("v0.2.0", "ACCEPTED"),
 ], "TG-017 events")
 
 ci = root / ".github/workflows/ci.yml"
@@ -210,5 +212,5 @@ for item in ["PASS", "tg017review", "local-http", "/api/v1/health", "/api/v1/rea
              "/auth", "/candidate", "localStorage", "sessionStorage", "document.cookie",
              "/admin", "Access restricted", "DELETE /api/v1/auth/sessions/current"]:
     check(item in demo, f"demo: {item}")
-check("v0.2.0 · READY_FOR_REVIEW" in read(task / "IMPLEMENTATION-REPORT.md"), "review handoff")
+check("v0.2.0 · ACCEPTED" in read(task / "IMPLEMENTATION-REPORT.md"), "review handoff")
 print("PASS TG-017 events, four CI jobs, AI guard, scan policies, PostgreSQL alignment and demo artifacts")

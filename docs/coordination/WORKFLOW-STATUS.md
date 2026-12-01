@@ -4,7 +4,7 @@
 
 TG-016 v0.2.0 ACCEPTED. Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00. See the [independent review](tasks/TG-016/REVIEW-REPORT.md) and [implementation report](tasks/TG-016/IMPLEMENTATION-REPORT.md).
 
-TG-017 v0.2.0 is READY_FOR_REVIEW under Product Owner Option 2 temporary implementation delegation (Codex weekly ChatGPT Plus cooldown until 2026-12-07 00:49 +07:00). TG17-F-001 and TG17-F-002 are closed and Live Demo #1 evidence is recorded. Overall acceptance remains 16/58 and Phase 2 remains 6/7 pending Round 2 verification. See the [implementation report](tasks/TG-017/IMPLEMENTATION-REPORT.md) and [demo evidence](tasks/TG-017/DEMO-1-EVIDENCE.md).
+TG-017 v0.2.0 ACCEPTED (17/58 — Phase 2 7/7 COMPLETE). Antigravity issued Round 2 REVIEW_PASS at commit `5e887a0da9dc0a874f98e4c4b6e8d87c81a8e01e` on `feature/TG-017-ci-pipeline` with both findings closed, Gitleaks Git & CI-parity scans clean (`0` leaks), and Live Phase 2 Intermediate Technical Demo #1 verified. Recorded lifetime spend USD 0.00. Advancing into Phase 3 (`M3.1 Core Domain` / `TG-018 Candidate & Recruiter Profiles`) under Product Owner Option 2 temporary implementation delegation while Codex is on weekly ChatGPT Plus cooldown (`resetTime = 2026-12-07T00:49:00+07:00`). See the [review report](tasks/TG-017/REVIEW-REPORT.md), [implementation report](tasks/TG-017/IMPLEMENTATION-REPORT.md), and [demo evidence](tasks/TG-017/DEMO-1-EVIDENCE.md).
 
 ## Earlier recovery checkpoints
 

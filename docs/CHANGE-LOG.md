@@ -184,4 +184,8 @@ Codex submitted `.github/workflows/ci.yml`, `.gitleaks.toml`, PostgreSQL 16+ ali
 
 Under Product Owner Option 2 temporary implementation delegation during Codex weekly quota cooldown, closed Round 1 findings `TG17-F-001` (scoped `.gitleaks.toml` path allowlist for historical Phase 1 implementation reports' exact SHA-256 hashes) and `TG17-F-002` (existence-safe NFR-08 log scan in `.github/workflows/ci.yml`) and recorded verified Live Demo #1 evidence in `docs/coordination/tasks/TG-017/DEMO-1-EVIDENCE.md`.
 
+## 2026-12-01 — TG-017 v0.2.0 ACCEPTED (Phase 2 COMPLETE — 17/58)
+
+Antigravity issued Round 2 `REVIEW_PASS` at commit `5e887a0da9dc0a874f98e4c4b6e8d87c81a8e01e` and recorded delegated technical acceptance (`17/58`, Phase 2 `7/7 COMPLETE`, `USD 0.00`). Phase 3 (`M3.1 Core Domain` / `TG-018`) is now active.
+
 Added four CI jobs, the scoped Gitleaks policy and a MockMvc log redaction check. Aligned auth integration tests with PostgreSQL 16+. Antigravity owns Demo #1 execution. [Implementation report](coordination/tasks/TG-017/IMPLEMENTATION-REPORT.md).

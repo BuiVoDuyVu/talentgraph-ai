@@ -71,13 +71,13 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M2.1 | TG-014 | PostgreSQL, pgvector & Flyway | ACCEPTED |
 | M2.1 | TG-015 | Docker Compose | ACCEPTED |
 | M2.2 | TG-016 | Authentication & RBAC | ACCEPTED |
-| M2.2 | TG-017 | CI Pipeline | IN_REVIEW |
+| M2.2 | TG-017 | CI Pipeline | ACCEPTED |
 
 ## Phase 3 — Core Recruitment Platform
 
 | Milestone | ID | Task | Status |
 |---|---|---|---|
-| M3.1 | TG-018 | Candidate & Recruiter Profiles | PLANNED |
+| M3.1 | TG-018 | Candidate & Recruiter Profiles | NOT_STARTED |
 | M3.1 | TG-019 | Company & Job Management | PLANNED |
 | M3.1 | TG-020 | Job Applications | PLANNED |
 | M3.2 | TG-021 | Recruitment Pipeline | PLANNED |

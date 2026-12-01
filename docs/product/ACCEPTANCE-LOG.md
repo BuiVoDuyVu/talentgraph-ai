@@ -96,8 +96,10 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-017 | v0.1.0 | IN_REVIEW | Submitted to Antigravity for independent technical review and browser execution. Accepted 16/58, Phase 2 6/7. |
 | 2026-12-01 | TG-017 | v0.1.0 | CHANGES_REQUESTED | Antigravity verified Live Demo #1 and all build/test gates, and logged TG17-F-001 (Gitleaks path allowlist) and TG17-F-002 (CI log check guard) at checkpoint `db95bfbbe6b2f2bc551bdd24e5fd8f9581603cc9`. |
 | 2026-12-01 | TG-017 | v0.2.0 | IN_REVIEW | Closed TG17-F-001 and TG17-F-002 under Product Owner Option 2 temporary implementation delegation for Round 2 verification. Accepted 16/58, Phase 2 6/7. |
+| 2026-12-01 | TG-017 | v0.2.0 | REVIEW_PASS | Antigravity issued Round 2 REVIEW_PASS with TG17-F-001 and TG17-F-002 closed, native Gitleaks Git & CI-parity scans clean (0 leaks), and Live Phase 2 Demo #1 verified at commit `5e887a0da9dc0a874f98e4c4b6e8d87c81a8e01e` on `feature/TG-017-ci-pipeline`. |
+| 2026-12-01 | TG-017 | v0.2.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization and Option 2 temporary implementation delegation. Accepted 17/58, Phase 2 7/7 COMPLETE. Recorded lifetime spend USD 0.00. |
 
-Accepted task count: 16/58 (Phase 1: 10/10 COMPLETE, Phase 2: 6/7). Final product acceptance reserved for TG-058.
+Accepted task count: 17/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

@@ -24,6 +24,7 @@
 | 2026-12-01 | TG-015 v0.1.0 local Compose implementation | USD 0.00 | USD 0 recorded | Mock AI, zero paid dispatches. |
 | 2026-12-01 | TG-015 v0.3.0 delegated technical acceptance | USD 0.00 | USD 0 recorded | Round 4 passed. Recorded lifetime spend USD 0.00. |
 | 2026-12-01 | TG-016 v0.2.0 delegated technical acceptance | USD 0.00 | USD 0 recorded | Round 2 passed. Recorded lifetime spend USD 0.00. |
+| 2026-12-01 | TG-017 v0.2.0 delegated technical acceptance (Phase 2 COMPLETE) | USD 0.00 | USD 0 recorded | Round 2 passed (CI pipeline, Gitleaks 0 leaks, Live Demo #1). Accepted 17/58, Phase 2 7/7. Recorded lifetime spend USD 0.00. |
 
 Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not been independently reconciled. Approved spend for this task is USD 0. Before any paid use, reconcile billing and outstanding reservations, present the estimate, maximum exposure and remaining allowance, and obtain explicit owner approval. The [budget policy](product/BUDGET-POLICY.md) defines envelopes, taxes and ambiguous charges.
 

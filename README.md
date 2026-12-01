@@ -1,6 +1,6 @@
 # TalentGraph AI
 
-A synthetic-data recruitment portfolio with explainable AI search. Phase 1 is complete (10/10). Phase 2 repository foundation is in progress. See the [current handoff](docs/coordination/WORKFLOW-STATUS.md).
+A synthetic-data recruitment portfolio with explainable AI search. Phase 1 (`10/10`) and Phase 2 (`7/7`, including Live Demo #1 and CI pipeline) are complete (`17/58`). Phase 3 Core Recruitment Platform is active. See the [current handoff](docs/coordination/WORKFLOW-STATUS.md).
 
 ## Engineering entry points
 
