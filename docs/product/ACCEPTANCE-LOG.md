@@ -82,8 +82,10 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-015 | v0.2.0 | IN_REVIEW | Codex submitted both fixes under brief v1.0.1 for Round 2 verification. |
 | 2026-12-01 | TG-015 | v0.2.0 | CHANGES_REQUESTED | Antigravity reported TG15-F-003 in Round 3 after non-root Nginx failed to create its PID file. |
 | 2026-12-01 | TG-015 | v0.3.0 | IN_REVIEW | Codex submitted the PID directive fix and build-time check for Round 4. |
+| 2026-12-01 | TG-015 | v0.3.0 | REVIEW_PASS | Antigravity issued Round 4 REVIEW_PASS after all nine live Docker Compose gates passed, with zero open findings. Review commit `aa4e843e17d79954e62afe754f1785e7143fdf0a` on `feature/TG-015-docker-compose`. |
+| 2026-12-01 | TG-015 | v0.3.0 | ACCEPTED | Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Review commit `aa4e843e17d79954e62afe754f1785e7143fdf0a`. Accepted 15/58, Phase 2 5/7. Lifetime spend USD 0.00. |
 
-Accepted task count: 14/58 (Phase 1: 10/10 COMPLETE, Phase 2: 4/7). Final product acceptance reserved for TG-058.
+Accepted task count: 15/58 (Phase 1: 10/10 COMPLETE, Phase 2: 5/7). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

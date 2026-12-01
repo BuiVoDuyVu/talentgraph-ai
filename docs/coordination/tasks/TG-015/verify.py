@@ -108,18 +108,19 @@ print("PASS workspace credential-pattern scan, zero matches")
 
 events = [line.strip("|").split("|") for line in read(root / "docs/product/ACCEPTANCE-LOG.md").splitlines() if line.startswith("| 20")]
 accepted = {row[1].strip() for row in events if row[3].strip() == "ACCEPTED"}
-check(accepted == {f"TG-{i:03}" for i in range(1, 15)}, "accepted IDs")
+check(accepted == {f"TG-{i:03}" for i in range(1, 16)}, "accepted IDs")
 board = read(root / "docs/TASK-BOARD.md")
 rows = re.findall(r"^\| M[\d.]+ \| (TG-\d{3}) \| [^|]+ \| ([A-Z_]+) \|", board, re.M)
 check(len(rows) == len(dict(rows)) == 58, "board coverage")
 check({task for task, state in rows if state == "ACCEPTED"} == accepted, "board acceptance")
-check(dict(rows)["TG-015"] == "IN_REVIEW", "TG-015 board state")
+check(dict(rows)["TG-015"] == "ACCEPTED", "TG-015 board state")
 
-print("PASS distinct accepted tasks 14/58 and board coverage 58/58")
+print("PASS distinct accepted tasks 15/58 and board coverage 58/58")
 task_events = [(row[2].strip(), row[3].strip()) for row in events if row[1].strip() == "TG-015"]
 check(task_events == [("v0.1.0", event) for event in
                       ("AUTHORIZED", "IMPLEMENTATION_COMPLETE", "IN_REVIEW", "CHANGES_REQUESTED")]
-      + [("v0.2.0", "IN_REVIEW"), ("v0.2.0", "CHANGES_REQUESTED"), ("v0.3.0", "IN_REVIEW")], "TG-015 events")
+      + [("v0.2.0", "IN_REVIEW"), ("v0.2.0", "CHANGES_REQUESTED"), ("v0.3.0", "IN_REVIEW"),
+         ("v0.3.0", "REVIEW_PASS"), ("v0.3.0", "ACCEPTED")], "TG-015 events")
 
 # Read the indentation-based blocks used by this manifest without a YAML dependency.
 def blocks(body, indent):

@@ -2,9 +2,9 @@
 
 2026-12-01 · Full Autonomous Development — Final Acceptance Only.
 
-TG-014 v0.2.0 is ACCEPTED under delegated technical authority. Antigravity issued [Round 3 REVIEW_PASS](tasks/TG-014/REVIEW-REPORT.md) for commit `453442de8cbd6802e7bd1083622b1c991c806260` on `feature/TG-014-postgres-pgvector-flyway`. Accepted 14/58, Phase 2 4/7. Recorded lifetime spend is USD 0.00.
+TG-015 v0.3.0 ACCEPTED. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Antigravity verified all nine live Docker Compose gates in the [Round 4 review](tasks/TG-015/REVIEW-REPORT.md). Review commit `aa4e843e17d79954e62afe754f1785e7143fdf0a` on `feature/TG-015-docker-compose`. Accepted 15/58, Phase 2 5/7. Recorded lifetime spend is USD 0.00.
 
-TG-015 v0.3.0 READY_FOR_REVIEW on `feature/TG-015-docker-compose`. Round 3 confirmed PostgreSQL and backend health and identified TG15-F-003 at frontend startup. Codex submitted the Nginx PID correction. Antigravity owns the Round 4 frontend rebuild, live Compose gates and local commit. See the [implementation report](tasks/TG-015/IMPLEMENTATION-REPORT.md).
+The active milestone is M2.2 Security & CI. The next task is TG-016 Authentication & RBAC. M2.1 is complete. See the [implementation report](tasks/TG-015/IMPLEMENTATION-REPORT.md).
 
 ## Earlier recovery checkpoints
 

@@ -1,8 +1,8 @@
 # TG-015 v0.3.0 — Local Docker Compose
 
-**READY_FOR_REVIEW · 2026-12-01 · Codex implementation**
+**ACCEPTED · 2026-12-01 · Codex implementation**
 
-Antigravity's [brief v1.0.1](TASK-BRIEF.md) covers M2.1 under standing roadmap authority. The branch reference for `feature/TG-015-docker-compose` resolves to the supplied TG-014 v0.2.0 acceptance checkpoint `159da2bb48fd5e3392cad35df41d6e70dfd86f3e`. The earlier review referenced the reviewed implementation commit. Dependencies TG-011 through TG-014 have technical acceptance. Accepted 14/58, Phase 2 4/7. Recorded incremental and lifetime spend USD 0.00.
+Antigravity's [brief v1.0.1](TASK-BRIEF.md) covers M2.1 under standing roadmap authority. The implementation started from the TG-014 v0.2.0 acceptance checkpoint `159da2bb48fd5e3392cad35df41d6e70dfd86f3e`. The earlier review referenced the reviewed implementation commit. Dependencies TG-011 through TG-014 have technical acceptance. Accepted 15/58, Phase 2 5/7. Recorded incremental and lifetime spend USD 0.00.
 
 ## Implementation and failure behavior
 
@@ -41,3 +41,7 @@ Antigravity observed healthy PostgreSQL 16.16 with pgvector and a healthy Java 2
 ## Observed static results for v0.3.0
 
 Codex ran `python -I -B docs/coordination/tasks/TG-015/verify.py` from the repository root (exit 0). The runtime PID build guard, seven TG-015 events and existing Compose and Nginx checks passed. All six frozen and four historical digests matched, 382 local Markdown links and anchors resolved, and the credential-pattern scan returned zero matches. The board covered 58/58 tasks with 14 distinct accepted IDs.
+
+## Delegated technical acceptance
+
+Antigravity issued Round 4 REVIEW_PASS after all nine live Docker Compose gates passed, with zero open findings. Review commit `aa4e843e17d79954e62afe754f1785e7143fdf0a` on `feature/TG-015-docker-compose`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. See the [Round 4 review](REVIEW-REPORT.md) for runtime evidence.
