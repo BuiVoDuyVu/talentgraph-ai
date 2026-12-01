@@ -1,8 +1,8 @@
 # Task board
 
-Snapshot on 2026-12-01. Full Autonomous Development — Final Acceptance Only. Accepted 16/58, Phase 2 6/7, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-01. Full Autonomous Development — Final Acceptance Only. Accepted 18/58, Phase 3 1/5, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
-TG-016 v0.2.0 ACCEPTED after Round 2 REVIEW_PASS. TG-017 v0.1.0 is READY_FOR_REVIEW. Antigravity owns independent CI-parity checks and the live Compose/browser demo. Overall acceptance remains 16/58 and Phase 2 remains 6/7. See the [TG-016 implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md).
+TG-018 v0.2.0 ACCEPTED after Round 2 independent adversarial REVIEW_PASS (`18/58`, Phase 3 `1/5`, `USD 0.00`). Next active task is `TG-019` (Company & Job Management) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation. See the [TG-018 implementation report](coordination/tasks/TG-018/IMPLEMENTATION-REPORT.md) and [TG-018 review report](coordination/tasks/TG-018/REVIEW-REPORT.md).
 
 ## TG-005 Database Design and ERD
 
@@ -77,8 +77,8 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 
 | Milestone | ID | Task | Status |
 |---|---|---|---|
-| M3.1 | TG-018 | Candidate & Recruiter Profiles | NOT_STARTED |
-| M3.1 | TG-019 | Company & Job Management | PLANNED |
+| M3.1 | TG-018 | Candidate & Recruiter Profiles | ACCEPTED |
+| M3.1 | TG-019 | Company & Job Management | NOT_STARTED |
 | M3.1 | TG-020 | Job Applications | PLANNED |
 | M3.2 | TG-021 | Recruitment Pipeline | PLANNED |
 | M3.2 | TG-022 | Candidate & Recruiter Dashboards | PLANNED |

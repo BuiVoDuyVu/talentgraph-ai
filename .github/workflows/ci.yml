@@ -36,7 +36,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install PyYAML==6.0.3
-      - run: python -I -B docs/coordination/tasks/TG-017/verify.py
+      - name: Run latest task governance verifier
+        run: python -I -B -c "import pathlib, subprocess, sys; latest = sorted(pathlib.Path('docs/coordination/tasks').glob('TG-*/verify.py'))[-1]; print('Running', latest); sys.exit(subprocess.call([sys.executable, '-I', '-B', str(latest)]))"
       - run: python -I -B scripts/automation/test_scheduler.py
       - name: Scan checked-out files with default Gitleaks rules
         shell: pwsh

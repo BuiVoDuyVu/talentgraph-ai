@@ -1,5 +1,9 @@
 # Change log
 
+## TG-018 accepted on 2026-12-01
+
+Delivered Candidate Profiles, D2 Fact Provenance, Synthetic Discovery Privacy, HMAC Keyset Cursors, Minimal Admin Account Controls, Redacted Audit Trail, and C2/A1/A3/Recruiter UI on `feature/TG-018-profiles-admin-controls` under standing authority and Option 2 temporary implementation delegation. Isolated adversarial review (`1f3cf828`) closed all 14 Round 1 findings (`REVIEW_PASS` Round 2). Verified `35/35` Maven unit, `14/14` live PostgreSQL 18 IT, `39/39` Vitest + Vite build, `TG-018/verify.py`, and Gitleaks `0` leaks. Progress is `18/58` (Phase 3 `1/5`), lifetime spend `USD 0.00`. See [TG-018 implementation report](coordination/tasks/TG-018/IMPLEMENTATION-REPORT.md) and [TG-018 review report](coordination/tasks/TG-018/REVIEW-REPORT.md).
+
 ## TG-006 revised after Round 1 on 2026-11-30
 
 Submitted v0.2.0 with seven finding dispositions. Static verification covers 65 routes and 13 JSON examples. Progress remains 5/58. See the [submission report](coordination/tasks/TG-006/IMPLEMENTATION-REPORT.md).

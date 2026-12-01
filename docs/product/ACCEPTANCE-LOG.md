@@ -98,8 +98,15 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-017 | v0.2.0 | IN_REVIEW | Closed TG17-F-001 and TG17-F-002 under Product Owner Option 2 temporary implementation delegation for Round 2 verification. Accepted 16/58, Phase 2 6/7. |
 | 2026-12-01 | TG-017 | v0.2.0 | REVIEW_PASS | Antigravity issued Round 2 REVIEW_PASS with TG17-F-001 and TG17-F-002 closed, native Gitleaks Git & CI-parity scans clean (0 leaks), and Live Phase 2 Demo #1 verified at commit `5e887a0da9dc0a874f98e4c4b6e8d87c81a8e01e` on `feature/TG-017-ci-pipeline`. |
 | 2026-12-01 | TG-017 | v0.2.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization and Option 2 temporary implementation delegation. Accepted 17/58, Phase 2 7/7 COMPLETE. Recorded lifetime spend USD 0.00. |
+| 2026-12-01 | TG-018 | v0.1.0 | AUTHORIZED | Standing M3.1 roadmap authority, brief v1.0.0, and Product Owner Option 2 temporary implementation delegation at USD 0.00. |
+| 2026-12-01 | TG-018 | v0.1.0 | IMPLEMENTATION_COMPLETE | Implemented candidate profiles, D2 provenance, privacy/opt-out sync projection invalidation, HMAC keyset cursors, admin account controls, redacted audit trail, and C2/A1/A3/Recruiter UI. |
+| 2026-12-01 | TG-018 | v0.1.0 | IN_REVIEW | Submitted to isolated read-only adversarial research subagent (`1f3cf828`) for Round 1 contract, concurrency, security, and UI review. |
+| 2026-12-01 | TG-018 | v0.1.0 | CHANGES_REQUESTED | Independent Round 1 audit logged 14 findings (2 CRITICAL, 5 HIGH, 6 MEDIUM, 1 LOW) including TG-007 JSON Pointer validation, commit-time account->session locks, source_revision match, A1 PUT ordering, and 204 ETag forwarding. |
+| 2026-12-01 | TG-018 | v0.2.0 | IN_REVIEW | Remediated all 14 Round 1 findings, expanded unit/live PostgreSQL 18 IT/Vitest coverage, and resubmitted to the isolated reviewer for Round 2 verification. |
+| 2026-12-01 | TG-018 | v0.2.0 | REVIEW_PASS | Independent Round 2 audit verified all 14 findings closed (`0` open CRITICAL/HIGH/MEDIUM), with 35/35 Maven unit, 14/14 live PostgreSQL 18 IT, and 39/39 Vitest + build passing. See [TG-018 review report](../coordination/tasks/TG-018/REVIEW-REPORT.md). |
+| 2026-12-01 | TG-018 | v0.2.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization and Option 2 temporary implementation delegation. Accepted 18/58, Phase 3 1/5. Recorded lifetime spend USD 0.00. |
 
-Accepted task count: 17/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE). Final product acceptance reserved for TG-058.
+Accepted task count: 18/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 1/5). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

@@ -1,11 +1,17 @@
 import { errorCodes, type ApiErrorResponse } from './types'
 export * from './types'
 
-interface ApiOptions extends RequestInit {
+export interface ApiOptions extends RequestInit {
   idempotencyKey?: string
   ifMatch?: string
   profileId?: string
   bearerToken?: string
+}
+
+export interface ApiMeta<T> {
+  data: T
+  etag: string | null
+  correlationId: string | null
 }
 
 export class ApiFailure extends Error {
@@ -25,7 +31,7 @@ function isErrorBody(value: unknown): value is ApiErrorResponse {
         e && typeof e.field === 'string' && typeof e.code === 'string')))
 }
 
-export async function apiFetch<T>(route: string, options: ApiOptions = {}): Promise<T> {
+export async function apiFetchWithMeta<T>(route: string, options: ApiOptions = {}): Promise<ApiMeta<T>> {
   const base = new URL(import.meta.env.VITE_API_BASE_URL || '/api/v1', location.origin)
   const url = new URL(base.pathname.replace(/\/$/, '') + '/' + route.replace(/^\/+/, ''), location.origin)
   if (base.origin !== location.origin || url.origin !== location.origin ||
@@ -45,8 +51,9 @@ export async function apiFetch<T>(route: string, options: ApiOptions = {}): Prom
   } catch {
     throw new ApiFailure('Cannot reach the service.', 0)
   }
-  if (response.status === 204) return undefined as T
   const correlationId = response.headers.get('X-Correlation-Id')
+  const etag = response.headers.get('ETag')
+  if (response.status === 204) return { data: undefined as T, etag, correlationId }
   let body: unknown
   try {
     body = await response.json()
@@ -59,5 +66,9 @@ export async function apiFetch<T>(route: string, options: ApiOptions = {}): Prom
     throw new ApiFailure(detail?.message ?? 'Request failed.', response.status,
       correlationId ?? detail?.correlationId ?? null, delay && /^\d+$/.test(delay) ? Number(delay) : null, detail)
   }
-  return body as T
+  return { data: body as T, etag, correlationId }
+}
+
+export async function apiFetch<T>(route: string, options: ApiOptions = {}): Promise<T> {
+  return (await apiFetchWithMeta<T>(route, options)).data
 }

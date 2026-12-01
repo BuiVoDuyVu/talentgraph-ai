@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiErrorResponse> domain(ApiException error, HttpServletRequest request) {
         var code = error.code();
-        return response(request, code.status(), code, error.retryAfterSeconds(), List.of());
+        return response(request, code.status(), code, error.retryAfterSeconds(), error.fieldErrors());
     }
 
     @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,

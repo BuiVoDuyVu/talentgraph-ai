@@ -1,17 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ApiFailure } from '../../lib/api'
+import { ApiFailure, apiFetchWithMeta, type ApiMeta, type ApiOptions } from '../../lib/api'
 import { connectSession } from './sessionClient'
 import type { Actor, Grant } from './session'
 
 export { credentials, type Actor, type Role } from './session'
 export const home = { CANDIDATE: '/candidate', RECRUITER: '/recruiter', ADMIN: '/admin' }
 
+type AuthedOptions = Omit<ApiOptions, 'bearerToken'>
+
 type Auth = {
   actor: Actor | null
   refreshSession: () => Promise<Grant>
   signIn: (login: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  authedFetch: <T>(route: string, options?: AuthedOptions) => Promise<T>
+  authedFetchWithMeta: <T>(route: string, options?: AuthedOptions) => Promise<ApiMeta<T>>
 }
 const Context = createContext<Auth | null>(null)
 export function useAuth() {
@@ -52,7 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!next) throw new ApiFailure('Session expired.', 401)
         return next
       }).catch((error: unknown) => {
-        if (error instanceof ApiFailure && error.status === 401) navigation.current('/auth', {replace:true})
+        if (error instanceof ApiFailure && error.status === 401) {
+          current.current = null
+          setGrant(null)
+          navigation.current('/auth', {replace:true})
+        }
         throw error
       }).finally(() => { flight.current = null })
     return flight.current
@@ -81,5 +89,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     navigate('/auth', {replace:true})
   }
 
-  return <Context.Provider value={{ actor: grant?.actor ?? null, refreshSession, signIn, signOut }}>{children}</Context.Provider>
+  const authedFetchWithMeta = useCallback(async <T,>(route: string, options: AuthedOptions = {}): Promise<ApiMeta<T>> => {
+    const token = current.current?.accessToken ?? (await refreshSession()).accessToken
+    try {
+      return await apiFetchWithMeta<T>(route, { ...options, bearerToken: token })
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) {
+        const renewed = await refreshSession()
+        try {
+          return await apiFetchWithMeta<T>(route, { ...options, bearerToken: renewed.accessToken })
+        } catch (secondError) {
+          if (secondError instanceof ApiFailure && secondError.status === 401) {
+            current.current = null
+            setGrant(null)
+            navigation.current('/auth', { replace: true })
+          }
+          throw secondError
+        }
+      }
+      throw error
+    }
+  }, [refreshSession])
+
+  const authedFetch = useCallback(async <T,>(route: string, options: AuthedOptions = {}): Promise<T> => {
+    return (await authedFetchWithMeta<T>(route, options)).data
+  }, [authedFetchWithMeta])
+
+  return <Context.Provider value={{ actor: grant?.actor ?? null, refreshSession, signIn, signOut, authedFetch, authedFetchWithMeta }}>{children}</Context.Provider>
 }

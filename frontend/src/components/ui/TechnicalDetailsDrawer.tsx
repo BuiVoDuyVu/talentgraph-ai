@@ -2,6 +2,7 @@ type Details = {
   correlationId?: string
   ETag?: string
   revision?: number
+  auditId?: string
   operationKey?: string
   microUsd?: string
 }

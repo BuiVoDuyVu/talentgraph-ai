@@ -78,19 +78,29 @@ it('withholds the admin workspace from a restored candidate session', async () =
 
 it('revokes the live refresh session when the access token expires before sign out', async () => {
   const original = grant(), renewed = grant()
-  const fetcher = vi.fn().mockResolvedValueOnce(Response.json(original))
-    .mockResolvedValueOnce(new Response(null,{status:401}))
-    .mockResolvedValueOnce(Response.json(renewed))
-    .mockResolvedValueOnce(new Response(null,{status:204}))
+  const authQueue = [
+    Response.json(original),
+    new Response(null,{status:401}),
+    Response.json(renewed),
+    new Response(null,{status:204}),
+  ]
+  const fetcher = vi.fn().mockImplementation((url: string) => {
+    if (url === '/api/v1/profile') {
+      return Promise.resolve(Response.json({status:409,errorCode:'INVALID_STATE',message:'No profile',
+        correlationId:'fixture',path:'/api/v1/profile',timestamp:'2026-12-01',retryable:false},{status:409}))
+    }
+    return Promise.resolve(authQueue.shift() ?? new Response(null,{status:500}))
+  })
   vi.stubGlobal('fetch',fetcher)
   const user = open('/candidate')
   await user.click(await screen.findByRole('button',{name:'Sign out'}))
   expect(await screen.findByText('/auth')).toBeVisible()
-  expect(fetcher.mock.calls.map(call => call[0])).toEqual([
+  const authCalls = fetcher.mock.calls.filter(call => String(call[0]).startsWith('/api/v1/auth/'))
+  expect(authCalls.map(call => call[0])).toEqual([
     '/api/v1/auth/sessions/refresh','/api/v1/auth/sessions/current',
     '/api/v1/auth/sessions/refresh','/api/v1/auth/sessions/current',
   ])
-  expect(fetcher.mock.calls[3]![1].headers.get('Authorization')).toBe('Bearer '+renewed.accessToken)
+  expect(authCalls[3]![1].headers.get('Authorization')).toBe('Bearer '+renewed.accessToken)
 })
 
 it('shares one worker coordinator rotation between two clients', async () => {

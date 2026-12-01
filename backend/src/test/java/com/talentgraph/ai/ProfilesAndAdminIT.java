@@ -1,0 +1,635 @@
+package com.talentgraph.ai;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.talentgraph.ai.administration.AdministrationService;
+import com.talentgraph.ai.identity.ActorRole;
+import com.talentgraph.ai.identity.ActorView;
+import com.talentgraph.ai.identity.AdminPopulationGuard;
+import com.talentgraph.ai.identity.AuthenticatedPrincipal;
+import com.talentgraph.ai.profiles.SyntheticProfileProvenance;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.*;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@Tag("postgres-it")
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("postgres-it")
+@ContextConfiguration(initializers = PostgresSchemaAndFlywayIT.TestDatabaseOnly.class)
+class ProfilesAndAdminIT {
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate db;
+    @Autowired AdminPopulationGuard adminGuard;
+    @Autowired AdministrationService administrationService;
+    @Autowired SyntheticProfileProvenance provenance;
+    @Autowired ObjectMapper json;
+    @Autowired Flyway flyway;
+
+    private final String prefix = "it18-" + UUID.randomUUID() + "-";
+    private final String fixturePass = "TG18#" + UUID.randomUUID();
+    private final Queue<UUID> ownedAuditIds = new ConcurrentLinkedQueue<>();
+    private static final String ORIGIN = "http://localhost:5173";
+    private static final String TG007_PAYLOAD = "{\"suggestions\":[{\"evidence\":[{\"path\":\"/text\",\"start\":0,\"end\":6}]}]}";
+
+    @BeforeEach
+    void verifyTestDb() {
+        assertThat(db.queryForObject("SELECT current_database()", String.class)).isEqualTo("talentgraph_test");
+        assertThat(db.queryForObject("SHOW server_version_num", Integer.class)).isGreaterThanOrEqualTo(160000);
+    }
+
+    @AfterEach
+    void cleanupFixtures() {
+        var migratorDb = new JdbcTemplate(flyway.getConfiguration().getDataSource());
+        for (UUID auditId : ownedAuditIds) {
+            migratorDb.update("DELETE FROM audit_event WHERE id = ?", auditId);
+        }
+        String pattern = prefix + "%";
+        db.update("""
+                DELETE FROM cleanup WHERE owner_account_id IN (SELECT id FROM account WHERE login LIKE ?)
+                """, pattern);
+        db.update("""
+                DELETE FROM search_document WHERE profile_id IN (
+                    SELECT p.id FROM profile p JOIN account a ON a.id = p.account_id WHERE a.login LIKE ?)
+                """, pattern);
+        db.update("""
+                DELETE FROM profile_fact WHERE profile_id IN (
+                    SELECT p.id FROM profile p JOIN account a ON a.id = p.account_id WHERE a.login LIKE ?)
+                """, pattern);
+        db.update("""
+                DELETE FROM extraction WHERE processing_job_id IN (
+                    SELECT pj.id FROM processing_job pj
+                    JOIN resume r ON r.id = pj.resume_id
+                    JOIN profile p ON p.id = r.profile_id
+                    JOIN account a ON a.id = p.account_id WHERE a.login LIKE ?)
+                """, pattern);
+        db.update("""
+                DELETE FROM processing_job WHERE resume_id IN (
+                    SELECT r.id FROM resume r
+                    JOIN profile p ON p.id = r.profile_id
+                    JOIN account a ON a.id = p.account_id WHERE a.login LIKE ?)
+                """, pattern);
+        db.update("""
+                DELETE FROM resume WHERE profile_id IN (
+                    SELECT p.id FROM profile p JOIN account a ON a.id = p.account_id WHERE a.login LIKE ?)
+                """, pattern);
+        db.update("DELETE FROM profile WHERE account_id IN (SELECT id FROM account WHERE login LIKE ?)", pattern);
+        db.update("DELETE FROM session WHERE account_id IN (SELECT id FROM account WHERE login LIKE ?)", pattern);
+        db.update("DELETE FROM account WHERE login LIKE ?", pattern);
+    }
+
+    private ResultActions send(MockHttpServletRequestBuilder req) throws Exception {
+        return mvc.perform(req.with(r -> { r.setRemoteAddr(UUID.randomUUID().toString()); return r; }));
+    }
+
+    private record ActorSession(UUID accountId, String token, UUID sessionId) {}
+
+    private ActorSession createAndSignIn(String suffix, String role) throws Exception {
+        String login = prefix + suffix;
+        UUID id = adminGuard.provision(login, fixturePass, role);
+        var res = send(post("/api/v1/auth/sessions")
+                .header("Origin", ORIGIN)
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("login", login, "password", fixturePass))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = json.readTree(res.getResponse().getContentAsByteArray()).required("accessToken").asText();
+        UUID sessionId = db.queryForObject(
+                "SELECT id FROM session WHERE account_id = ? AND revoked_at IS NULL ORDER BY expires_at DESC LIMIT 1",
+                UUID.class, id);
+        return new ActorSession(id, token, sessionId);
+    }
+
+    @Test
+    void candidateProfileCrudPrivacyOptInAndProvenanceClearing() throws Exception {
+        var cand = createAndSignIn("cand1", "CANDIDATE");
+
+        // Self guard returns 409 INVALID_STATE before profile creation.
+        send(get("/api/v1/profile").header("Authorization", "Bearer " + cand.token()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_STATE"));
+
+        // Unknown field rejected with 400.
+        send(post("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Java Dev", "syntheticFixture", true, "discoveryOptIn", true))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
+
+        // Trimmed enum value rejected with 422 (M-4).
+        send(post("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Java Dev", "experienceBand", " ENTRY ", "syntheticFixture", true))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("experienceBand"));
+
+        // Self-registration syntheticFixture:true declaration alone never grants verified provenance.
+        send(post("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "headline", "Backend Intern", "location", "Ho Chi Minh City",
+                        "experienceBand", "ENTRY", "syntheticFixture", true))))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("ETag", "\"0\""))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.syntheticFixture").value(false))
+                .andExpect(jsonPath("$.discoveryOptIn").value(false))
+                .andExpect(jsonPath("$.revision").value(0));
+
+        // Unknown GET query parameter rejected with 400 (M-3).
+        send(get("/api/v1/profile?role=ADMIN").header("Authorization", "Bearer " + cand.token()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
+
+        // Duplicate create returns 409 INVALID_STATE.
+        send(post("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Another", "syntheticFixture", true))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_STATE"));
+
+        // Empty PATCH returns 422 without misattributing fieldErrors to expectedRevision (M-4).
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 0))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_VALUE"))
+                .andExpect(jsonPath("$.fieldErrors").doesNotExist());
+
+        // Unverified profile requesting discoveryOptIn=true fails with 422 and zero writes.
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 0, "discoveryOptIn", true))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_VALUE"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("discoveryOptIn"));
+
+        // Unsafe JSON integer (> 2^53 - 1) rejected with 422 (M-2).
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 9_007_199_254_740_992L, "headline", "Updated"))))
+                .andExpect(status().isUnprocessableEntity());
+
+        // Stale revision fails with 409 REVISION_CONFLICT.
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 5, "headline", "Updated"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("REVISION_CONFLICT"));
+
+        // Valid PATCH updates headline and increments revision.
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + cand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 0, "headline", "Spring Boot Intern"))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("ETag", "\"1\""))
+                .andExpect(jsonPath("$.headline").value("Spring Boot Intern"))
+                .andExpect(jsonPath("$.revision").value(1));
+
+        // POST /profile blocked while revoking profile or pending PROFILE cleanup exists (409 INVALID_STATE).
+        var revokingCand = createAndSignIn("cand-revoking", "CANDIDATE");
+        UUID revokedProfId = UUID.randomUUID();
+        db.update("""
+                INSERT INTO profile(id, account_id, headline, synthetic_fixture, discovery_opt_in, revision, revoked_at)
+                VALUES (?, ?, 'Revoking', FALSE, FALSE, 0, clock_timestamp())
+                """, revokedProfId, revokingCand.accountId());
+        send(post("/api/v1/profile").header("Authorization", "Bearer " + revokingCand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Recreated", "syntheticFixture", false))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_STATE"));
+
+        var cleanupCand = createAndSignIn("cand-cleanup", "CANDIDATE");
+        db.update("""
+                INSERT INTO cleanup(id, owner_account_id, target_scope, target_id, state)
+                VALUES (?, ?, 'PROFILE', ?, 'PENDING')
+                """, UUID.randomUUID(), cleanupCand.accountId(), UUID.randomUUID());
+        send(post("/api/v1/profile").header("Authorization", "Bearer " + cleanupCand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Recreated", "syntheticFixture", false))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_STATE"));
+
+        // Verified seeded synthetic profile can opt in; opt-out and unverified edits synchronously delete search_document.
+        var verifiedCand = createAndSignIn("cand-verified", "CANDIDATE");
+        UUID verifiedProfileId = provenance.seedVerifiedSyntheticProfile(
+                verifiedCand.accountId(), "Curated Synthetic Java Engineer", "Da Nang", "MID");
+
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + verifiedCand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 0, "discoveryOptIn", true))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("ETag", "\"1\""))
+                .andExpect(jsonPath("$.syntheticFixture").value(true))
+                .andExpect(jsonPath("$.discoveryOptIn").value(true));
+
+        UUID docId = UUID.randomUUID();
+        db.update("""
+                INSERT INTO search_document(id, profile_id, authorized_text, content_hash, fts_vector, projection_version)
+                VALUES (?, ?, 'curated synthetic java', repeat('b', 64), to_tsvector('simple', 'curated synthetic java'), 'v1')
+                """, docId, verifiedProfileId);
+        db.update("INSERT INTO embedding(document_id, model_version, content_hash, vec, dimensions) VALUES (?, 'mock-v1', repeat('b', 64), '[1,0]', 2)", docId);
+
+        // Explicit opt-out synchronously removes search_document and cascaded embedding.
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + verifiedCand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 1, "discoveryOptIn", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.discoveryOptIn").value(false));
+        assertThat(db.queryForObject("SELECT count(*) FROM search_document WHERE profile_id = ?", Integer.class, verifiedProfileId)).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM embedding WHERE document_id = ?", Integer.class, docId)).isZero();
+
+        // Re-opt-in, then edit headline -> clears syntheticFixture, provenance hash, and discoveryOptIn atomically.
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + verifiedCand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 2, "discoveryOptIn", true))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.discoveryOptIn").value(true));
+        send(patch("/api/v1/profile").header("Authorization", "Bearer " + verifiedCand.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 3, "headline", "Edited Beyond Manifest"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.syntheticFixture").value(false))
+                .andExpect(jsonPath("$.discoveryOptIn").value(false));
+        assertThat(db.queryForObject("SELECT fixture_provenance_hash FROM profile WHERE id = ?", String.class, verifiedProfileId)).isNull();
+    }
+
+    @Test
+    void factD2ProvenanceCrossOwnerDenialAndSequentialIfMatchDeletes() throws Exception {
+        var owner = createAndSignIn("fact-owner", "CANDIDATE");
+        var foreign = createAndSignIn("fact-foreign", "CANDIDATE");
+
+        var ownerProfile = json.readTree(send(post("/api/v1/profile").header("Authorization", "Bearer " + owner.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Java Candidate", "syntheticFixture", false))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsByteArray());
+        UUID ownerProfileId = UUID.fromString(ownerProfile.required("profileId").asText());
+
+        var foreignProfile = json.readTree(send(post("/api/v1/profile").header("Authorization", "Bearer " + foreign.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Other Candidate", "syntheticFixture", false))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsByteArray());
+        UUID foreignProfileId = UUID.fromString(foreignProfile.required("profileId").asText());
+
+        UUID javaSkillId = UUID.randomUUID();
+        UUID dockerSkillId = UUID.randomUUID();
+
+        // MANUAL SKILL creation succeeds -> rev 1.
+        var fact1Res = send(post("/api/v1/profile/facts").header("Authorization", "Bearer " + owner.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "expectedRevision", 0, "action", "MANUAL", "factType", "SKILL",
+                        "value", "Java 21", "assertionStatus", "SUPPORTED",
+                        "canonicalSkillId", javaSkillId.toString(), "taxonomyVersion", "v1"))))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("ETag", "\"1\""))
+                .andExpect(jsonPath("$.fact.provenanceKind").value("OWNER_AUTHORED"))
+                .andReturn();
+        UUID fact1Id = UUID.fromString(json.readTree(fact1Res.getResponse().getContentAsByteArray()).required("fact").required("factId").asText());
+
+        // Duplicate POST on same mapped skill yields 409 INTENT_CONFLICT.
+        send(post("/api/v1/profile/facts").header("Authorization", "Bearer " + owner.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "expectedRevision", 1, "action", "MANUAL", "factType", "SKILL",
+                        "value", "Java 21", "assertionStatus", "SUPPORTED",
+                        "canonicalSkillId", javaSkillId.toString(), "taxonomyVersion", "v1"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INTENT_CONFLICT"));
+
+        // Non-MANUAL cannot assert CONFIRMED_MISSING.
+        send(post("/api/v1/profile/facts").header("Authorization", "Bearer " + owner.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "expectedRevision", 1, "action", "KEEP_INDEPENDENTLY", "factType", "SKILL",
+                        "value", "Docker", "assertionStatus", "CONFIRMED_MISSING",
+                        "canonicalSkillId", dockerSkillId.toString(), "taxonomyVersion", "v1"))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_VALUE"));
+
+        // Seed owner extraction (TG-007 compliant path "/text") + stale source_revision + revoked + foreign extraction.
+        UUID ownerResumeId = UUID.randomUUID(), ownerExtractionId = UUID.randomUUID();
+        UUID staleSourceRevJobId = UUID.randomUUID();
+        UUID revokedResumeId = UUID.randomUUID(), revokedJobId = UUID.randomUUID();
+        UUID foreignResumeId = UUID.randomUUID(), foreignExtractionId = UUID.randomUUID();
+
+        db.update("INSERT INTO resume(id, profile_id, request_key, object_key, content_digest, source_revision, media_type, byte_size) VALUES (?, ?, ?, ?, repeat('c', 64), 1, 'application/pdf', 100)",
+                ownerResumeId, ownerProfileId, UUID.randomUUID(), "obj-" + ownerResumeId);
+        db.update("INSERT INTO processing_job(id, resume_id, processing_version, state) VALUES (?, ?, 1, 'COMPLETED')",
+                ownerExtractionId, ownerResumeId);
+        db.update("INSERT INTO extraction(processing_job_id, source_revision, schema_version, prompt_version, model_version, taxonomy_version, payload_json) VALUES (?, 1, 's1', 'p1', 'mock', 'v1', ?::jsonb)",
+                ownerExtractionId, TG007_PAYLOAD);
+
+        // Mismatched source_revision extraction (H-1).
+        db.update("INSERT INTO processing_job(id, resume_id, processing_version, state) VALUES (?, ?, 2, 'COMPLETED')",
+                staleSourceRevJobId, ownerResumeId);
+        db.update("INSERT INTO extraction(processing_job_id, source_revision, schema_version, prompt_version, model_version, taxonomy_version, payload_json) VALUES (?, 9, 's1', 'p1', 'mock', 'v1', ?::jsonb)",
+                staleSourceRevJobId, TG007_PAYLOAD);
+
+        // Revoked resume extraction.
+        db.update("INSERT INTO resume(id, profile_id, request_key, object_key, content_digest, source_revision, media_type, byte_size, revoked_at) VALUES (?, ?, ?, ?, repeat('e', 64), 1, 'application/pdf', 100, clock_timestamp())",
+                revokedResumeId, ownerProfileId, UUID.randomUUID(), "obj-" + revokedResumeId);
+        db.update("INSERT INTO processing_job(id, resume_id, processing_version, state) VALUES (?, ?, 1, 'COMPLETED')",
+                revokedJobId, revokedResumeId);
+        db.update("INSERT INTO extraction(processing_job_id, source_revision, schema_version, prompt_version, model_version, taxonomy_version, payload_json) VALUES (?, 1, 's1', 'p1', 'mock', 'v1', ?::jsonb)",
+                revokedJobId, TG007_PAYLOAD);
+
+        // Foreign extraction.
+        db.update("INSERT INTO resume(id, profile_id, request_key, object_key, content_digest, source_revision, media_type, byte_size) VALUES (?, ?, ?, ?, repeat('d', 64), 1, 'application/pdf', 100)",
+                foreignResumeId, foreignProfileId, UUID.randomUUID(), "obj-" + foreignResumeId);
+        db.update("INSERT INTO processing_job(id, resume_id, processing_version, state) VALUES (?, ?, 1, 'COMPLETED')",
+                foreignExtractionId, foreignResumeId);
+        db.update("INSERT INTO extraction(processing_job_id, source_revision, schema_version, prompt_version, model_version, taxonomy_version, payload_json) VALUES (?, 1, 's1', 'p1', 'mock', 'v1', ?::jsonb)",
+                foreignExtractionId, TG007_PAYLOAD);
+
+        // Foreign, stale source_revision, revoked resume, literal "/text", and out-of-range pointers -> 422 INVALID_EVIDENCE (C-1, H-1).
+        for (var bad : List.of(
+                Map.entry(foreignExtractionId, "/suggestions/0/evidence/0"),
+                Map.entry(staleSourceRevJobId, "/suggestions/0/evidence/0"),
+                Map.entry(revokedJobId, "/suggestions/0/evidence/0"),
+                Map.entry(ownerExtractionId, "/text"),
+                Map.entry(ownerExtractionId, "/suggestions/9/evidence/0"),
+                Map.entry(ownerExtractionId, " /suggestions/0/evidence/0 "))) {
+            send(post("/api/v1/profile/facts").header("Authorization", "Bearer " + owner.token())
+                    .contentType("application/json")
+                    .content(json.writeValueAsBytes(Map.of(
+                            "expectedRevision", 1, "action", "ACCEPT_FROM_CV", "factType", "SKILL",
+                            "value", "Docker", "assertionStatus", "SUPPORTED",
+                            "canonicalSkillId", dockerSkillId.toString(), "taxonomyVersion", "v1",
+                            "extractionId", bad.getKey().toString(), "evidencePath", bad.getValue()))))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.errorCode").value("INVALID_EVIDENCE"));
+        }
+
+        // Valid same-profile TG-007 JSON Pointer accepted -> rev 2, EXTRACTION_ACCEPTED (C-1).
+        var fact2Res = send(post("/api/v1/profile/facts").header("Authorization", "Bearer " + owner.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "expectedRevision", 1, "action", "ACCEPT_FROM_CV", "factType", "SKILL",
+                        "value", "Docker", "assertionStatus", "SUPPORTED",
+                        "canonicalSkillId", dockerSkillId.toString(), "taxonomyVersion", "v1",
+                        "extractionId", ownerExtractionId.toString(), "evidencePath", "/suggestions/0/evidence/0"))))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("ETag", "\"2\""))
+                .andExpect(jsonPath("$.fact.provenanceKind").value("EXTRACTION_ACCEPTED"))
+                .andExpect(jsonPath("$.fact.extractionId").value(ownerExtractionId.toString()))
+                .andExpect(jsonPath("$.fact.evidencePath").value("/suggestions/0/evidence/0"))
+                .andReturn();
+        UUID fact2Id = UUID.fromString(json.readTree(fact2Res.getResponse().getContentAsByteArray()).required("fact").required("factId").asText());
+
+        // PUT colliding on another existing mapped skill returns 409 INTENT_CONFLICT.
+        send(put("/api/v1/profile/facts/" + fact2Id).header("Authorization", "Bearer " + owner.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "expectedRevision", 2, "action", "KEEP_INDEPENDENTLY", "factType", "SKILL",
+                        "value", "Java 21", "assertionStatus", "SUPPORTED",
+                        "canonicalSkillId", javaSkillId.toString(), "taxonomyVersion", "v1"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INTENT_CONFLICT"));
+
+        // D2 explicit KEEP_INDEPENDENTLY clears extractionId and evidencePath -> rev 3.
+        send(put("/api/v1/profile/facts/" + fact2Id).header("Authorization", "Bearer " + owner.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "expectedRevision", 2, "action", "KEEP_INDEPENDENTLY", "factType", "SKILL",
+                        "value", "Docker Compose", "assertionStatus", "SUPPORTED",
+                        "canonicalSkillId", dockerSkillId.toString(), "taxonomyVersion", "v1"))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("ETag", "\"3\""))
+                .andExpect(jsonPath("$.fact.provenanceKind").value("OWNER_AUTHORED"))
+                .andExpect(jsonPath("$.fact.extractionId").doesNotExist())
+                .andExpect(jsonPath("$.fact.evidencePath").doesNotExist());
+
+        // A1 ordering on PUT: foreign factId with bad extractionId MUST return 404 NOT_FOUND, not 422 (H-2).
+        send(put("/api/v1/profile/facts/" + fact1Id).header("Authorization", "Bearer " + foreign.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of(
+                        "expectedRevision", 99, "action", "ACCEPT_FROM_CV", "factType", "SKILL",
+                        "value", "Docker", "assertionStatus", "SUPPORTED",
+                        "canonicalSkillId", dockerSkillId.toString(), "taxonomyVersion", "v1",
+                        "extractionId", UUID.randomUUID().toString(), "evidencePath", "/suggestions/0/evidence/0"))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("NOT_FOUND"));
+
+        // Foreign candidate cannot delete owner's fact -> 404 NOT_FOUND.
+        send(delete("/api/v1/profile/facts/" + fact1Id)
+                .header("Authorization", "Bearer " + foreign.token())
+                .header("If-Match", "\"0\""))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("NOT_FOUND"));
+
+        // Missing/unsafe If-Match -> 400; stale If-Match -> 409; sequential ETag deletes -> 204 ("4"), then 204 ("5").
+        send(delete("/api/v1/profile/facts/" + fact1Id).header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isBadRequest());
+        send(delete("/api/v1/profile/facts/" + fact1Id).header("Authorization", "Bearer " + owner.token())
+                .header("If-Match", "\"9007199254740992\""))
+                .andExpect(status().isBadRequest());
+        send(delete("/api/v1/profile/facts/" + fact1Id).header("Authorization", "Bearer " + owner.token())
+                .header("If-Match", "\"1\""))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("REVISION_CONFLICT"));
+
+        var del1 = send(delete("/api/v1/profile/facts/" + fact1Id).header("Authorization", "Bearer " + owner.token())
+                .header("If-Match", "\"3\""))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("ETag", "\"4\""))
+                .andReturn();
+        String nextIfMatch = del1.getResponse().getHeader("ETag");
+
+        send(delete("/api/v1/profile/facts/" + fact2Id).header("Authorization", "Bearer " + owner.token())
+                .header("If-Match", nextIfMatch))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string("ETag", "\"5\""));
+    }
+
+    @Test
+    void adminModerationAuditPaginationAndConcurrentLastAdminProtection() throws Exception {
+        assertThat(db.queryForObject("SELECT count(*) FROM account WHERE role = 'ADMIN' AND enabled", Integer.class)).isZero();
+
+        var admin1 = createAndSignIn("adm1", "ADMIN");
+        var admin2 = createAndSignIn("adm2", "ADMIN");
+        var rec = createAndSignIn("rec1", "RECRUITER");
+        var cand = createAndSignIn("cand-mod", "CANDIDATE");
+
+        // Role matrix enforcement (A1).
+        send(get("/api/v1/admin/moderation/accounts").header("Authorization", "Bearer " + cand.token()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("ROLE_DENIED"));
+        send(get("/api/v1/admin/audit-events").header("Authorization", "Bearer " + rec.token()))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("ROLE_DENIED"));
+        send(post("/api/v1/profile").header("Authorization", "Bearer " + rec.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("headline", "Nope", "syntheticFixture", false))))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("ROLE_DENIED"));
+
+        // Unknown query param and blank cursor rejected (M-3).
+        send(get("/api/v1/admin/moderation/accounts?unknown=1").header("Authorization", "Bearer " + admin1.token()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("INVALID_REQUEST"));
+        send(get("/api/v1/admin/moderation/accounts?cursor=").header("Authorization", "Bearer " + admin1.token()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("INVALID_CURSOR"));
+
+        // Paginated account list with HMAC cursor + cross-admin cursor rejection (400 INVALID_CURSOR).
+        var page1 = json.readTree(send(get("/api/v1/admin/moderation/accounts?limit=2")
+                .header("Authorization", "Bearer " + admin1.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.page.hasMore").value(true))
+                .andReturn().getResponse().getContentAsByteArray());
+        String cursor = page1.required("page").required("nextCursor").asText();
+        send(get("/api/v1/admin/moderation/accounts?limit=2&cursor=" + cursor)
+                .header("Authorization", "Bearer " + admin1.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2));
+        send(get("/api/v1/admin/moderation/accounts?limit=2&cursor=" + cursor)
+                .header("Authorization", "Bearer " + admin2.token()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_CURSOR"));
+
+        // Disable candidate: wrong reason -> 422, stale epoch -> 409, valid -> 200 + auditId + immediate session invalidation.
+        send(patch("/api/v1/admin/accounts/" + cand.accountId()).header("Authorization", "Bearer " + admin1.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("enabled", false, "expectedSessionEpoch", 0, "reasonCode", "ACCESS_RESTORED"))))
+                .andExpect(status().isUnprocessableEntity());
+        send(patch("/api/v1/admin/accounts/" + cand.accountId()).header("Authorization", "Bearer " + admin1.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("enabled", false, "expectedSessionEpoch", 9, "reasonCode", "POLICY_VIOLATION"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("REVISION_CONFLICT"));
+
+        Instant beforeMod = Instant.now().minusSeconds(5);
+        var disRes = json.readTree(send(patch("/api/v1/admin/accounts/" + cand.accountId())
+                .header("Authorization", "Bearer " + admin1.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("enabled", false, "expectedSessionEpoch", 0, "reasonCode", "POLICY_VIOLATION"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.sessionEpoch").value(1))
+                .andReturn().getResponse().getContentAsByteArray());
+        UUID disAuditId = UUID.fromString(disRes.required("auditId").asText());
+        ownedAuditIds.add(disAuditId);
+
+        // Candidate's existing Bearer token is immediately rejected with 401.
+        send(get("/api/v1/me").header("Authorization", "Bearer " + cand.token())).andExpect(status().isUnauthorized());
+
+        // Same-state disable returns 409 INVALID_STATE.
+        send(patch("/api/v1/admin/accounts/" + cand.accountId()).header("Authorization", "Bearer " + admin1.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("enabled", false, "expectedSessionEpoch", 1, "reasonCode", "POLICY_VIOLATION"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_STATE"));
+
+        // Restore candidate with ACCESS_RESTORED -> 200, epoch 2.
+        var restRes = json.readTree(send(patch("/api/v1/admin/accounts/" + cand.accountId())
+                .header("Authorization", "Bearer " + admin1.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("enabled", true, "expectedSessionEpoch", 1, "reasonCode", "ACCESS_RESTORED"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.sessionEpoch").value(2))
+                .andReturn().getResponse().getContentAsByteArray());
+        ownedAuditIds.add(UUID.fromString(restRes.required("auditId").asText()));
+
+        // Redacted audit endpoint returns opaque targetToken, filters cleanly, and rejects empty/reversed/extreme intervals (H-4, M-3).
+        String nowPlus = Instant.now().plusSeconds(60).toString();
+        var auditPage = json.readTree(send(get("/api/v1/admin/audit-events?action=ACCOUNT_DISABLED&from=" + beforeMod + "&to=" + nowPlus)
+                .header("Authorization", "Bearer " + admin1.token()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+        assertThat(auditPage.toString()).contains(disAuditId.toString()).doesNotContain(cand.accountId().toString());
+        String opaqueTarget = auditPage.required("items").get(0).required("targetToken").asText();
+        send(get("/api/v1/admin/audit-events?targetToken=" + opaqueTarget)
+                .header("Authorization", "Bearer " + admin1.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2));
+
+        // Reversed, empty (from == to), overflowing, and blank timestamps all yield 422 INVALID_VALUE (H-4).
+        for (String qs : List.of(
+                "from=" + nowPlus + "&to=" + beforeMod,
+                "from=" + beforeMod + "&to=" + beforeMod,
+                "from=%2B1000000000-01-01T00:00:00Z",
+                "from=999999-01-01T00:00:00Z",
+                "from=")) {
+            send(get("/api/v1/admin/audit-events?" + qs).header("Authorization", "Bearer " + admin1.token()))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.errorCode").value("INVALID_VALUE"));
+        }
+
+        // Concurrent HTTP last-admin disable race: exactly one succeeds (200) and the loser fails (401 after being disabled or 409 last-admin) (C-2).
+        var barrier = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<MvcResult> disableAdm2 = () -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return send(patch("/api/v1/admin/accounts/" + admin2.accountId())
+                        .header("Authorization", "Bearer " + admin1.token())
+                        .contentType("application/json")
+                        .content(json.writeValueAsBytes(Map.of("enabled", false, "expectedSessionEpoch", 0, "reasonCode", "POLICY_VIOLATION"))))
+                        .andReturn();
+            };
+            Callable<MvcResult> disableAdm1 = () -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return send(patch("/api/v1/admin/accounts/" + admin1.accountId())
+                        .header("Authorization", "Bearer " + admin2.token())
+                        .contentType("application/json")
+                        .content(json.writeValueAsBytes(Map.of("enabled", false, "expectedSessionEpoch", 0, "reasonCode", "POLICY_VIOLATION"))))
+                        .andReturn();
+            };
+            var f1 = pool.submit(disableAdm2);
+            var f2 = pool.submit(disableAdm1);
+            var r1 = f1.get(15, TimeUnit.SECONDS);
+            var r2 = f2.get(15, TimeUnit.SECONDS);
+            int wins = 0;
+            for (var r : List.of(r1, r2)) {
+                if (r.getResponse().getStatus() == 200) {
+                    wins++;
+                    ownedAuditIds.add(UUID.fromString(json.readTree(r.getResponse().getContentAsByteArray()).required("auditId").asText()));
+                } else {
+                    assertThat(r.getResponse().getStatus()).isIn(401, 409);
+                }
+            }
+            assertThat(wins).isOne();
+            assertThat(db.queryForObject("SELECT count(*) FROM account WHERE role = 'ADMIN' AND enabled", Integer.class))
+                    .isOne();
+        }
+
+        // Verify surviving admin trying to self-disable (last enabled admin) returns 409 INVALID_STATE.
+        var survivor = db.queryForObject("SELECT enabled FROM account WHERE id = ?", Boolean.class, admin1.accountId())
+                ? admin1 : admin2;
+        var loser = survivor == admin1 ? admin2 : admin1;
+        send(patch("/api/v1/admin/accounts/" + survivor.accountId())
+                .header("Authorization", "Bearer " + survivor.token())
+                .contentType("application/json")
+                .content(json.writeValueAsBytes(Map.of("enabled", false, "expectedSessionEpoch", 0, "reasonCode", "POLICY_VIOLATION"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_STATE"));
+
+        // Revoked/disabled admin principal rejected under lock with 401 UNAUTHENTICATED even if bypassing HTTP filter (C-2).
+        var rollbackTarget = createAndSignIn("cand-rollback", "CANDIDATE");
+        var disabledAdminPrincipal = new AuthenticatedPrincipal(new ActorView(loser.accountId(), ActorRole.ADMIN), loser.sessionId(), 0L);
+        assertThatThrownBy(() -> administrationService.moderateAccount(
+                disabledAdminPrincipal, rollbackTarget.accountId(), false, 0L, "POLICY_VIOLATION", UUID.randomUUID()))
+                .isInstanceOfSatisfying(com.talentgraph.ai.shared.api.ApiException.class,
+                        e -> assertThat(e.code()).isEqualTo(com.talentgraph.ai.shared.api.ApiErrorCode.UNAUTHENTICATED));
+
+        // Audit insert failure with live surviving admin session atomically rolls back account enabled flag and session_epoch.
+        var liveAdminPrincipal = new AuthenticatedPrincipal(new ActorView(survivor.accountId(), ActorRole.ADMIN), survivor.sessionId(), 0L);
+        assertThatThrownBy(() -> administrationService.moderateAccount(
+                liveAdminPrincipal, rollbackTarget.accountId(), false, 0L, "POLICY_VIOLATION", null))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(db.queryForObject("SELECT enabled FROM account WHERE id = ?", Boolean.class, rollbackTarget.accountId())).isTrue();
+        assertThat(db.queryForObject("SELECT session_epoch FROM account WHERE id = ?", Long.class, rollbackTarget.accountId())).isZero();
+    }
+}

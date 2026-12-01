@@ -21,6 +21,12 @@ server:
 app:
   auth:
     cookie-mode: ${AUTH_COOKIE_MODE:secure}
+  cursor:
+    hmac-key: ${CURSOR_HMAC_KEY:}
+  synthetic:
+    manifest-hmac-key: ${SYNTHETIC_MANIFEST_HMAC_KEY:}
+  audit:
+    pseudonym-hmac-key: ${AUDIT_PSEUDONYM_HMAC_KEY:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   ai:

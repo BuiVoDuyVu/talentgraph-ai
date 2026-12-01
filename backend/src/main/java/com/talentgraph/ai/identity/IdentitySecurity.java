@@ -105,5 +105,8 @@ class IdentitySecurity {
                 principal, null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + role.name())));
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(authentication);
         req.setAttribute("livePrincipal",principal);
+        req.setAttribute("authenticatedPrincipal", new AuthenticatedPrincipal(
+                new ActorView(principal.actor().accountId(), ActorRole.valueOf(role.name())),
+                principal.sid(), principal.epoch()));
     }
 }
