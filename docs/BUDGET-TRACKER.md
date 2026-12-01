@@ -30,3 +30,7 @@ Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not be
 ## 2026-12-01 — TG-016 v0.1.0
 
 Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.
+
+## 2026-12-01 — TG-017 v0.1.0
+
+Local implementation and synthetic verification. Incremental and lifetime recorded spend USD 0.00. Remaining lifetime allowance USD 10.00.

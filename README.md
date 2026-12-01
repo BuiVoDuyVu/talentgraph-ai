@@ -41,3 +41,7 @@ docker compose --env-file .env.docker.local down
 While running, open `http://localhost:5173`. Expect SPA HTML and HTTP 200 with JSON status `UP` and `READY` on the two API probes. PostgreSQL 16 with pgvector uses its own volume and internal bridge. The Windows PostgreSQL service can keep port 5432. Stop any host API/Vite processes on 8080/5173 or change `SERVER_PORT` and `FRONTEND_PORT` in the private Compose file and adjust the URLs. AI runs in mock mode with an empty provider key.
 
 Postgres initializes roles only on a fresh data volume. Changing passwords in the env file alone does not rotate existing roles. If startup stalls, inspect service health and local logs privately. Regular `down` retains all three volumes. For an authorized disposable review run only, `docker compose --env-file .env.docker.local down -v` deletes that project's database, private files and journal.
+
+## Phase 2 CI and demo gate
+
+The [CI workflow](.github/workflows/ci.yml) runs governance and secret checks first. A passing mock-only guard releases three jobs for Java 21 and live PostgreSQL 16, Node 22 frontend verification, and Compose builds with Trivy configuration checks. The verifier requires Python 3.12+ and PyYAML 6.0.3. See the [Demo #1 walkthrough](docs/coordination/tasks/TG-017/DEMO-1-EVIDENCE.md) for the local synthetic account flow and required evidence before Phase 2 can close.

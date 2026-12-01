@@ -79,3 +79,11 @@ The Postgres image creates roles and installs vector on first initialization. Fl
 Passwords owns the two Argon2id slots. AccessTokens signs short-lived grants and verifies against a local key ring. IdentityService owns the account-first transaction order, digest-only session storage and live authority checks. IdentitySecurity applies the TG-006 route catalogue before MVC dispatch. Downstream mutations must recheck ownership and authority in their own transaction.
 
 For offline synthetic provisioning use AdminPopulationGuard.provision or change inside the application context. Every administrator transition acquires the same transaction advisory lock before locking the account. Refresh replay invalidates the epoch only after proving the revoked credential was live in the current epoch. The [TG-016 implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md) describes failure paths and verification.
+
+## TG-017 CI and telemetry
+
+Governance gates release three independent runner jobs. Maven and npm caches hold dependencies. Each backend job has a new PostgreSQL cluster with pgvector, a Flyway schema owner and a restricted application login. The integration profile checks the loopback database name before running tests. Cancelling superseded runs by ref bounds redundant builds as branch activity increases.
+
+Gitleaks checks secret patterns in the working tree. The hash exception requires both the exact verifier path pattern and one reviewed digest. Trivy checks each Dockerfile before Compose builds. These scans cover different failure modes. The mock-only guard fails closed before application jobs can start.
+
+A MockMvc probe captures Logback events synchronously with their MDC context. Each response correlation ID must occur in that request's events, each thread must release its MDC entry, and synthetic password, bearer and cookie markers must stay private. CI separately scans Maven output, including the live integration suite, and discards the private logs after verification. See the [implementation evidence](coordination/tasks/TG-017/IMPLEMENTATION-REPORT.md).

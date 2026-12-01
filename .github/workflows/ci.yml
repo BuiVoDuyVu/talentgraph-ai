@@ -1,0 +1,150 @@
+name: TalentGraph foundation
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  AI_PROVIDER_MODE: mock
+  AI_PAID_DISPATCH_ENABLED: "false"
+  AI_LIFETIME_CAP_USD: "10.000000"
+  OPENAI_API_KEY: ""
+
+jobs:
+  governance-and-secrets:
+    # The scheduler regression uses the native Windows file-locking API.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Assert mock-only AI before verification
+        shell: bash
+        run: |
+          set -eu
+          test "$AI_PROVIDER_MODE" = mock
+          test "$AI_PAID_DISPATCH_ENABLED" = false
+          test "$AI_LIFETIME_CAP_USD" = 10.000000
+          test -z "${OPENAI_API_KEY:-}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.3
+      - run: python -I -B docs/coordination/tasks/TG-017/verify.py
+      - run: python -I -B scripts/automation/test_scheduler.py
+      - name: Scan checked-out files with default Gitleaks rules
+        shell: pwsh
+        run: |
+          $version = '8.30.1'
+          $asset = "gitleaks_${version}_windows_x64.zip"
+          $release = "https://github.com/gitleaks/gitleaks/releases/download/v$version"
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          Invoke-WebRequest "$release/$asset" -OutFile $archive
+          $checksums = Join-Path $env:RUNNER_TEMP 'gitleaks-checksums.txt'
+          Invoke-WebRequest "$release/gitleaks_${version}_checksums.txt" -OutFile $checksums
+          $manifest = Get-Content -LiteralPath $checksums
+          $entry = @($manifest | Where-Object { ($_ -split '\s+')[-1] -ceq $asset })
+          if ($entry.Count -ne 1 -or (Get-FileHash $archive).Hash -ne ($entry[0] -split '\s+')[0]) {
+            throw 'Gitleaks release checksum mismatch'
+          }
+          $bin = Join-Path $env:RUNNER_TEMP 'tg-gitleaks'
+          Expand-Archive $archive $bin
+          & (Join-Path $bin 'gitleaks.exe') dir . --config .gitleaks.toml --redact --no-banner
+          exit $LASTEXITCODE
+
+  backend-verify:
+    needs: governance-and-secrets
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: talentgraph_test
+          POSTGRES_USER: postgres
+          # The entrypoint reads a fresh kernel UUID before initializing PostgreSQL.
+          POSTGRES_PASSWORD_FILE: /proc/sys/kernel/random/uuid
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d talentgraph_test"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      TG_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/talentgraph_test
+      TG_TEST_APP_USER: talentgraph_app
+      TG_TEST_MIGRATOR_USER: talentgraph_migrator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Bootstrap dedicated database roles
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -eu
+          for role in APP MIGRATOR; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            export "${role}_DB_PASSWORD=$value" "${role}_DB_USER=talentgraph_${role,,}"
+            echo "TG_TEST_${role}_PASSWORD=$value" >> "$GITHUB_ENV"
+          done
+          docker exec -i -e APP_DB_USER -e APP_DB_PASSWORD -e MIGRATOR_DB_USER -e MIGRATOR_DB_PASSWORD "$PG_CONTAINER" sh < infra/postgres/init-docker-postgres.sh
+      - name: Run unit and MockMvc tests
+        working-directory: backend
+        run: mvn -B test > "$RUNNER_TEMP/unit.log" 2>&1
+      - name: Run live PostgreSQL tests
+        working-directory: backend
+        run: mvn -B test -Dgroups=postgres-it -Dtest.excludedGroups= > "$RUNNER_TEMP/postgres.log" 2>&1
+      - name: Check NFR-08 captured logs
+        if: ${{ !cancelled() }}
+        shell: python
+        run: |
+          import os, pathlib, re
+          logs = [pathlib.Path(os.environ["RUNNER_TEMP"], name).read_text() for name in ("unit.log", "postgres.log")]
+          if not re.search(r"correlationId=[0-9a-fA-F-]{36}\b", logs[0]):
+              raise SystemExit("Missing correlated request log")
+          credentials = [os.environ[f"TG_TEST_{role}_PASSWORD"] for role in ("APP", "MIGRATOR")]
+          sensitive = r"tg17-private-|\beyJ[\w-]+\.[\w-]+\.[\w-]+|tg_(?:dev_)?refresh=[A-Za-z0-9_-]{16,}"
+          if any(re.search(sensitive, log) or any(value in log for value in credentials) for log in logs):
+              raise SystemExit("Sensitive data found in backend logs")
+      - name: Remove private logs
+        if: always()
+        run: rm -f "$RUNNER_TEMP/unit.log" "$RUNNER_TEMP/postgres.log"
+
+  frontend-verify:
+    needs: governance-and-secrets
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  compose-and-security-config:
+    needs: governance-and-secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --env-file .env.docker.example config --quiet
+      - name: Scan both Dockerfiles
+        run: |
+          for file in backend/Dockerfile frontend/Dockerfile; do
+            docker run --rm -v "$PWD:/src:ro" -w /src aquasec/trivy:0.76.2 config --severity HIGH,CRITICAL --exit-code 1 "$file" || exit 1
+          done
+      - run: COMPOSE_BAKE=false docker compose --env-file .env.docker.example build

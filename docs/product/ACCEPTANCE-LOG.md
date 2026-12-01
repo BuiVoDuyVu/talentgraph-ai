@@ -91,6 +91,9 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-016 | v0.2.0 | IN_REVIEW | Codex submitted all four corrections for independent Round 2 review. Accepted 15/58. |
 | 2026-12-01 | TG-016 | v0.2.0 | REVIEW_PASS | Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. |
 | 2026-12-01 | TG-016 | v0.2.0 | ACCEPTED | Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00. |
+| 2026-12-01 | TG-017 | v0.1.0 | AUTHORIZED | Existing M2.2 roadmap authority, brief v1.0.0, USD 0.00. |
+| 2026-12-01 | TG-017 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex implemented the four-job CI workflow, scan policy, PostgreSQL target alignment, telemetry test and demo checklist. |
+| 2026-12-01 | TG-017 | v0.1.0 | IN_REVIEW | Submitted to Antigravity for independent technical review and browser execution. Accepted 16/58, Phase 2 6/7. |
 
 Accepted task count: 16/58 (Phase 1: 10/10 COMPLETE, Phase 2: 6/7). Final product acceptance reserved for TG-058.
 

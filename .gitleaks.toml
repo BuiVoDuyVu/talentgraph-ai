@@ -1,0 +1,23 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Reviewed document digests in task verifiers"
+condition = "AND"
+paths = ['''^docs/coordination/tasks/TG-[0-9]{3}/verify\.py$''']
+regexes = [
+    '''^55cc85b87c59225d51482117858a6f14787975b98e1a03d4d308c0db12ceade6$''',
+    '''^915ac48220183d6f56d9ceaeb5185fe4ec877c1317f82a062e149c2a9c59f378$''',
+    '''^d1cf57a304cc0b259bf9fb71128278df1c5dde63284ac1aa09ea5ca4db684ebc$''',
+    '''^89aa690fd0a6455b3bab710044c7a77fb8e7d9fd78e180f7efc791d34259612b$''',
+    '''^ddd262ce94d2232dd361478f33c255725d623b36993a6b9ac31aa1a92ed0d607$''',
+    '''^88ef20bfb50185947c9422ed005386b9dd686b2c579849da520ddacda1f54813$''',
+    '''^37017315cab379b87b3ec23e65762d2a187e8d2b4d0f328161a2aaf1df4c4212$''',
+    '''^15f783e562916d2703478736f4bf381dbb1b34f31767ef5dd656a02609098cad$''',
+    '''^59aaf0b659022b379ef56cdce94a4780f93c143bad4785b044b71eac45df5e55$''',
+    '''^7137afdd0408e1657eb3bff99ee75bddcd12173a2d1971e867c467adb9ac0d8e$''',
+]
+
+[[allowlists]]
+description = "Local placeholders and the synthetic Git identity"
+regexes = ['''^CHANGE_ME_LOCAL_[A-Z0-9_]+$''', '''^demo@example\.invalid$''']

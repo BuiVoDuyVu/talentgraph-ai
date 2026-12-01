@@ -4,7 +4,7 @@
 
 TG-016 v0.2.0 ACCEPTED. Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00. See the [independent review](tasks/TG-016/REVIEW-REPORT.md) and [implementation report](tasks/TG-016/IMPLEMENTATION-REPORT.md).
 
-Next is TG-017 CI Pipeline and Phase 2 Intermediate Technical Demo #1 under M2.2 Security & CI. TG-017 is NOT_STARTED.
+TG-017 v0.1.0 is READY_FOR_REVIEW. Antigravity owns independent CI-parity checks and the live Compose/browser demo. Overall acceptance remains 16/58 and Phase 2 remains 6/7. See the [implementation report](tasks/TG-017/IMPLEMENTATION-REPORT.md) and [demo checklist](tasks/TG-017/DEMO-1-EVIDENCE.md).
 
 ## Earlier recovery checkpoints
 

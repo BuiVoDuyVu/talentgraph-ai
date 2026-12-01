@@ -204,3 +204,15 @@ Khi khởi động, service giữ /ready ở 503, kiểm tra chuỗi MAC đến 
 **Tại sao khóa từng account chưa đủ cho last-admin guard?** Hai transaction có thể khóa hai admin khác nhau rồi cùng đếm được hai người. Transaction advisory lock dùng chung tuần tự hóa cả phép đếm lẫn thay đổi. Khi chỉ còn một enabled admin, thao tác tiếp theo nhận 409.
 
 **Khi tăng số replica cần xem lại gì?** Mỗi instance có token bucket và hai permit riêng. Tổng lưu lượng cho phép tăng theo số replica. Production phải chia sẻ key ring để mọi instance xác minh cùng một grant; TG-046 kiểm tra quota phân tán.
+
+## TG-017 — CI và Phase 2 Demo #1
+
+**Vì sao đặt governance trước ba job còn lại?** Nếu sai quyền, baseline bị đổi hoặc guard phát hiện paid AI, workflow dừng trước khi chạy ứng dụng. Sau đó backend, frontend và Compose có thể chạy song song. Concurrency theo ref hủy lượt build cũ khi cùng nhánh có commit mới.
+
+**Service container kiểm tra điều gì mà MockMvc chưa kiểm tra được?** Flyway chạy trên PostgreSQL 16 thật với extension vector. Migrator sở hữu schema, application dùng role hạn quyền. Sai grant hoặc migration lỗi sẽ làm integration test thất bại. Mỗi job khởi tạo database và mật khẩu riêng nên hai nhánh không chia sẻ dữ liệu.
+
+**Vì sao cần cả Gitleaks và Trivy?** Gitleaks tìm dấu hiệu credential trong file. Digest đã duyệt chỉ được miễn khi khớp cả giá trị lẫn đường dẫn verifier. Trivy đọc Dockerfile để phát hiện sai cấu hình HIGH hoặc CRITICAL trước khi build image.
+
+**Làm sao chứng minh telemetry vẫn truy vết được khi che credential?** Test gắn ListAppender, gửi password, Bearer JWT và refresh cookie có marker riêng, rồi kiểm tra log và MDC qua các mã 201, 401, 403, 422 và 200. Correlation ID phải khớp response ngay trong request và biến mất khỏi MDC sau khi request kết thúc.
+
+**Làm sao bảo đảm chi phí AI bằng 0 trong CI?** Guard kiểm tra mock mode, paid dispatch tắt, key rỗng và lifetime cap đúng cấu hình. Ba job phụ thuộc guard. Mức cap USD 10 là trần toàn dự án. Mỗi lần sử dụng dịch vụ trả phí vẫn cần owner duyệt.

@@ -37,7 +37,7 @@ class AuthAndRbacIT {
 
     @BeforeEach void dedicatedDatabase() {
         assertThat(db.queryForObject("SELECT current_database()",String.class)).isEqualTo("talentgraph_test");
-        assertThat(db.queryForObject("SHOW server_version_num",Integer.class)).isBetween(180000,189999);
+        assertThat(db.queryForObject("SHOW server_version_num",Integer.class)).isGreaterThanOrEqualTo(160000);
     }
     @AfterEach void removeOwnedFixtures() {
         // Only the schema owner may remove audit fixtures, using the returned event IDs.
