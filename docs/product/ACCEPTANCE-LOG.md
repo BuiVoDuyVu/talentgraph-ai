@@ -80,6 +80,8 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-015 | v0.1.0 | IN_REVIEW | Submitted for independent Antigravity verification. |
 | 2026-12-01 | TG-015 | v0.1.0 | CHANGES_REQUESTED | Antigravity identified TG15-F-001 and TG15-F-002 in Round 1. |
 | 2026-12-01 | TG-015 | v0.2.0 | IN_REVIEW | Codex submitted both fixes under brief v1.0.1 for Round 2 verification. |
+| 2026-12-01 | TG-015 | v0.2.0 | CHANGES_REQUESTED | Antigravity reported TG15-F-003 in Round 3 after non-root Nginx failed to create its PID file. |
+| 2026-12-01 | TG-015 | v0.3.0 | IN_REVIEW | Codex submitted the PID directive fix and build-time check for Round 4. |
 
 Accepted task count: 14/58 (Phase 1: 10/10 COMPLETE, Phase 2: 4/7). Final product acceptance reserved for TG-058.
 

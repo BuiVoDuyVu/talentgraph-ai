@@ -119,7 +119,7 @@ print("PASS distinct accepted tasks 14/58 and board coverage 58/58")
 task_events = [(row[2].strip(), row[3].strip()) for row in events if row[1].strip() == "TG-015"]
 check(task_events == [("v0.1.0", event) for event in
                       ("AUTHORIZED", "IMPLEMENTATION_COMPLETE", "IN_REVIEW", "CHANGES_REQUESTED")]
-      + [("v0.2.0", "IN_REVIEW")], "TG-015 events")
+      + [("v0.2.0", "IN_REVIEW"), ("v0.2.0", "CHANGES_REQUESTED"), ("v0.3.0", "IN_REVIEW")], "TG-015 events")
 
 # Read the indentation-based blocks used by this manifest without a YAML dependency.
 def blocks(body, indent):
@@ -179,6 +179,9 @@ for key, value in expected.items():
 for name, user in [("backend", "talentgraph"), ("frontend", "nginx")]:
     stages = re.split(r"(?m)^FROM ", read(root / name / "Dockerfile"))
     check(len(stages) == 3 and re.findall(r"(?m)^USER (\S+)$", stages[-1]) == [user], "non-root " + name)
+frontend_runtime = read(root / "frontend/Dockerfile").rsplit("\nFROM ", 1)[-1]
+check("    && grep -q '^pid /tmp/nginx.pid;' /etc/nginx/nginx.conf" in frontend_runtime.split("\nUSER nginx\n")[0],
+      "missing build-time Nginx PID check")
 nginx = read(root / "infra/nginx/default.conf")
 check(re.findall(r"(?m)^\s*listen\s+([^;]+);", nginx) == ["8080"], "Nginx listener")
 api_location = re.search(r"(?m)^\s*location /api/\s*\{([^{}]*)\}", nginx)

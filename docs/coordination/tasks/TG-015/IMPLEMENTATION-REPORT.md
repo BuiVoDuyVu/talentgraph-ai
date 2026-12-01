@@ -1,4 +1,4 @@
-# TG-015 v0.2.0 — Local Docker Compose
+# TG-015 v0.3.0 — Local Docker Compose
 
 **READY_FOR_REVIEW · 2026-12-01 · Codex implementation**
 
@@ -18,7 +18,7 @@ The [Round 1 review](REVIEW-REPORT.md) requested two corrections on v0.1.0. Both
 - **TG15-F-001 (MEDIUM).** The API location hides upstream Cache-Control, X-Content-Type-Options, X-Frame-Options and Referrer-Policy so Nginx supplies one value for each. The verifier checks all four directives inside that location.
 - **TG15-F-002 (MEDIUM).** Nginx listens on unprivileged port 8080. Compose maps the loopback frontend port (default 5173) to 8080 and probes port 8080 inside the container. The verifier checks the listener, mapping, healthcheck and absence of service sysctls.
 
-## Independent gates
+## Earlier verification plan for v0.1.0 and v0.2.0
 
 From the repository root run `python -I -B docs/coordination/tasks/TG-015/verify.py`. Antigravity owns Java 21 `mvn.cmd -o test` in backend (21 expected), `npm.cmd test` in frontend (28 expected), Trivy and Gitleaks, and the live Compose run. Use an isolated disposable Compose project and private env file throughout. Verify config quietly, build and wait for all three healthy services, inspect V1–V6 and role grants, probe SPA fallback and headers plus health/ready through Nginx, then verify authorized disposable-volume cleanup. Keep expanded configuration and passwords out of evidence. Independent execution, review verdict and local Git commit are pending.
 
@@ -31,3 +31,13 @@ Codex ran the isolated Python verifier from the repository root (exit 0). All si
 ## Observed static results for v0.2.0
 
 Codex ran `python -I -B docs/coordination/tasks/TG-015/verify.py` from the repository root. It exited 0. The revised Nginx and Compose checks and all five versioned events passed. All six frozen and four historical digests matched, 382 local Markdown links and anchors resolved, and the credential-pattern scan found zero unexpected matches. Board coverage was 58/58 with 14 distinct accepted tasks.
+
+## Round 3 disposition and Round 4 handoff
+
+Antigravity observed healthy PostgreSQL 16.16 with pgvector and a healthy Java 21 backend on v0.2.0. Flyway applied V1–V6 in 0.629s. The frontend exited when the nginx user tried to write /run/nginx.pid.
+
+**TG15-F-003 (HIGH) — fix implemented, pending independent verification.** The runtime image now rewrites the active PID directive regardless of its original path and removes the superuser-only user directive. The build checks for the rewritten /tmp/nginx.pid directive before setting cache ownership and switching to the nginx user. A missing match stops the build. Antigravity owns the Round 4 rebuild and live Compose gates, including frontend health and HTTP probes.
+
+## Observed static results for v0.3.0
+
+Codex ran `python -I -B docs/coordination/tasks/TG-015/verify.py` from the repository root (exit 0). The runtime PID build guard, seven TG-015 events and existing Compose and Nginx checks passed. All six frozen and four historical digests matched, 382 local Markdown links and anchors resolved, and the credential-pattern scan returned zero matches. The board covered 58/58 tasks with 14 distinct accepted IDs.

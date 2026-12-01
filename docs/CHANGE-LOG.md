@@ -155,3 +155,7 @@ Added a loopback Compose stack, private PostgreSQL bootstrap, two multi-stage im
 ## 2026-12-01 — TG-015 v0.2.0 in review
 
 Codex addressed both Round 1 findings. Nginx suppresses duplicate upstream security headers on API responses. The frontend listener, loopback mapping and healthcheck use container port 8080 without a kernel override. The verifier checks both corrections and the five versioned events. Antigravity owns Round 2 verification.
+
+## 2026-12-01 — TG-015 v0.3.0 in review
+
+Codex addressed TG15-F-003 after the Round 3 live frontend failure. The image rewrites the Nginx PID directive, removes the user directive and checks the writable PID path during the build. The static verifier checks the build guard and seven versioned events. Round 4 live verification is pending.
