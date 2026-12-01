@@ -1,6 +1,6 @@
 # Task board
 
-Snapshot on 2026-12-01. Full Autonomous Development — Final Acceptance Only. Accepted 13/58, Phase 2 3/7, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-01. Full Autonomous Development — Final Acceptance Only. Accepted 14/58, Phase 2 4/7, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
 ## TG-005 Database Design and ERD
 
@@ -66,7 +66,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M2.1 | TG-011 | Repository & AGENTS.md | ACCEPTED |
 | M2.1 | TG-012 | Spring Boot Setup | ACCEPTED |
 | M2.1 | TG-013 | React Setup | ACCEPTED |
-| M2.1 | TG-014 | PostgreSQL, pgvector & Flyway | IN_REVIEW |
+| M2.1 | TG-014 | PostgreSQL, pgvector & Flyway | ACCEPTED |
 | M2.1 | TG-015 | Docker Compose | PLANNED |
 | M2.2 | TG-016 | Authentication & RBAC | PLANNED |
 | M2.2 | TG-017 | CI Pipeline | PLANNED |

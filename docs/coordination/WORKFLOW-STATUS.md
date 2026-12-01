@@ -2,7 +2,11 @@
 
 2026-12-01 · Full Autonomous Development — Final Acceptance Only.
 
-TG-014 v0.2.0 READY_FOR_REVIEW on `feature/TG-014-postgres-pgvector-flyway`. Antigravity reviews the [implementation report](tasks/TG-014/IMPLEMENTATION-REPORT.md) against [brief v1.2.0](tasks/TG-014/TASK-BRIEF.md). Round 1 requested three corrections, now submitted. Antigravity reruns the default offline Maven tests first. The live integration gate requires the owner's pgvector installation and a dedicated local PostgreSQL 18 test database. Both gates precede technical acceptance.
+TG-014 v0.2.0 is ACCEPTED under delegated technical authority. Antigravity issued [Round 3 REVIEW_PASS](tasks/TG-014/REVIEW-REPORT.md) for commit `453442de8cbd6802e7bd1083622b1c991c806260` on `feature/TG-014-postgres-pgvector-flyway`. Accepted 14/58, Phase 2 4/7. Recorded lifetime spend is USD 0.00.
+
+TG-015 (Docker Compose) is next, pending Antigravity’s TG-015 brief and Docker Engine activation.
+
+## Earlier recovery checkpoints
 
 The owner reported quota recovery at 03:31 +07:00. The scheduler status at 03:31:11 identified the external writer. Codex's first completed project action was reading the branch reference and TG-014 design inputs. The previous accepted task is TG-013 v0.2.0. Accepted 13/58, Phase 2 3/7. Incremental cost USD 0.
 

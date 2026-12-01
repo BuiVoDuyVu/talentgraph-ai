@@ -4,7 +4,7 @@
 
 ## 1. Delivery approach
 
-Eight phases, sixteen milestones, 58 task IDs. The Product Owner accepted TG-001 v0.3.0, TG-002 v0.2.0, TG-003 v0.1.1, TG-004 v0.1.0 and TG-005 v0.2.0. TG-006 through TG-008 v0.2.0 have also been accepted (Phase 1 10/10 COMPLETE including TG-009 and TG-010; TG-011 through TG-013 accepted, Phase 2 3/7, overall 13/58). TG-008 v0.2.0, TG-009 v0.1.0 and TG-010 v0.1.0 received delegated technical acceptance after independent review. Schedule is a planning estimate for one developer using Codex (15–25 hours/week); no dates or results are guaranteed. Overlapping week ranges do not authorize bypassing task gates. MVP is targeted after Phase 5; production is a synthetic portfolio deployment only.
+Eight phases, sixteen milestones, 58 task IDs. The Product Owner accepted TG-001 v0.3.0, TG-002 v0.2.0, TG-003 v0.1.1, TG-004 v0.1.0 and TG-005 v0.2.0. TG-006 through TG-008 v0.2.0 have also been accepted (Phase 1 10/10 COMPLETE including TG-009 and TG-010; TG-011 through TG-014 accepted, Phase 2 4/7, overall 14/58). Recorded lifetime spend is USD 0.00. TG-008 v0.2.0, TG-009 v0.1.0 and TG-010 v0.1.0 received delegated technical acceptance after independent review. Schedule is a planning estimate for one developer using Codex (15–25 hours/week); no dates or results are guaranteed. Overlapping week ranges do not authorize bypassing task gates. MVP is targeted after Phase 5; production is a synthetic portfolio deployment only.
 
 ## 2. Master task inventory
 

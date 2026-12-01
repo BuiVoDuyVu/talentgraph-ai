@@ -143,3 +143,7 @@ Submitted six Flyway migrations, role-separated PostgreSQL configuration, a read
 ## 2026-12-01 — TG-014 v0.2.0 in review
 
 Corrected the Surefire tag exclusion and TG-006 optional profile fields. Updated the live suite for PostgreSQL 16+ and added checks for nullable fields and D2 extraction provenance. Antigravity owns the offline Maven rerun and live database review. Accepted 13/58. Incremental cost USD 0.
+
+## 2026-12-01 — TG-014 v0.2.0 accepted
+
+Codex recorded delegated technical acceptance after Antigravity’s [Round 3 review](coordination/tasks/TG-014/REVIEW-REPORT.md). All 21 offline tests and all four live integration tests on each of two passes succeeded. Accepted 14/58, Phase 2 4/7. Recorded lifetime spend is USD 0.00.
