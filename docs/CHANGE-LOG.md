@@ -147,3 +147,11 @@ Corrected the Surefire tag exclusion and TG-006 optional profile fields. Updated
 ## 2026-12-01 — TG-014 v0.2.0 accepted
 
 Codex recorded delegated technical acceptance after Antigravity’s [Round 3 review](coordination/tasks/TG-014/REVIEW-REPORT.md). All 21 offline tests and all four live integration tests on each of two passes succeeded. Accepted 14/58, Phase 2 4/7. Recorded lifetime spend is USD 0.00.
+
+## 2026-12-01 — TG-015 v0.1.0 in review
+
+Added a loopback Compose stack, private PostgreSQL bootstrap, two multi-stage images, same-origin Nginx routing, private configuration template and static verification. [Implementation report](coordination/tasks/TG-015/IMPLEMENTATION-REPORT.md).
+
+## 2026-12-01 — TG-015 v0.2.0 in review
+
+Codex addressed both Round 1 findings. Nginx suppresses duplicate upstream security headers on API responses. The frontend listener, loopback mapping and healthcheck use container port 8080 without a kernel override. The verifier checks both corrections and the five versioned events. Antigravity owns Round 2 verification.

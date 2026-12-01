@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_SUPERUSER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Set POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-talentgraph_local}
+      APP_DB_USER: ${POSTGRES_USER:-talentgraph_app}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      MIGRATOR_DB_USER: ${POSTGRES_ADMIN_USER:-talentgraph_migrator}
+      MIGRATOR_DB_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-docker-postgres.sh:/docker-entrypoint-initdb.d/01-init-talentgraph.sh:ro
+    networks: [talentgraph-internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_SUPERUSER:-postgres}\" -d \"$${POSTGRES_DB:-talentgraph_local}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [talentgraph-internal, loopback]
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-talentgraph_local}
+      POSTGRES_USER: ${POSTGRES_USER:-talentgraph_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_ADMIN_USER: ${POSTGRES_ADMIN_USER:-talentgraph_migrator}
+      POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD}
+      CORS_ALLOWED_ORIGIN: http://localhost:${FRONTEND_PORT:-5173}
+      STORAGE_PROVIDER: local
+      STORAGE_LOCAL_ROOT: /var/lib/talentgraph/storage
+      REVOCATION_JOURNAL_PATH: /var/lib/talentgraph/journal/revocations.log
+      REVOCATION_JOURNAL_CHECKPOINT_PATH: /var/lib/talentgraph/journal/checkpoint.json
+      AI_PROVIDER_MODE: mock
+      AI_PAID_DISPATCH_ENABLED: "false"
+      AI_LIFETIME_CAP_USD: "10.000000"
+      OPENAI_API_KEY: ""
+    volumes:
+      - private_storage:/var/lib/talentgraph/storage
+      - revocation_journal:/var/lib/talentgraph/journal
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/v1/ready"]
+      start_period: 45s
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [loopback]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+networks:
+  talentgraph-internal:
+    driver: bridge
+    internal: true
+  loopback:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  private_storage:
+  revocation_journal:

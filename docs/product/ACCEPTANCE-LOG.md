@@ -75,6 +75,11 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-014 | v0.2.0 | IN_REVIEW | Codex submitted all three corrections for independent retest. Accepted 13/58. |
 | 2026-12-01 | TG-014 | v0.2.0 | REVIEW_PASS | Antigravity verified the offline and live PostgreSQL gates with zero open findings at commit `453442de8cbd6802e7bd1083622b1c991c806260`. See the [Round 3 review](../coordination/tasks/TG-014/REVIEW-REPORT.md). |
 | 2026-12-01 | TG-014 | v0.2.0 | ACCEPTED | Codex recorded delegated technical acceptance for commit `453442de8cbd6802e7bd1083622b1c991c806260` following the [Round 3 review](../coordination/tasks/TG-014/REVIEW-REPORT.md). |
+| 2026-12-01 | TG-015 | v0.1.0 | AUTHORIZED | Standing M2.1 authority and Antigravity brief v1.0.0. USD 0.00. |
+| 2026-12-01 | TG-015 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex authored the Compose stack, bootstrap, proxy, operating instructions and verifier. |
+| 2026-12-01 | TG-015 | v0.1.0 | IN_REVIEW | Submitted for independent Antigravity verification. |
+| 2026-12-01 | TG-015 | v0.1.0 | CHANGES_REQUESTED | Antigravity identified TG15-F-001 and TG15-F-002 in Round 1. |
+| 2026-12-01 | TG-015 | v0.2.0 | IN_REVIEW | Codex submitted both fixes under brief v1.0.1 for Round 2 verification. |
 
 Accepted task count: 14/58 (Phase 1: 10/10 COMPLETE, Phase 2: 4/7). Final product acceptance reserved for TG-058.
 

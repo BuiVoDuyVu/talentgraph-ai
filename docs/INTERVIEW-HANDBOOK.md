@@ -178,3 +178,15 @@ Khi khởi động, service giữ /ready ở 503, kiểm tra chuỗi MAC đến 
 **pgvector phối hợp với full-text search thế nào?** GIN trên tsvector hỗ trợ tìm từ khóa theo loại nguồn. Toán tử <=> tính cosine distance cho vector tương thích. CHECK kiểm tra số chiều lúc ghi. TG-047 sẽ đo recall và độ trễ trước khi chọn ANN index.
 
 **Kiểm chứng quyền audit thế nào?** Đăng nhập bằng runtime role, tạo UUID phía ứng dụng và INSERT. Đọc lại qua audit_event_redacted. Thử SELECT, UPDATE và DELETE trên bảng gốc, kiểm tra SQLSTATE 42501. Savepoint cho phép tiếp tục kiểm tra sau lỗi mà vẫn rollback toàn bộ fixture.
+
+## TG-015 — Docker Compose cục bộ
+
+**Vì sao PostgreSQL 16 trong Compose chạy cùng PostgreSQL 18 trên Windows được?** PostgreSQL 16 lắng nghe trên bridge nội bộ. Backend kết nối qua DNS `postgres:5432`. Host vẫn dùng cổng 5432 cho PostgreSQL 18.
+
+**Multi-stage build thay đổi runtime image như thế nào?** Maven và Node biên dịch ở build stage. Runtime stage chỉ nhận JAR hoặc thư mục dist, nên không cần mang compiler và dependency phục vụ build vào container chạy ứng dụng.
+
+**Non-root backend ghi dữ liệu ở đâu?** Dockerfile cấp quyền hai thư mục storage và journal cho user talentgraph trước khi chuyển USER. Named volume mới nhận quyền từ mount point. Nếu volume cũ sai owner, phải kiểm tra quyền trước khi xử lý lỗi ghi.
+
+**Vì sao Nginx chuyển tiếp /api/ cùng origin?** Browser gửi request tới cùng scheme, host và port đã phục vụ SPA. Nginx phân biệt đường dẫn API với client route và proxy tới backend qua DNS nội bộ. API trả lỗi vẫn có security headers và no-store.
+
+**Healthcheck nào cho biết hệ thống sẵn sàng?** pg_isready qua TCP kiểm tra PostgreSQL đã nhận kết nối. Backend phải trả thành công ở /api/v1/ready trước khi Compose khởi động frontend. Cần kiểm tra cả đường dẫn qua Nginx để phát hiện proxy cấu hình sai.

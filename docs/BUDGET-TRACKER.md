@@ -21,5 +21,6 @@
 | 2026-11-30 | TG-013 v0.1.0 React setup | USD 0 | USD 0 recorded | Local implementation and static verification. Zero paid calls or holds. |
 | 2026-12-01 | TG-014 v0.1.0 schema foundation | USD 0 | USD 0 recorded | Local implementation and static checks. Paid execution gate closed. |
 | 2026-12-01 | TG-014 v0.2.0 delegated technical acceptance | USD 0.00 | USD 0 recorded | Round 3 passed. Accepted 14/58, Phase 2 4/7. Recorded lifetime spend is USD 0.00. |
+| 2026-12-01 | TG-015 v0.1.0 local Compose implementation | USD 0.00 | USD 0 recorded | Mock AI, zero paid dispatches. |
 
 Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not been independently reconciled. Approved spend for this task is USD 0. Before any paid use, reconcile billing and outstanding reservations, present the estimate, maximum exposure and remaining allowance, and obtain explicit owner approval. The [budget policy](product/BUDGET-POLICY.md) defines envelopes, taxes and ambiguous charges.

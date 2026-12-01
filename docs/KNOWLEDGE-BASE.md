@@ -69,3 +69,7 @@ Flyway runs as the schema owner. The runtime role appends an application-generat
 Composite keys enforce cleanup ownership and envelope membership. The FK constraints alone cannot prove that an extraction belongs to the profile accepting a fact. The domain writer must lock and validate the source chain. D1 purge clears the candidate link and intent digest together. D2 keeps extraction evidence only for source-bound facts.
 
 Two partial GIN indexes cover keyword search by source. Exact cosine distance supplies a baseline for TG-047, where recall, latency and index maintenance cost can be measured. The live suite rolls synthetic writes back and uses savepoints to distinguish privilege denials from check violations. Runtime results await independent review.
+
+## TG-015 — Local Compose operations
+
+The Postgres image creates roles and installs vector on first initialization. Flyway then uses the schema owner while normal queries use the restricted app role. TCP health probes avoid passing during the temporary socket-only bootstrap. The frontend publishes a single browser origin, and only the backend can reach both bridges. Inspect the failing dependency first when startup stalls. Persistent local volumes support one workstation. The [startup guide](../README.md) covers shutdown and volume retention.

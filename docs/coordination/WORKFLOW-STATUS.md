@@ -4,7 +4,7 @@
 
 TG-014 v0.2.0 is ACCEPTED under delegated technical authority. Antigravity issued [Round 3 REVIEW_PASS](tasks/TG-014/REVIEW-REPORT.md) for commit `453442de8cbd6802e7bd1083622b1c991c806260` on `feature/TG-014-postgres-pgvector-flyway`. Accepted 14/58, Phase 2 4/7. Recorded lifetime spend is USD 0.00.
 
-TG-015 (Docker Compose) is next, pending Antigravity’s TG-015 brief and Docker Engine activation.
+TG-015 v0.2.0 READY_FOR_REVIEW on `feature/TG-015-docker-compose` at accepted baseline `159da2bb48fd5e3392cad35df41d6e70dfd86f3e`. Both Round 1 fixes are ready for independent verification. The live Compose gate awaits Docker Engine access. Antigravity owns independent runtime, test and security gates and local commits. See the [implementation report](tasks/TG-015/IMPLEMENTATION-REPORT.md).
 
 ## Earlier recovery checkpoints
 

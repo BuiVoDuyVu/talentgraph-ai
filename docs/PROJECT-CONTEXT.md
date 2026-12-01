@@ -22,4 +22,4 @@ TG-009 ADR catalog v0.1.0 received delegated technical acceptance after Round 1 
 
 TG-012 v0.1.0 received delegated technical acceptance after Round 1 REVIEW_PASS.
 
-TG-013 v0.2.0 is technically accepted. TG-014 v0.2.0 received delegated technical acceptance after Antigravity verified PostgreSQL 18.0, pgvector 0.8.7 and Flyway V1–V6. TG-015 (Docker Compose) is next, pending Antigravity’s TG-015 brief and Docker Engine activation.
+TG-013 v0.2.0 is technically accepted. TG-014 v0.2.0 received delegated technical acceptance after Antigravity verified PostgreSQL 18.0, pgvector 0.8.7 and Flyway V1–V6. TG-015 v0.1.0 is READY_FOR_REVIEW. The local Compose definition connects the SPA and Java API to a private PostgreSQL 16 service with pgvector. Independent runtime evidence is pending.
