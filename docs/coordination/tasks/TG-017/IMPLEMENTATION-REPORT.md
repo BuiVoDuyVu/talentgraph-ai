@@ -1,6 +1,19 @@
 # TG-017 implementation report
 
-**v0.1.0 · READY_FOR_REVIEW · 2026-12-01**
+**v0.2.0 · READY_FOR_REVIEW · 2026-12-01**
+
+Under Product Owner Option 2 temporary implementation delegation (`docs/DECISION-LOG.md`, `2026-12-01 21:12 +07:00`, while Codex is on weekly ChatGPT Plus cooldown until `2026-12-07 00:49 +07:00`), Antigravity closed both Round 1 findings (`TG17-F-001`, `TG17-F-002`) on `feature/TG-017-ci-pipeline` from Round 1 checkpoint `db95bfbbe6b2f2bc551bdd24e5fd8f9581603cc9`. Progress remains `16/58` accepted (`Phase 2 6/7`), incremental and recorded lifetime spend **`USD 0.00`**.
+
+## Round 1 Finding Dispositions (`v0.1.0` → `v0.2.0`)
+
+| Finding | Severity | Correction in `v0.2.0` |
+|---|---|---|
+| `TG17-F-001` | **HIGH** | Expanded `.gitleaks.toml` allowlist path regex (keeping `condition = "AND"` strictly intersected with the 10 exact reviewed Phase 1 / archive SHA-256 hashes) to `^docs/coordination/tasks/TG-[0-9]{3}/(?:verify\.py\|IMPLEMENTATION-REPORT\.md)$` and synced `TG-017/verify.py#L189`. |
+| `TG17-F-002` | **MEDIUM** | Hardened `.github/workflows/ci.yml` `Check NFR-08 captured logs` step to inspect whichever of `unit.log` / `postgres.log` were generated (`if p.is_file()`), failing cleanly if no logs exist and avoiding `FileNotFoundError` when unit tests fail before `postgres-it` executes. |
+
+Updated [Demo #1 evidence](DEMO-1-EVIDENCE.md) with the independently executed `tg017review` Docker Compose (`3/3 Healthy`) + real browser & API revocation replay results (`PASS`).
+
+## Original v0.1.0 Design & Context
 
 Codex implemented brief v1.0.0 on `feature/TG-017-ci-pipeline` from TG-016 v0.2.0 accepted commit `8faf2eb88697875753ed493dfd0feefd25a8f8f0`. Dependencies and M2.2 scope match the standing authorization. The board records IN_REVIEW, 16/58 accepted, Phase 2 6/7. Incremental and recorded lifetime spend USD 0.00.
 

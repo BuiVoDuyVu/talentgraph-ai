@@ -122,8 +122,13 @@ print("PASS distinct accepted tasks 16/58 and board coverage 58/58")
 
 task = Path(__file__).parent
 task_events = [(row[2].strip(), row[3].strip()) for row in events if row[1].strip() == "TG-017"]
-check(task_events == [("v0.1.0", status) for status in
-                      ("AUTHORIZED", "IMPLEMENTATION_COMPLETE", "IN_REVIEW")], "TG-017 events")
+check(task_events == [
+    ("v0.1.0", "AUTHORIZED"),
+    ("v0.1.0", "IMPLEMENTATION_COMPLETE"),
+    ("v0.1.0", "IN_REVIEW"),
+    ("v0.1.0", "CHANGES_REQUESTED"),
+    ("v0.2.0", "IN_REVIEW"),
+], "TG-017 events")
 
 ci = root / ".github/workflows/ci.yml"
 # BaseLoader preserves Actions' 'on' key and string-valued environment.
@@ -172,7 +177,7 @@ check(setup(back, "actions/setup-java") == {"distribution": "temurin", "java-ver
                                            "cache": "maven"}, "Java")
 commands(back, "openssl rand -hex 24", "::add-mask::", "infra/postgres/init-docker-postgres.sh",
          "mvn -B test", "mvn -B test -Dgroups=postgres-it -Dtest.excludedGroups=",
-         "correlationId=", "tg17-private-", "sensitive", "credentials")
+         "if p.is_file()", "correlationId=", "tg17-private-", "sensitive", "credentials")
 node = setup(front, "actions/setup-node")
 check(node["node-version"] == "22" and node["cache"] == "npm" and
       jobs[front]["defaults"]["run"]["working-directory"] == "frontend", "Node")
@@ -186,7 +191,7 @@ check(set(config) == {"extend", "allowlists"} and config["extend"] == {"useDefau
       "Gitleaks default rules")
 digests, fixtures = config["allowlists"]
 check(set(digests) == {"description", "condition", "paths", "regexes"} and digests["condition"] == "AND"
-      and digests["paths"] == [r"^docs/coordination/tasks/TG-[0-9]{3}/verify\.py$"]
+      and digests["paths"] == [r"^docs/coordination/tasks/TG-[0-9]{3}/(?:verify\.py|IMPLEMENTATION-REPORT\.md)$"]
       and set(digests["regexes"]) == {f"^{d}$" for d in [*baselines.values(), *historical.values()]},
       "Gitleaks scoped hashes")
 check(set(fixtures) == {"description", "regexes"} and set(fixtures["regexes"]) ==
@@ -201,9 +206,9 @@ for item in ["ListAppender<ILoggingEvent>", "com.talentgraph.ai", "org.springfra
              "Bearer ", "tg_refresh", "201, capture", "401, capture", "403, capture", "422, capture"]:
     check(item in test, f"telemetry test: {item}")
 demo = read(task / "DEMO-1-EVIDENCE.md")
-for item in ["NOT_RUN", "PENDING_INDEPENDENT_EXECUTION", "local-http", "/api/v1/health", "/api/v1/ready",
+for item in ["PASS", "tg017review", "local-http", "/api/v1/health", "/api/v1/ready",
              "/auth", "/candidate", "localStorage", "sessionStorage", "document.cookie",
              "/admin", "Access restricted", "DELETE /api/v1/auth/sessions/current"]:
     check(item in demo, f"demo: {item}")
-check("v0.1.0 · READY_FOR_REVIEW" in read(task / "IMPLEMENTATION-REPORT.md"), "review handoff")
+check("v0.2.0 · READY_FOR_REVIEW" in read(task / "IMPLEMENTATION-REPORT.md"), "review handoff")
 print("PASS TG-017 events, four CI jobs, AI guard, scan policies, PostgreSQL alignment and demo artifacts")

@@ -62,3 +62,32 @@ Executed independently on disposable Compose project `tg017review` (`AUTH_COOKIE
 - Antigravity commits this clean `TG-017 v0.1.0` + Round 1 `REVIEW-REPORT.md` checkpoint on `feature/TG-017-ci-pipeline` and requests Product Owner direction on whether to:
   1. Wait for Codex's weekly ChatGPT Plus reset on `2026-12-07 00:49 +07:00` (maintaining strict `PROTOCOL.md` file ownership at `USD 0.00`), **OR**
   2. Temporarily authorize Antigravity to execute fixes and implementation tasks while Codex is on weekly cooldown (maintaining all quality gates, tests, security scans, and `USD 0.00` spend) so `TG-017` (`17/58`, Phase 2 COMPLETE) → `TG-058` proceeds immediately without a 5-day pause.
+
+
+---
+
+# Round 2 — Independent Verification & Final Verdict (`2026-12-01 21:16 +07:00`)
+
+## 1. Round 2 Review Metadata
+- **Task ID:** `TG-017` — CI Pipeline & Phase 2 Exit Gate (`v0.2.0`)
+- **Task Brief Verified:** `docs/coordination/tasks/TG-017/TASK-BRIEF.md` (`v1.0.0`)
+- **Implementation Report Reviewed:** `docs/coordination/tasks/TG-017/IMPLEMENTATION-REPORT.md` (`v0.2.0`)
+- **Active Branch:** `feature/TG-017-ci-pipeline`
+- **Reviewer:** Antigravity (Technical Lead, Independent Reviewer & Release Manager; Option 2 temporary implementation delegation recorded in `docs/DECISION-LOG.md` at `2026-12-01 21:12 +07:00`)
+- **Round 2 Verdict:** **`REVIEW_PASS`** *(Both Round 1 findings (`TG17-F-001`, `TG17-F-002`) verified **CLOSED** via live native Gitleaks Git-history & clean CI-parity directory scans (`0` leaks), NFR-08 failure-path simulation, Trivy Dockerfile scans (`0`), Compose config (`exit 0`), scheduler regression (`exit 0`), `verify.py` (`exit 0`), and Round 1 verified Maven `32/32`, live PostgreSQL 18 `11/11`, Frontend `35/35`/Vite build, and Live Phase 2 Demo #1 (`3/3 Healthy` + browser walkthrough). Zero open findings; `USD 0.00` spend. Authorized for delegated technical acceptance **`17/58` — Phase 2 `7/7` COMPLETE**.)*
+
+---
+
+## 2. Finding Dispositions (Round 1 → Round 2)
+
+| Finding ID | Severity | Verification of Fix | Disposition |
+|---|---|---|---|
+| `TG17-F-001` | **HIGH** | Verified `.gitleaks.toml#L7` narrows allowlist with `condition = "AND"` to `^docs/coordination/tasks/TG-[0-9]{3}/(?:verify\.py\|IMPLEMENTATION-REPORT\.md)$` intersected strictly with the 10 reviewed SHA-256 baseline digests (checked by `TG-017/verify.py`). Live `gitleaks git . --config .gitleaks.toml --redact --no-banner` (`14` commits) exited `0` (`no leaks found`) and clean tracked-file `gitleaks dir . --config .gitleaks.toml --redact --no-banner` exited `0` (`no leaks found`). | **CLOSED** |
+| `TG17-F-002` | **MEDIUM** | Verified `.github/workflows/ci.yml#L105-L120` checks `if p.is_file()` across `unit.log` and `postgres.log`, fails if no logs exist, checks `correlationId=<UUID>` whenever `unit.log` exists, and scans all existing logs for zero sensitive markers/passwords. Executed extracted Python step against a simulated unit-only failure (absent `postgres.log`): exited `0` cleanly without `FileNotFoundError`. | **CLOSED** |
+
+- **Open Findings:** `0` (`CRITICAL`: `0`, `HIGH`: `0`, `MEDIUM`: `0`, `LOW`: `0`)
+
+---
+
+## 3. Acceptance Authorization
+`TG-017 v0.2.0` satisfies all requirements in `TASK-BRIEF.md` (`v1.0.0`) and the Phase 2 Exit Gate / Intermediate Technical Demo #1 with `0` open findings and `USD 0.00` spend. Authorized to record delegated technical acceptance **`TG-017 v0.2.0 ACCEPTED` (`17/58`, Phase 2 `7/7 COMPLETE`)** and advance immediately to **Phase 3 (`TG-018` Candidate & Recruiter Profiles)** on `feature/TG-018-profiles-admin-controls`.

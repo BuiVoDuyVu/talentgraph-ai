@@ -107,13 +107,20 @@ jobs:
         shell: python
         run: |
           import os, pathlib, re
-          logs = [pathlib.Path(os.environ["RUNNER_TEMP"], name).read_text() for name in ("unit.log", "postgres.log")]
-          if not re.search(r"correlationId=[0-9a-fA-F-]{36}\b", logs[0]):
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          unit = root / "unit.log"
+          postgres = root / "postgres.log"
+          existing = [p for p in (unit, postgres) if p.is_file()]
+          if not existing:
+              raise SystemExit("No backend test logs captured")
+          if unit.is_file() and not re.search(r"correlationId=[0-9a-fA-F-]{36}\b", unit.read_text(encoding="utf-8", errors="replace")):
               raise SystemExit("Missing correlated request log")
-          credentials = [os.environ[f"TG_TEST_{role}_PASSWORD"] for role in ("APP", "MIGRATOR")]
+          credentials = [os.environ[k] for k in ("TG_TEST_APP_PASSWORD", "TG_TEST_MIGRATOR_PASSWORD") if os.environ.get(k)]
           sensitive = r"tg17-private-|\beyJ[\w-]+\.[\w-]+\.[\w-]+|tg_(?:dev_)?refresh=[A-Za-z0-9_-]{16,}"
-          if any(re.search(sensitive, log) or any(value in log for value in credentials) for log in logs):
-              raise SystemExit("Sensitive data found in backend logs")
+          for path in existing:
+              text = path.read_text(encoding="utf-8", errors="replace")
+              if re.search(sensitive, text) or any(value in text for value in credentials):
+                  raise SystemExit(f"Sensitive data found in {path.name}")
       - name: Remove private logs
         if: always()
         run: rm -f "$RUNNER_TEMP/unit.log" "$RUNNER_TEMP/postgres.log"

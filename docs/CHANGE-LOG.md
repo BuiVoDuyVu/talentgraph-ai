@@ -178,4 +178,10 @@ Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `
 
 ## 2026-12-01 — TG-017 v0.1.0 in review
 
+Codex submitted `.github/workflows/ci.yml`, `.gitleaks.toml`, PostgreSQL 16+ alignment in `AuthAndRbacIT`, `TelemetryRedactionTest`, and `DEMO-1-EVIDENCE.md`.
+
+## 2026-12-01 — TG-017 v0.2.0 in review
+
+Under Product Owner Option 2 temporary implementation delegation during Codex weekly quota cooldown, closed Round 1 findings `TG17-F-001` (scoped `.gitleaks.toml` path allowlist for historical Phase 1 implementation reports' exact SHA-256 hashes) and `TG17-F-002` (existence-safe NFR-08 log scan in `.github/workflows/ci.yml`) and recorded verified Live Demo #1 evidence in `docs/coordination/tasks/TG-017/DEMO-1-EVIDENCE.md`.
+
 Added four CI jobs, the scoped Gitleaks policy and a MockMvc log redaction check. Aligned auth integration tests with PostgreSQL 16+. Antigravity owns Demo #1 execution. [Implementation report](coordination/tasks/TG-017/IMPLEMENTATION-REPORT.md).

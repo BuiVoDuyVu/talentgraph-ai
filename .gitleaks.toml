@@ -2,9 +2,9 @@
 useDefault = true
 
 [[allowlists]]
-description = "Reviewed document digests in task verifiers"
+description = "Reviewed document digests in task verifiers and Phase 1 implementation reports"
 condition = "AND"
-paths = ['''^docs/coordination/tasks/TG-[0-9]{3}/verify\.py$''']
+paths = ['''^docs/coordination/tasks/TG-[0-9]{3}/(?:verify\.py|IMPLEMENTATION-REPORT\.md)$''']
 regexes = [
     '''^55cc85b87c59225d51482117858a6f14787975b98e1a03d4d308c0db12ceade6$''',
     '''^915ac48220183d6f56d9ceaeb5185fe4ec877c1317f82a062e149c2a9c59f378$''',
