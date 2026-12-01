@@ -195,7 +195,10 @@ class AuthAndRbacIT {
                     .andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("ROLE_DENIED"));
             if (role.equals("CANDIDATE")) send(get(profilePath).header("Authorization","Bearer "+s.token()))
                     .andExpect(status().isConflict()).andExpect(jsonPath("$.errorCode").value("INVALID_STATE"));
-            if (role.equals("ADMIN")) send(get(adminPath).header("Authorization","Bearer "+s.token())).andExpect(status().isNotFound());
+            if (role.equals("ADMIN")) {
+                send(get(adminPath).header("Authorization","Bearer "+s.token())).andExpect(status().isOk());
+                send(get("/api/v1/admin/nonexistent").header("Authorization","Bearer "+s.token())).andExpect(status().isNotFound());
+            }
         }
     }
 }

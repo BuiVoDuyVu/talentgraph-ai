@@ -27,13 +27,42 @@ public final class ContractValidation {
     }
 
     public static void requireOnlyQueryParams(HttpServletRequest request, Set<String> allowed) {
+        requireOnlyQueryParams(request, allowed, Set.of());
+    }
+
+    public static void requireOnlyQueryParams(HttpServletRequest request, Set<String> allowed, Set<String> multiValued) {
         if (request == null) {
             return;
         }
         for (var entry : request.getParameterMap().entrySet()) {
-            if (!allowed.contains(entry.getKey()) || entry.getValue() == null || entry.getValue().length > 1) {
+            String key = entry.getKey();
+            String[] values = entry.getValue();
+            if (!allowed.contains(key) || values == null || (!multiValued.contains(key) && values.length > 1)) {
                 throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
             }
+        }
+    }
+
+    public static UUID requireUuid(JsonNode node, String field) {
+        UUID parsed = optionalUuid(node, field);
+        if (parsed == null) {
+            throw ApiException.invalidField(field);
+        }
+        return parsed;
+    }
+
+    public static UUID parseUuidParam(String raw, String field) {
+        if (raw == null) {
+            throw ApiException.invalidField(field);
+        }
+        try {
+            UUID parsed = UUID.fromString(raw);
+            if (!parsed.toString().equalsIgnoreCase(raw)) {
+                throw ApiException.invalidField(field);
+            }
+            return parsed;
+        } catch (IllegalArgumentException invalid) {
+            throw ApiException.invalidField(field);
         }
     }
 
@@ -42,6 +71,22 @@ public final class ContractValidation {
             throw ApiException.invalidField(field);
         }
         return normalizeText(node.textValue(), field, min, max);
+    }
+
+    public static String requireMultilineText(JsonNode node, String field, int min, int max) {
+        if (node == null || !node.isTextual()) {
+            throw ApiException.invalidField(field);
+        }
+        String normalized = node.textValue().replace("\r\n", "\n").replace("\r", "\n");
+        if (normalized.codePoints().anyMatch(cp -> cp != '\n' && Character.isISOControl(cp))) {
+            throw ApiException.invalidField(field);
+        }
+        String trimmed = normalized.strip();
+        int len = trimmed.codePointCount(0, trimmed.length());
+        if (len < min || len > max) {
+            throw ApiException.invalidField(field);
+        }
+        return trimmed;
     }
 
     public static String requireEnum(JsonNode node, String field, Set<String> allowed) {

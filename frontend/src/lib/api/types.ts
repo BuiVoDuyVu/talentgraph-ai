@@ -35,6 +35,9 @@ export interface Page<T> { items: T[]; page: { limit: number; hasMore: boolean; 
 export type RetrievalMode = "HYBRID" | "SEMANTIC_ONLY" | "KEYWORD_FALLBACK" | "KEYWORD_ONLY"
 
 export type ExperienceBand = 'ENTRY' | 'MID' | 'SENIOR'
+export type EmploymentType = 'INTERN' | 'FULL_TIME' | 'PART_TIME' | 'CONTRACT'
+export type JobState = 'DRAFT' | 'PUBLISHED' | 'CLOSED'
+export type RequirementPriority = 'REQUIRED' | 'PREFERRED'
 export type FactType = 'SKILL' | 'EXPERIENCE' | 'EDUCATION' | 'PROJECT' | 'CERTIFICATE' | 'LANGUAGE'
 export type AssertionStatus = 'SUPPORTED' | 'CONFIRMED_MISSING'
 export type ProvenanceKind = 'EXTRACTION_ACCEPTED' | 'OWNER_AUTHORED'
@@ -88,4 +91,73 @@ export interface AuditEventView {
   correlationId: string
   reasonCode: ReasonCode
   occurredAt: string
+}
+
+export interface CompanyPublic {
+  companyId: string
+  name: string
+  description: string
+}
+
+export interface CompanyView extends CompanyPublic {
+  revision: number
+}
+
+export interface CompanyControlView {
+  companyId: string
+  name: string
+  enabled: boolean
+  revision: number
+}
+
+export interface CompanyResultView extends CompanyControlView {
+  auditId: string
+}
+
+export interface JobRequirement {
+  canonicalSkillId: string
+  taxonomyVersion: string
+  priority: RequirementPriority
+  minimumLevel?: string | null
+}
+
+export interface JobPublic {
+  jobId: string
+  companyId: string
+  title: string
+  description: string
+  requirementsText: string
+  requirements: JobRequirement[]
+  location: string
+  employmentType: EmploymentType
+  experienceBand: ExperienceBand
+  publishedAt: string
+  contentRevision: number
+}
+
+export interface JobView {
+  jobId: string
+  companyId: string
+  title: string
+  description: string
+  requirementsText: string
+  requirements: JobRequirement[]
+  location: string
+  employmentType: EmploymentType
+  experienceBand: ExperienceBand
+  state: JobState
+  rowRevision: number
+  contentRevision: number
+  clearedContentRevision: number | null
+  publishedAt: string | null
+  closedAt: string | null
+}
+
+export interface JobModerationResultView {
+  jobId: string
+  state: JobState
+  rowRevision: number
+  contentRevision: number
+  clearedContentRevision: number | null
+  auditId: string
 }

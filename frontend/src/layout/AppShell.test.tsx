@@ -9,7 +9,7 @@ import { AppShell } from './AppShell'
 const css = readFileSync(resolve('src/styles/app.css'), 'utf8')
 
 function visit(route: string) {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 'UP' })))
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(Response.json({ status: 'UP' }))))
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   return render(<MemoryRouter initialEntries={[route]}><AppShell /></MemoryRouter>)
 }

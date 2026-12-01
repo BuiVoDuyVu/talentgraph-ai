@@ -3,6 +3,8 @@ import { Check, CircleHelp, FileCheck, FileInput, FileSearch, ListFilter, X } fr
 const positive = 'bg-emerald-soft text-emerald-text'
 const negative = 'bg-error-soft text-error-text'
 const neutral = 'bg-surface-subtle text-text-primary'
+const accent = 'bg-lavender text-violet-dark'
+const warning = 'bg-warning-soft text-warning-text'
 const statuses = {
   CANDIDATE: [Check, 'Candidate', neutral],
   RECRUITER: [Check, 'Recruiter', neutral],
@@ -10,11 +12,23 @@ const statuses = {
   SUPPORTED: [Check, 'Supported', positive],
   CONFIRMED_MISSING: [X, 'Confirmed missing', negative],
   UNKNOWN: [CircleHelp, 'Unknown', neutral],
-  KEYWORD_FALLBACK: [ListFilter, 'Keyword fallback', 'bg-warning-soft text-warning-text'],
+  KEYWORD_FALLBACK: [ListFilter, 'Keyword fallback', warning],
   SUBMITTED: [FileInput, 'Submitted', neutral],
-  IN_REVIEW: [FileSearch, 'In review', 'bg-lavender text-violet-dark'],
+  IN_REVIEW: [FileSearch, 'In review', accent],
   OFFERED: [FileCheck, 'Offered', positive],
   REJECTED: [X, 'Rejected', negative],
+  DRAFT: [FileInput, 'Draft', warning],
+  PUBLISHED: [FileCheck, 'Published', positive],
+  CLOSED: [X, 'Closed', neutral],
+  ENTRY: [ListFilter, 'Entry', neutral],
+  MID: [ListFilter, 'Mid', accent],
+  SENIOR: [ListFilter, 'Senior', accent],
+  INTERN: [ListFilter, 'Intern', neutral],
+  FULL_TIME: [ListFilter, 'Full-time', neutral],
+  PART_TIME: [ListFilter, 'Part-time', neutral],
+  CONTRACT: [ListFilter, 'Contract', neutral],
+  REQUIRED: [Check, 'Required', accent],
+  PREFERRED: [CircleHelp, 'Preferred', neutral],
 } as const
 
 export function StatusBadge({ status }: { status: keyof typeof statuses }) {

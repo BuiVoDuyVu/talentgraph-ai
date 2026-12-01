@@ -23,8 +23,17 @@ function open(path='/auth') {
 }
 it('registers a candidate, preserves password spaces, uses the server role and revokes on sign out', async () => {
   const session = grant('RECRUITER')
-  const fetcher = vi.fn().mockResolvedValueOnce(Response.json(session.actor, { status: 201 }))
-    .mockResolvedValueOnce(Response.json(session)).mockResolvedValueOnce(new Response(null,{status:204}))
+  const authQueue = [
+    Response.json(session.actor, { status: 201 }),
+    Response.json(session),
+    new Response(null,{status:204}),
+  ]
+  const fetcher = vi.fn().mockImplementation((url: string) => {
+    if (String(url).startsWith('/api/v1/me/companies')) {
+      return Promise.resolve(Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } }))
+    }
+    return Promise.resolve(authQueue.shift() ?? new Response(null, { status: 500 }))
+  })
   vi.stubGlobal('fetch',fetcher)
   const user = open()
   await user.click(screen.getByRole('button',{name:'Create candidate account'}))
@@ -33,14 +42,15 @@ it('registers a candidate, preserves password spaces, uses the server role and r
   await user.type(screen.getByLabelText('Password'),secret)
   await user.click(screen.getByRole('button',{name:'Register candidate'}))
   expect(await screen.findByText(/account created/i)).toBeVisible()
-  expect(JSON.parse(fetcher.mock.calls[0]![1].body)).toEqual({login:'demo-candidate',password:secret})
+  const authCalls = () => fetcher.mock.calls.filter(([u]) => String(u).startsWith('/api/v1/auth/'))
+  expect(JSON.parse(authCalls()[0]![1].body)).toEqual({login:'demo-candidate',password:secret})
   await user.type(screen.getByLabelText('Password'),secret)
   await user.click(screen.getByRole('button',{name:'Sign in'}))
   expect(await screen.findByText('/recruiter')).toBeVisible()
   expect(window.localStorage.length + window.sessionStorage.length).toBe(0)
   await user.click(screen.getByRole('button',{name:'Sign out'}))
   expect(await screen.findByText('/auth')).toBeVisible()
-  expect(fetcher.mock.calls[2]![1].headers.get('Authorization')).toBe('Bearer '+session.accessToken)
+  expect(authCalls()[2]![1].headers.get('Authorization')).toBe('Bearer '+session.accessToken)
 })
 it('links local and server field errors to the form', async () => {
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json({status:422,errorCode:'INVALID_VALUE',
@@ -57,13 +67,19 @@ it('links local and server field errors to the form', async () => {
   expect(screen.getByRole('alert')).toBeVisible()
 })
 it('coalesces refresh with no body or media type and redirects on expiration', async () => {
-  const fetcher = vi.fn().mockResolvedValue(new Response(null,{status:401}))
+  const fetcher = vi.fn().mockImplementation((url: string) => {
+    if (String(url).startsWith('/api/v1/jobs')) {
+      return Promise.resolve(Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } }))
+    }
+    return Promise.resolve(new Response(null,{status:401}))
+  })
   vi.stubGlobal('fetch',fetcher)
   const user = open('/')
   await user.click(screen.getByRole('button',{name:'Refresh'}))
   expect(await screen.findByText('/auth')).toBeVisible()
-  expect(fetcher).toHaveBeenCalledTimes(1)
-  const [url,options] = fetcher.mock.calls[0]!
+  const authCalls = fetcher.mock.calls.filter(([u]) => String(u).startsWith('/api/v1/auth/'))
+  expect(authCalls).toHaveLength(1)
+  const [url,options] = authCalls[0]!
   expect(url).toBe('/api/v1/auth/sessions/refresh')
   expect(options.credentials).toBe('include')
   expect(options.body).toBeUndefined()

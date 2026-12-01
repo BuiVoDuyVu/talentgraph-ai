@@ -151,6 +151,12 @@ it('moderates accounts, paginates accounts, and filters redacted audit events in
         page: { limit: 20, hasMore: !url.includes('cursor='), nextCursor: url.includes('cursor=') ? null : 'cur-acct-2' },
       })
     }
+    if (url.startsWith('/api/v1/admin/moderation/companies')) {
+      return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    }
+    if (url.startsWith('/api/v1/admin/moderation/jobs')) {
+      return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    }
     if (url.startsWith('/api/v1/admin/audit-events')) {
       return Response.json({ items: enabled ? [] : [{
         auditId: '66666666-6666-4666-8666-666666666666', action: 'ACCOUNT_DISABLED', targetKind: 'ACCOUNT',
@@ -184,7 +190,13 @@ it('moderates accounts, paginates accounts, and filters redacted audit events in
 })
 
 it('displays authenticated recruiter identity context on /recruiter', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json(makeGrant('RECRUITER'))))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/v1/auth/sessions/refresh') return Response.json(makeGrant('RECRUITER'))
+    if (url.startsWith('/api/v1/me/companies')) {
+      return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    }
+    throw new Error('Unexpected fetch: ' + url)
+  }))
   render(<MemoryRouter initialEntries={['/recruiter']}><AuthProvider><WorkspaceRoutes /></AuthProvider></MemoryRouter>)
   expect(await screen.findByText('Authenticated recruiter context')).toBeVisible()
   expect(screen.getByText('11111111-1111-4111-8111-111111111111')).toBeVisible()

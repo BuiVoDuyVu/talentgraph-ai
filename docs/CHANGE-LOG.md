@@ -1,5 +1,9 @@
 # Change log
 
+## TG-019 accepted on 2026-12-01
+
+Delivered Company Membership, Job Lifecycle, Synchronous Job Search Projection, Public Job Directory & Details, Admin Company/Job Moderation, and P1/P2/R1/R2/A1/A2 UI on `feature/TG-019-company-job-management` under standing authority and Option 2 temporary implementation delegation. Isolated adversarial review (`ed044e1e`) closed all 15 Round 1 findings (`REVIEW_PASS` Round 2). Verified `35/35` Maven unit, `16/16` live PostgreSQL 18 IT (including two-connection concurrency races), `43/43` Vitest + Vite build, `TG-019/verify.py`, and Gitleaks `0` leaks. Progress is `19/58` (Phase 3 `2/5`), lifetime spend `USD 0.00`. See [TG-019 implementation report](coordination/tasks/TG-019/IMPLEMENTATION-REPORT.md) and [TG-019 review report](coordination/tasks/TG-019/REVIEW-REPORT.md).
+
 ## TG-018 accepted on 2026-12-01
 
 Delivered Candidate Profiles, D2 Fact Provenance, Synthetic Discovery Privacy, HMAC Keyset Cursors, Minimal Admin Account Controls, Redacted Audit Trail, and C2/A1/A3/Recruiter UI on `feature/TG-018-profiles-admin-controls` under standing authority and Option 2 temporary implementation delegation. Isolated adversarial review (`1f3cf828`) closed all 14 Round 1 findings (`REVIEW_PASS` Round 2). Verified `35/35` Maven unit, `14/14` live PostgreSQL 18 IT, `39/39` Vitest + Vite build, `TG-018/verify.py`, and Gitleaks `0` leaks. Progress is `18/58` (Phase 3 `1/5`), lifetime spend `USD 0.00`. See [TG-018 implementation report](coordination/tasks/TG-018/IMPLEMENTATION-REPORT.md) and [TG-018 review report](coordination/tasks/TG-018/REVIEW-REPORT.md).

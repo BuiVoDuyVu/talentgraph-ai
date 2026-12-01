@@ -24,6 +24,7 @@ class IdentityWebTest {
     @Autowired AccessTokens tokens;
     @Autowired RateLimits limits;
     @MockitoBean IdentityService identity;
+    @MockitoBean com.talentgraph.ai.recruitment.CompanyAndJobService recruitment;
     private static final String ROOT="/api/v1/auth/sessions";
     private static final String ORIGIN="http://localhost:5173";
     private MockHttpServletRequestBuilder source(MockHttpServletRequestBuilder req,String peer) {
@@ -59,8 +60,20 @@ class IdentityWebTest {
     }
 
     @Test void publicBrowseAndProtectedFailurePaths() throws Exception {
-        for (var url:new String[]{"/jobs","/jobs/fixture","/companies/fixture"})
-            mvc.perform(get("/api/v1"+url)).andExpect(status().isNotFound());
+        when(recruitment.browsePublicJobs(any()))
+                .thenReturn(new PageResponse<>(java.util.List.of(), new PageResponse.PageMeta(20, false, null)));
+        when(recruitment.getPublicJob(any())).thenThrow(new ApiException(ApiErrorCode.NOT_FOUND, null));
+        when(recruitment.getPublicCompany(any())).thenThrow(new ApiException(ApiErrorCode.NOT_FOUND, null));
+        mvc.perform(get("/api/v1/jobs")).andExpect(status().isOk());
+        when(recruitment.browsePublicJobs(any()))
+                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("db down"));
+        mvc.perform(get("/api/v1/jobs")).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.errorCode").value("SEARCH_UNAVAILABLE"))
+                .andExpect(header().exists("Retry-After"));
+        mvc.perform(get("/api/v1/jobs/" + UUID.randomUUID())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/companies/" + UUID.randomUUID())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/jobs/fixture")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/companies/fixture")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized());
         var principal=new AccessTokens.Principal(new AccessTokens.Actor(UUID.randomUUID(),AccessTokens.Role.ADMIN),UUID.randomUUID(),0);
         var token=tokens.issue(principal,Instant.now().plusSeconds(900)).accessToken();

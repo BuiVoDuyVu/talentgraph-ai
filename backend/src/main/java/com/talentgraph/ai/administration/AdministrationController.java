@@ -6,6 +6,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.talentgraph.ai.administration.AdministrationService.*;
 import com.talentgraph.ai.administration.AuditTrailService.AuditView;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
+import com.talentgraph.ai.recruitment.RecruitmentModels;
+import com.talentgraph.ai.recruitment.RecruitmentModels.CompanyControlView;
+import com.talentgraph.ai.recruitment.RecruitmentModels.JobView;
+import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.PageResponse;
 import com.talentgraph.ai.shared.web.CorrelationIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,7 +24,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/admin")
 class AdministrationController {
     private static final Set<String> ACCOUNT_CONTROL_FIELDS = Set.of("enabled", "expectedSessionEpoch", "reasonCode");
-    private static final Set<String> ACCOUNT_LIST_PARAMS = Set.of("cursor", "limit");
+    private static final Set<String> COMPANY_CONTROL_FIELDS = Set.of("enabled", "expectedRevision", "reasonCode");
+    private static final Set<String> MODERATE_JOB_FIELDS = Set.of("expectedRevision", "contentRevision", "reasonCode");
+    private static final Set<String> PAGE_ONLY_PARAMS = Set.of("cursor", "limit");
+    private static final Set<String> JOB_MOD_PARAMS = Set.of("state", "cursor", "limit");
     private static final Set<String> AUDIT_LIST_PARAMS = Set.of("action", "targetToken", "from", "to", "cursor", "limit");
     private static final Set<String> REASON_CODES = Set.of(
             "POLICY_VIOLATION", "SYNTHETIC_CHECK_FAILED", "CONTENT_REVIEW_CLEARED", "ACCESS_RESTORED");
@@ -39,17 +46,19 @@ class AdministrationController {
             @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        requireOnlyQueryParams(request, ACCOUNT_LIST_PARAMS);
+        requireOnlyQueryParams(request, PAGE_ONLY_PARAMS);
         var page = adminService.listAccounts(principal, cursor, limit);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(page);
     }
 
     @PatchMapping(path = "/accounts/{accountId}", consumes = "application/json")
     ResponseEntity<AccountResultView> moderateAccount(
+            HttpServletRequest request,
             @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
             @RequestAttribute(CorrelationIdFilter.ATTRIBUTE) UUID correlationId,
             @PathVariable UUID accountId,
             @RequestBody JsonNode body) {
+        requireOnlyQueryParams(request, Set.of());
         requireOnlyFields(body, ACCOUNT_CONTROL_FIELDS);
         boolean enabled = requireBoolean(body.get("enabled"), "enabled");
         long expectedSessionEpoch = requireNonNegativeLong(body.get("expectedSessionEpoch"), "expectedSessionEpoch");
@@ -57,6 +66,89 @@ class AdministrationController {
         var result = adminService.moderateAccount(
                 principal, accountId, enabled, expectedSessionEpoch, reasonCode, correlationId);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
+    }
+
+    @GetMapping("/moderation/companies")
+    ResponseEntity<PageResponse<CompanyControlView>> listCompanies(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit) {
+        requireOnlyQueryParams(request, PAGE_ONLY_PARAMS);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.listCompanies(principal, cursor, limit));
+    }
+
+    @PatchMapping(path = "/companies/{companyId}", consumes = "application/json")
+    ResponseEntity<CompanyResultView> moderateCompany(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @RequestAttribute(CorrelationIdFilter.ATTRIBUTE) UUID correlationId,
+            @PathVariable UUID companyId,
+            @RequestBody JsonNode body) {
+        requireOnlyQueryParams(request, Set.of());
+        requireOnlyFields(body, COMPANY_CONTROL_FIELDS);
+        boolean enabled = requireBoolean(body.get("enabled"), "enabled");
+        long expectedRevision = requireNonNegativeLong(body.get("expectedRevision"), "expectedRevision");
+        String reasonCode = requireEnum(body.get("reasonCode"), "reasonCode", REASON_CODES);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.moderateCompany(principal, companyId, enabled, expectedRevision, reasonCode, correlationId));
+    }
+
+    @GetMapping("/moderation/jobs")
+    ResponseEntity<PageResponse<JobView>> listJobs(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit) {
+        requireOnlyQueryParams(request, JOB_MOD_PARAMS);
+        String cleanState = null;
+        if (state != null) {
+            if (!RecruitmentModels.JOB_STATES.contains(state)) {
+                throw ApiException.invalidField("state");
+            }
+            cleanState = state;
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.listJobs(principal, cleanState, cursor, limit));
+    }
+
+    @PostMapping(path = "/jobs/{jobId}/clearance", consumes = "application/json")
+    ResponseEntity<JobModerationResultView> clearJob(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @RequestAttribute(CorrelationIdFilter.ATTRIBUTE) UUID correlationId,
+            @PathVariable UUID jobId,
+            @RequestBody JsonNode body) {
+        requireOnlyQueryParams(request, Set.of());
+        requireOnlyFields(body, MODERATE_JOB_FIELDS);
+        long expectedRevision = requireNonNegativeLong(body.get("expectedRevision"), "expectedRevision");
+        long contentRevision = requireNonNegativeLong(body.get("contentRevision"), "contentRevision");
+        String reasonCode = requireEnum(body.get("reasonCode"), "reasonCode", REASON_CODES);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.clearJob(principal, jobId, expectedRevision, contentRevision, reasonCode, correlationId));
+    }
+
+    @PostMapping(path = "/jobs/{jobId}/suppression", consumes = "application/json")
+    ResponseEntity<JobModerationResultView> suppressJob(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @RequestAttribute(CorrelationIdFilter.ATTRIBUTE) UUID correlationId,
+            @PathVariable UUID jobId,
+            @RequestBody JsonNode body) {
+        requireOnlyQueryParams(request, Set.of());
+        requireOnlyFields(body, MODERATE_JOB_FIELDS);
+        long expectedRevision = requireNonNegativeLong(body.get("expectedRevision"), "expectedRevision");
+        long contentRevision = requireNonNegativeLong(body.get("contentRevision"), "contentRevision");
+        String reasonCode = requireEnum(body.get("reasonCode"), "reasonCode", REASON_CODES);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.suppressJob(principal, jobId, expectedRevision, contentRevision, reasonCode, correlationId));
     }
 
     @GetMapping("/audit-events")
