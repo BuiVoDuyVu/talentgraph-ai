@@ -109,14 +109,15 @@ print("PASS workspace credential-pattern scan, zero matches")
 
 events = [line.strip("|").split("|") for line in read(root / "docs/product/ACCEPTANCE-LOG.md").splitlines() if line.startswith("| 20")]
 accepted = {row[1].strip() for row in events if row[3].strip() == "ACCEPTED"}
-check(accepted == {f"TG-{i:03}" for i in range(1, 16)}, "accepted IDs")
+check(accepted == {f"TG-{i:03}" for i in range(1, 17)}, "accepted IDs")
 board = read(root / "docs/TASK-BOARD.md")
 rows = re.findall(r"^\| M[\d.]+ \| (TG-\d{3}) \| [^|]+ \| ([A-Z_]+) \|", board, re.M)
 check(len(rows) == len(dict(rows)) == 58, "board coverage")
 check({task for task, state in rows if state == "ACCEPTED"} == accepted, "board acceptance")
-check(dict(rows)["TG-016"] == "IN_REVIEW", "TG-016 board state")
+check(dict(rows)["TG-016"] == "ACCEPTED", "TG-016 board state")
+check(dict(rows)["TG-017"] == "NOT_STARTED", "TG-017 board state")
 
-print("PASS distinct accepted tasks 15/58 and board coverage 58/58")
+print("PASS distinct accepted tasks 16/58 and board coverage 58/58")
 
 task = root / "docs/coordination/tasks/TG-016"
 task_events = [(row[2].strip(), row[3].strip()) for row in events if row[1].strip() == "TG-016"]
@@ -126,6 +127,8 @@ check(task_events == [
     ("v0.1.0", "IN_REVIEW"),
     ("v0.1.0", "CHANGES_REQUESTED"),
     ("v0.2.0", "IN_REVIEW"),
+    ("v0.2.0", "REVIEW_PASS"),
+    ("v0.2.0", "ACCEPTED"),
 ], "TG-016 versioned event sequence")
 
 ns = {"m": "http://maven.apache.org/POM/4.0.0"}
@@ -136,7 +139,8 @@ versions = [dep.findtext("m:version", namespaces=ns) for dep in dependencies
 check(versions == ["1.87"], "bcprov-jdk18on version")
 for artifact in ["TASK-BRIEF.md", "IMPLEMENTATION-REPORT.md", "verify.py"]:
     check((task / artifact).is_file(), artifact)
-check("v0.2.0 · READY_FOR_REVIEW" in read(task / "IMPLEMENTATION-REPORT.md"), "handoff")
+report_header = read(task / "IMPLEMENTATION-REPORT.md").splitlines()[2]
+check(report_header.startswith("**v0.2.0 · ACCEPTED · "), "implementation report acceptance")
 for name in ["IdentityController", "IdentitySecurity", "IdentityService", "AdminPopulationGuard",
              "AccessTokens", "Passwords", "RefreshCookie", "RateLimits", "RoutePolicy"]:
     check((root / "backend/src/main/java/com/talentgraph/ai/identity" / (name + ".java")).is_file(), name)

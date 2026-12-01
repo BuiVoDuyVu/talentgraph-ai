@@ -89,8 +89,10 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-016 | v0.1.0 | IN_REVIEW | Submitted to Antigravity for independent Maven, PostgreSQL 18, frontend and Compose verification. |
 | 2026-12-01 | TG-016 | v0.1.0 | CHANGES_REQUESTED | Antigravity recorded four findings at checkpoint b07405f47f2928ebc0855bbd3280cb1a3ac8282a in Round 1. |
 | 2026-12-01 | TG-016 | v0.2.0 | IN_REVIEW | Codex submitted all four corrections for independent Round 2 review. Accepted 15/58. |
+| 2026-12-01 | TG-016 | v0.2.0 | REVIEW_PASS | Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. |
+| 2026-12-01 | TG-016 | v0.2.0 | ACCEPTED | Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00. |
 
-Accepted task count: 15/58 (Phase 1: 10/10 COMPLETE, Phase 2: 5/7). Final product acceptance reserved for TG-058.
+Accepted task count: 16/58 (Phase 1: 10/10 COMPLETE, Phase 2: 6/7). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

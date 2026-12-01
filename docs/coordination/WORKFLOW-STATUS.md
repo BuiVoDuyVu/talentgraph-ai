@@ -2,9 +2,9 @@
 
 2026-12-01 · Full Autonomous Development — Final Acceptance Only.
 
-TG-015 v0.3.0 ACCEPTED. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Antigravity verified all nine live Docker Compose gates in the [Round 4 review](tasks/TG-015/REVIEW-REPORT.md). Review commit `aa4e843e17d79954e62afe754f1785e7143fdf0a` on `feature/TG-015-docker-compose`. Accepted 15/58, Phase 2 5/7. Recorded lifetime spend is USD 0.00.
+TG-016 v0.2.0 ACCEPTED. Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00. See the [independent review](tasks/TG-016/REVIEW-REPORT.md) and [implementation report](tasks/TG-016/IMPLEMENTATION-REPORT.md).
 
-The active milestone is M2.2 Security & CI. TG-016 v0.2.0 is IN_REVIEW after Antigravity requested four changes on v0.1.0 on feature/TG-016-auth-rbac. Antigravity owns independent verification and the local commit. The [TG-016 report](tasks/TG-016/IMPLEMENTATION-REPORT.md) records executed checks and remaining gates. M2.1 is complete. See the [implementation report](tasks/TG-015/IMPLEMENTATION-REPORT.md).
+Next is TG-017 CI Pipeline and Phase 2 Intermediate Technical Demo #1 under M2.2 Security & CI. TG-017 is NOT_STARTED.
 
 ## Earlier recovery checkpoints
 

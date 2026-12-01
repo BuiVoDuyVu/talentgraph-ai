@@ -1,8 +1,8 @@
 # TG-016 Authentication & RBAC
 
-**v0.2.0 · READY_FOR_REVIEW · 2026-12-01**
+**v0.2.0 · ACCEPTED · 2026-12-01**
 
-Codex submits the Round 2 corrections under brief v1.0.0, M2.2 and standing roadmap authorization. Antigravity reviewed checkpoint b07405f47f2928ebc0855bbd3280cb1a3ac8282a on feature/TG-016-auth-rbac, based on accepted TG-015 (4eec188c4688c21ecee56d91ea175983aab7b648). Progress is 15/58 distinct accepted tasks. Incremental and lifetime spend are USD 0.00. Antigravity owns independent Round 2 verification and the local commit.
+Codex completed the Round 2 corrections under brief v1.0.0. Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Incremental and lifetime spend are USD 0.00. See the [Round 2 verification matrix](REVIEW-REPORT.md).
 
 ## Scope and design
 
@@ -42,7 +42,7 @@ Each fallback command holds the origin-wide command lock while querying peers ov
 | v0.1.0, Antigravity, other gates | Frontend 33/33, typecheck, build, Compose config and static verification passed. Gitleaks reported zero real leaks. Trivy identified the four Bouncy Castle findings above. |
 | v0.2.0, Codex | Ran tsc --noEmit, vitest run and vite build via Node REPL execFileSync. All exited 0. Vitest passed 35/35 across six files, including 7/7 in Auth.test.tsx. |
 | v0.2.0, Codex static verification | python -I -B docs/coordination/tasks/TG-016/verify.py exited 0. Checked six frozen baselines, four historical digests, 398 links and anchors, credential patterns, 15 distinct accepted IDs, 58 board rows, the dependency pin, session files and versioned events. |
-| v0.2.0, independent gates pending | Repeat Java 21 Maven, live PostgreSQL 18 including the new transition case, dependency scanning, Compose, frontend and static checks for the Round 2 verdict. |
+| v0.2.0, Antigravity Round 2 | Static verifier and Compose config exited 0. Trivy found 0 HIGH/CRITICAL CVEs on bcprov-jdk18on:1.87. Gitleaks found 0 leaks. Java 21 Maven passed 31/31 and live PostgreSQL 18 passed 11/11 (AuthAndRbacIT 7/7 and PostgresSchemaAndFlywayIT 4/4). Frontend typecheck and Vite build passed, with Vitest 35/35. |
 
 ## Negative-test coverage and reproduction
 

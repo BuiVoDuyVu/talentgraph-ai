@@ -171,3 +171,7 @@ Codex submitted five identity endpoints, session revocation and rotation, the ro
 ## 2026-12-01 — TG-016 v0.2.0
 
 After Round 1 CHANGES_REQUESTED, Codex pinned Bouncy Castle 1.87, synchronized fallback session snapshots under the Web Lock, added two multi-client refresh regressions, and tightened the locked account restoration rule with PostgreSQL coverage. Frontend tests passed 35/35. The [implementation report](coordination/tasks/TG-016/IMPLEMENTATION-REPORT.md) is ready for independent Round 2 review. Accepted 15/58.
+
+## 2026-12-01 — TG-016 v0.2.0 delegated technical acceptance
+
+Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00.
