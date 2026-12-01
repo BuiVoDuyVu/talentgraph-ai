@@ -135,3 +135,11 @@ Codex submitted the React foundation, 35 semantic tokens, accessible UI primitiv
 Corrected TG13-F-001 by reading the source CSS directly in the token and AppShell tests. Strict type checking and the Python verifier passed. Antigravity owns Round 2 verification. Accepted count is 12/58. Incremental cost is USD 0.
 
 TG-013 v0.2.0 received delegated technical acceptance. Progress is 13/58, Phase 2 3/7.
+
+## 2026-12-01 — TG-014 v0.1.0 in review
+
+Submitted six Flyway migrations, role-separated PostgreSQL configuration, a readiness probe and tagged integration tests. Antigravity owns runtime verification under the local PostgreSQL 18 decision.
+
+## 2026-12-01 — TG-014 v0.2.0 in review
+
+Corrected the Surefire tag exclusion and TG-006 optional profile fields. Updated the live suite for PostgreSQL 16+ and added checks for nullable fields and D2 extraction provenance. Antigravity owns the offline Maven rerun and live database review. Accepted 13/58. Incremental cost USD 0.

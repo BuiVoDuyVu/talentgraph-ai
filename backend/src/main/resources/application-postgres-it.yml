@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${TG_TEST_DB_URL}
+    username: ${TG_TEST_APP_USER}
+    password: ${TG_TEST_APP_PASSWORD}
+  flyway:
+    url: ${TG_TEST_DB_URL}
+    user: ${TG_TEST_MIGRATOR_USER}
+    password: ${TG_TEST_MIGRATOR_PASSWORD}

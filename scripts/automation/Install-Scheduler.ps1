@@ -7,7 +7,8 @@ $pythonPath=(Get-Command python.exe).Source
 if ($LASTEXITCODE -ne 0) {throw 'Checkpoint initialization failed'}
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent().Name
 if(Get-ScheduledTask -TaskName $taskName -TaskPath '\' -ErrorAction SilentlyContinue){throw 'Named task exists; verify owner and action before replacement.'}
-$action=New-ScheduledTaskAction -Execute $pythonPath -Argument ('-I -B "'+$scriptPath+'" tick') -WorkingDirectory $taskRoot
+$windowlessPython=(Get-Item (Join-Path (Split-Path $pythonPath) 'pythonw.exe')).FullName
+$action=New-ScheduledTaskAction -Execute $windowlessPython -Argument ('-I -B "'+$scriptPath+'" tick') -WorkingDirectory $taskRoot
 $timer=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 2)
 $loginTrigger=New-ScheduledTaskTrigger -AtLogOn -User $identity
 $settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries

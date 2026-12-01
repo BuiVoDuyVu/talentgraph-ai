@@ -68,6 +68,11 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-11-30 | TG-013 | v0.2.0 | IN_REVIEW | Codex corrected both stylesheet reads. Round 2 build, Vitest and browser QA await independent verification. |
 | 2026-11-30 | TG-013 | v0.2.0 | REVIEW_PASS | Antigravity verified the production build, 28/28 Vitest tests and live browser QA at 1440×960 and 390×844. Spring Boot returned HTTP 200 and the UI displayed Healthy (UP), with zero console or page errors. [Round 2 report](../coordination/tasks/TG-013/REVIEW-REPORT.md). Reviewed commit `efb0828f58cde5b5c3c15ec2b489de0e98ed2a4f`. |
 | 2026-11-30 | TG-013 | v0.2.0 | ACCEPTED | Codex recorded delegated technical acceptance after Round 2 REVIEW_PASS for commit `efb0828f58cde5b5c3c15ec2b489de0e98ed2a4f` on `feature/TG-013-react-setup`. Incremental cost USD 0. |
+| 2026-12-01 | TG-014 | v0.1.0 | AUTHORIZED | Standing roadmap authority, owner Option 2 and reconciled Antigravity brief v1.2.0. |
+| 2026-12-01 | TG-014 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex authored Flyway migrations, database wiring, bootstrap and verification suites. |
+| 2026-12-01 | TG-014 | v0.1.0 | IN_REVIEW | Independent offline Maven and live PostgreSQL 18 with pgvector gates pending. Distinct technical acceptances remain 13/58. |
+| 2026-12-01 | TG-014 | v0.1.0 | CHANGES_REQUESTED | Antigravity Round 1 identified TG14-F-001 through TG14-F-003. |
+| 2026-12-01 | TG-014 | v0.2.0 | IN_REVIEW | Codex submitted all three corrections for independent retest. Accepted 13/58. |
 
 Accepted task count: 13/58 (Phase 1: 10/10 COMPLETE, Phase 2: 3/7). Final product acceptance reserved for TG-058.
 

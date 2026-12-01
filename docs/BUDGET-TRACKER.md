@@ -19,5 +19,6 @@
 | 2026-11-30 | TG-011 v0.1.0 repository and review handoff | USD 0 | USD 0 recorded | Local Git inspection and offline verification. Zero paid calls or holds. |
 | 2026-11-30 | TG-012 v0.1.0 Spring Boot setup | USD 0 | USD 0 recorded | Local source and scheduler checks. No paid calls or holds. |
 | 2026-11-30 | TG-013 v0.1.0 React setup | USD 0 | USD 0 recorded | Local implementation and static verification. Zero paid calls or holds. |
+| 2026-12-01 | TG-014 v0.1.0 schema foundation | USD 0 | USD 0 recorded | Local implementation and static checks. Paid execution gate closed. |
 
 Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not been independently reconciled. Approved spend for this task is USD 0. Before any paid use, reconcile billing and outstanding reservations, present the estimate, maximum exposure and remaining allowance, and obtain explicit owner approval. The [budget policy](product/BUDGET-POLICY.md) defines envelopes, taxes and ambiguous charges.

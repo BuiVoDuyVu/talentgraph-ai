@@ -166,3 +166,15 @@ Khi khởi động, service giữ /ready ở 503, kiểm tra chuỗi MAC đến 
 **React tránh cập nhật trạng thái cũ sau khi unmount thế nào?** Effect tạo AbortController riêng cho từng lần gọi. Cleanup hủy request và callback kiểm tra signal trước khi cập nhật. Nút Retry khởi tạo lần kiểm tra mới sau lỗi.
 
 **Kiểm tra keyboard accessibility của drawer thế nào?** Dùng Tab tới nút mở, kiểm tra focus bị giới hạn trong native modal, nhấn Escape và kiểm tra focus trở về nút mở. RTL kiểm tra handler và focus return; Antigravity kiểm tra hành vi trình duyệt thật ở 390×844.
+
+## TG-014 · PostgreSQL, Flyway và pgvector
+
+**Vì sao Flyway và ứng dụng dùng hai role?** Migrator sở hữu schema và áp dụng DDL theo thứ tự phiên bản. Runtime chỉ có các quyền phục vụ nghiệp vụ. Flyway kiểm tra checksum để phát hiện migration đã áp dụng bị sửa.
+
+**D1 và D2 khác nhau thế nào khi xóa dữ liệu?** Với D1, giao dịch purge xóa cả profile_id và submission_intent_digest nhưng giữ stage cuối. Với D2, fact lấy từ CV cần extraction_id và evidence_path. Chỉ khi chủ sở hữu lưu độc lập mới ghi OWNER_AUTHORED và bỏ cả hai liên kết bằng chứng.
+
+**Tại sao dùng FK ghép cho cleanup?** Hai FK đơn có thể cùng trỏ đến những hàng tồn tại nhưng resume lại thuộc profile khác. Cặp (profile_id, resume_id) phải khớp cùng một hàng resume khi cả hai còn giá trị.
+
+**pgvector phối hợp với full-text search thế nào?** GIN trên tsvector hỗ trợ tìm từ khóa theo loại nguồn. Toán tử <=> tính cosine distance cho vector tương thích. CHECK kiểm tra số chiều lúc ghi. TG-047 sẽ đo recall và độ trễ trước khi chọn ANN index.
+
+**Kiểm chứng quyền audit thế nào?** Đăng nhập bằng runtime role, tạo UUID phía ứng dụng và INSERT. Đọc lại qua audit_event_redacted. Thử SELECT, UPDATE và DELETE trên bảng gốc, kiểm tra SQLSTATE 42501. Savepoint cho phép tiếp tục kiểm tra sau lỗi mà vẫn rollback toàn bộ fixture.

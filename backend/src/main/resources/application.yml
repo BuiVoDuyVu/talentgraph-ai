@@ -1,6 +1,12 @@
 spring:
   application:
     name: talentgraph-backend
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    clean-disabled: true
   profiles:
     default: local
   web:

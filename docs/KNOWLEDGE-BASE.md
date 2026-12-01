@@ -61,3 +61,11 @@ Controller advice handles mapped controller errors. MVC preflight can terminate 
 React renders role routes inside one responsive shell. The native dialog handles mobile modality and cancellation. Components consume Tailwind roles backed by the 35 approved CSS variables. A shared same-origin client preserves HTTP status, correlation ID, typed errors and retry delay. The shell probes health once per mount and on manual retry. Cleanup aborts stale requests. Route labels describe destinations and confer no permissions.
 
 Reuse these primitives when domain screens arrive. Keep pagination cursor-based and authorize each resource on the server. Frontend throughput, production bundle size and accessibility measurements await their runtime gates.
+
+## TG-014 · PostgreSQL schema foundation
+
+Flyway runs as the schema owner. The runtime role appends an application-generated audit UUID in the business transaction and reads the owner's explicit column projection. Revoking base-table reads also rules out INSERT RETURNING there. The readiness indicator requires both connectivity and pgvector. Database exceptions yield an unavailable response through the existing readiness service.
+
+Composite keys enforce cleanup ownership and envelope membership. The FK constraints alone cannot prove that an extraction belongs to the profile accepting a fact. The domain writer must lock and validate the source chain. D1 purge clears the candidate link and intent digest together. D2 keeps extraction evidence only for source-bound facts.
+
+Two partial GIN indexes cover keyword search by source. Exact cosine distance supplies a baseline for TG-047, where recall, latency and index maintenance cost can be measured. The live suite rolls synthetic writes back and uses savepoints to distinguish privilege denials from check violations. Runtime results await independent review.
