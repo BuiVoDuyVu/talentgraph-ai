@@ -11,6 +11,9 @@ import com.talentgraph.ai.recruitment.RecruitmentModels.CompanyControlView;
 import com.talentgraph.ai.recruitment.RecruitmentModels.JobView;
 import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.PageResponse;
+import com.talentgraph.ai.shared.ports.ScreeningAdminPort;
+import com.talentgraph.ai.shared.ports.ScreeningAdminPort.ScreeningReviewItem;
+import com.talentgraph.ai.shared.ports.ScreeningAdminPort.ScreeningSummary;
 import com.talentgraph.ai.shared.web.CorrelationIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -26,11 +29,17 @@ class AdministrationController {
     private static final Set<String> ACCOUNT_CONTROL_FIELDS = Set.of("enabled", "expectedSessionEpoch", "reasonCode");
     private static final Set<String> COMPANY_CONTROL_FIELDS = Set.of("enabled", "expectedRevision", "reasonCode");
     private static final Set<String> MODERATE_JOB_FIELDS = Set.of("expectedRevision", "contentRevision", "reasonCode");
+    private static final Set<String> SCREENING_DECISION_FIELDS = Set.of("expectedProcessingJobId", "decision", "reasonCode");
     private static final Set<String> PAGE_ONLY_PARAMS = Set.of("cursor", "limit");
     private static final Set<String> JOB_MOD_PARAMS = Set.of("state", "cursor", "limit");
+    private static final Set<String> SCREENING_QUEUE_PARAMS = Set.of("status", "cursor", "limit");
     private static final Set<String> AUDIT_LIST_PARAMS = Set.of("action", "targetToken", "from", "to", "cursor", "limit");
     private static final Set<String> REASON_CODES = Set.of(
             "POLICY_VIOLATION", "SYNTHETIC_CHECK_FAILED", "CONTENT_REVIEW_CLEARED", "ACCESS_RESTORED");
+    private static final Set<String> ALL_SCREENING_REASON_CODES = Set.of(
+            "HUMAN_VERIFIED_VALID", "CONTENT_REVIEW_CLEARED",
+            "CONFIRMED_SPAM", "CONFIRMED_UNSAFE", "CONFIRMED_INVALID_FILE", "CONFIRMED_NON_RESUME",
+            "POLICY_VIOLATION", "SYNTHETIC_CHECK_FAILED");
 
     private final AdministrationService adminService;
     private final AuditTrailService auditService;
@@ -169,5 +178,51 @@ class AdministrationController {
         var page = auditService.listRedacted(principal.accountId(), cleanAction, cleanToken,
                 fromInstant, toInstant, cursor, limit);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(page);
+    }
+
+    @GetMapping("/screening/summary")
+    ResponseEntity<ScreeningSummary> getScreeningSummary(HttpServletRequest request) {
+        requireOnlyQueryParams(request, Set.of());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.getScreeningSummary());
+    }
+
+    @GetMapping("/screening/review-queue")
+    ResponseEntity<PageResponse<ScreeningReviewItem>> listScreeningReviewQueue(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) Integer limit) {
+        requireOnlyQueryParams(request, SCREENING_QUEUE_PARAMS);
+        String cleanStatus = null;
+        if (status != null) {
+            if (!ScreeningAdminPort.SCREENING_STATUSES.contains(status)) {
+                throw ApiException.invalidField("status");
+            }
+            cleanStatus = status;
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.listScreeningReviewQueue(principal, cleanStatus, cursor, limit));
+    }
+
+    @PostMapping(path = "/screening/{resumeId}/decision", consumes = "application/json")
+    ResponseEntity<ScreeningReviewItem> decideScreening(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @RequestAttribute(CorrelationIdFilter.ATTRIBUTE) UUID correlationId,
+            @PathVariable UUID resumeId,
+            @RequestBody JsonNode body) {
+        requireOnlyQueryParams(request, Set.of());
+        requireOnlyFields(body, SCREENING_DECISION_FIELDS);
+        UUID expectedProcessingJobId = requireUuid(body.get("expectedProcessingJobId"), "expectedProcessingJobId");
+        String decision = requireEnum(body.get("decision"), "decision", ScreeningAdminPort.SCREENING_DECISIONS);
+        String reasonCode = requireEnum(body.get("reasonCode"), "reasonCode", ALL_SCREENING_REASON_CODES);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(adminService.decideScreening(
+                        principal, resumeId, expectedProcessingJobId, decision, reasonCode, correlationId));
     }
 }

@@ -10,6 +10,7 @@ import {
   type EmploymentType,
   type ExperienceBand,
   type JobRequirement,
+  type JobScreeningSummary,
   type JobView,
   type Page,
   type RequirementPriority,
@@ -53,7 +54,10 @@ export function RecruiterWorkspace() {
   const [jobCursor, setJobCursor] = useState<string | null>(null)
   const [jobHasPrior, setJobHasPrior] = useState(false)
   const [jobsLoading, setJobsLoading] = useState(false)
+  const [screeningSummaries, setScreeningSummaries] = useState<Record<string, JobScreeningSummary>>({})
+  const [loadingSummaryJobId, setLoadingSummaryJobId] = useState<string | null>(null)
   const jobsSeqRef = useRef(0)
+  const summarySeqRef = useRef(0)
 
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -136,10 +140,18 @@ export function RecruiterWorkspace() {
       syncCompanyEditForm(chosen)
       if (chosen) {
         if (switching) {
+          summarySeqRef.current++
+          setScreeningSummaries({})
+          setLoadingSummaryJobId(null)
           setJobs([]); setJobCursor(null); setJobHasPrior(false)
         }
         await loadJobs(chosen.companyId)
       } else {
+        jobsSeqRef.current++
+        summarySeqRef.current++
+        setScreeningSummaries({})
+        setLoadingSummaryJobId(null)
+        setJobsLoading(false)
         setJobs([]); setJobCursor(null); setJobHasPrior(false)
       }
     } catch (failure) {
@@ -151,16 +163,40 @@ export function RecruiterWorkspace() {
 
   useEffect(() => {
     void loadCompanies()
-    return () => { jobsSeqRef.current++ }
+    return () => { jobsSeqRef.current++; summarySeqRef.current++ }
   }, [loadCompanies])
 
   function selectCompany(company: CompanyView) {
+    summarySeqRef.current++
+    setScreeningSummaries({})
+    setLoadingSummaryJobId(null)
     setSelectedCompanyId(company.companyId)
     syncCompanyEditForm(company)
     resetJobForm()
     setJobs([]); setJobCursor(null); setJobHasPrior(false)
     setConflictScope(null); setError(''); setFieldErrors({})
     void loadJobs(company.companyId)
+  }
+
+  async function loadJobScreeningSummary(companyId: string, jobId: string) {
+    const seq = ++summarySeqRef.current
+    setLoadingSummaryJobId(jobId)
+    setError('')
+    try {
+      const { data, correlationId: cid } = await authedFetchWithMeta<JobScreeningSummary>(
+        `companies/${companyId}/jobs/${jobId}/screening-summary`,
+      )
+      if (seq !== summarySeqRef.current || companyId !== selectedCompanyRef.current) return
+      if (cid) setCorrelationId(cid)
+      setScreeningSummaries(prev => ({ ...prev, [jobId]: data }))
+    } catch (failure) {
+      if (seq !== summarySeqRef.current || companyId !== selectedCompanyRef.current) return
+      const res = failure instanceof ApiFailure ? failure : null
+      if (res?.correlationId) setCorrelationId(res.correlationId)
+      setError('Could not load Stage 1 screening summary for this job.')
+    } finally {
+      if (seq === summarySeqRef.current) setLoadingSummaryJobId(null)
+    }
   }
 
   async function createCompany(event: FormEvent) {
@@ -178,6 +214,11 @@ export function RecruiterWorkspace() {
       setCorrelationId(cid)
       setCompanyName(''); setCompanyDesc('')
       setCompanies(prev => [...prev, created])
+      jobsSeqRef.current++
+      summarySeqRef.current++
+      setScreeningSummaries({})
+      setLoadingSummaryJobId(null)
+      setJobsLoading(false)
       setSelectedCompanyId(created.companyId)
       syncCompanyEditForm(created)
       resetJobForm()
@@ -443,32 +484,58 @@ export function RecruiterWorkspace() {
       {jobsLoading ? <p className="mt-3" aria-busy="true">Loading jobs…</p>
         : jobs.length === 0 ? <p className="mt-3 text-text-secondary">No job listings created for this company yet.</p>
         : <ul className="mt-4 grid gap-3">
-            {jobs.map(job => (
-              <li key={job.jobId} className="flex flex-wrap items-center justify-between gap-3 rounded-r-sm border border-border p-3">
-                <div className="grid gap-1">
-                  <span className="font-medium">{job.title}</span>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-                    <StatusBadge status={job.state} />
-                    <span>{job.location}</span>
-                    <span>{job.clearedContentRevision === job.contentRevision ? 'Cleared for publish' : 'Pending clearance'}</span>
+            {jobs.map(job => {
+              const jobSummary = screeningSummaries[job.jobId]
+              return (
+              <li key={job.jobId} className="grid gap-2 rounded-r-sm border border-border p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="grid gap-1">
+                    <span className="font-medium">{job.title}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                      <StatusBadge status={job.state} />
+                      <span>{job.location}</span>
+                      <span>{job.clearedContentRevision === job.contentRevision ? 'Cleared for publish' : 'Pending clearance'}</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      loading={loadingSummaryJobId === job.jobId}
+                      disabled={busy || loadingSummaryJobId !== null}
+                      aria-label={`Load screening summary for ${job.title}`}
+                      onClick={() => void loadJobScreeningSummary(selectedCompanyId, job.jobId)}
+                    >
+                      Screening summary
+                    </Button>
+                    {job.state !== 'CLOSED' && (
+                      <Button variant="secondary" disabled={busy} aria-label={`Edit ${job.title}`}
+                        onClick={() => startEditingJob(job)}>Edit</Button>
+                    )}
+                    {job.state === 'DRAFT' && (
+                      <Button variant="primary" disabled={busy} aria-label={`Publish ${job.title}`}
+                        onClick={() => void transitionJob(job, 'publish')}>Publish</Button>
+                    )}
+                    {job.state !== 'CLOSED' && (
+                      <Button variant="destructive" disabled={busy} aria-label={`Close ${job.title}`}
+                        onClick={() => void transitionJob(job, 'close')}>Close</Button>
+                    )}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {job.state !== 'CLOSED' && (
-                    <Button variant="secondary" disabled={busy} aria-label={`Edit ${job.title}`}
-                      onClick={() => startEditingJob(job)}>Edit</Button>
-                  )}
-                  {job.state === 'DRAFT' && (
-                    <Button variant="primary" disabled={busy} aria-label={`Publish ${job.title}`}
-                      onClick={() => void transitionJob(job, 'publish')}>Publish</Button>
-                  )}
-                  {job.state !== 'CLOSED' && (
-                    <Button variant="destructive" disabled={busy} aria-label={`Close ${job.title}`}
-                      onClick={() => void transitionJob(job, 'close')}>Close</Button>
-                  )}
-                </div>
+                {jobSummary && (
+                  <div
+                    role="region"
+                    aria-label={`Screening summary for ${job.title}`}
+                    className="flex flex-wrap items-center gap-3 rounded-r-sm border border-border bg-surface-subtle px-3 py-2 text-xs text-text-secondary"
+                  >
+                    <span>Applications: <strong className="font-mono text-text-primary">{jobSummary.totalApplications}</strong></span>
+                    <span>Valid Stage 1 CVs: <strong className="font-mono text-emerald-text">{jobSummary.validEligibleApplicantCount}</strong></span>
+                    <span>Pending / review: <strong className="font-mono text-violet-dark">{jobSummary.pendingOrReviewCount}</strong></span>
+                    <span>Non-eligible / detached: <strong className="font-mono text-text-primary">{jobSummary.nonEligibleOrDetachedCount}</strong></span>
+                  </div>
+                )}
               </li>
-            ))}
+              )
+            })}
           </ul>}
 
       <form onSubmit={submitJob} noValidate className="mt-6 grid max-w-xl gap-3 border-t border-border pt-4" aria-busy={busy}>

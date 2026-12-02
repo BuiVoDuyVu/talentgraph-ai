@@ -55,6 +55,7 @@ class CvScreeningLifecycleIT {
         registry.add("app.cleanup.auto-execute-async", () -> "false");
         registry.add("app.cleanup.scheduler-enabled", () -> "false");
         registry.add("app.storage.reaper-enabled", () -> "false");
+        registry.add("app.processing.scheduler-enabled", () -> "false");
         registry.add("app.rate-limits.upload-per-minute", () -> "6");
     }
 

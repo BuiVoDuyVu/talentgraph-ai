@@ -9,6 +9,7 @@ import {
   type Page,
   type ProcessingView,
   type ResumeView,
+  type ScreeningView,
 } from '../../lib/api'
 import { useAuth } from '../auth/AuthProvider'
 
@@ -57,14 +58,17 @@ export function CandidateResumesPanel({
   const [confirmedSynthetic, setConfirmedSynthetic] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [checkingJobId, setCheckingJobId] = useState<string | null>(null)
+  const [inspectingScreeningId, setInspectingScreeningId] = useState<string | null>(null)
   const [deletingResumeId, setDeletingResumeId] = useState<string | null>(null)
   const [jobStatuses, setJobStatuses] = useState<Record<string, ProcessingView>>({})
+  const [screenings, setScreenings] = useState<Record<string, ScreeningView>>({})
   const [fieldErrors, setFieldErrors] = useState<{ file?: string; syntheticFixture?: string }>({})
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
   const listSeqRef = useRef(0)
   const statusSeqRef = useRef(0)
+  const screeningSeqRef = useRef(0)
   const uploadIntentKeyRef = useRef<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const onCidRef = useRef(onCorrelationId)
@@ -75,7 +79,9 @@ export function CandidateResumesPanel({
   const loadResumes = useCallback(async (cursor?: string) => {
     const seq = ++listSeqRef.current
     statusSeqRef.current++
+    screeningSeqRef.current++
     setCheckingJobId(null)
+    setInspectingScreeningId(null)
     setLoading(true)
     setError('')
     try {
@@ -100,6 +106,8 @@ export function CandidateResumesPanel({
   }, [authedFetchWithMeta])
 
   useEffect(() => {
+    setScreenings({})
+    setJobStatuses({})
     void loadResumes()
   }, [loadResumes, profileId])
 
@@ -217,6 +225,38 @@ export function CandidateResumesPanel({
     }
   }
 
+  async function inspectScreening(resumeId: string) {
+    const seq = ++screeningSeqRef.current
+    setInspectingScreeningId(resumeId)
+    setError('')
+    try {
+      const { data, correlationId } = await authedFetchWithMeta<ScreeningView>(
+        `resumes/${encodeURIComponent(resumeId)}/screening`,
+        { method: 'GET' },
+      )
+      if (seq !== screeningSeqRef.current) return
+      if (correlationId) onCidRef.current?.(correlationId)
+      setScreenings(prev => ({ ...prev, [resumeId]: data }))
+      setResumes(prev => prev.map(r => (r.resumeId === resumeId
+        ? { ...r, processingJobId: data.processingJobId, screeningStatus: data.screeningStatus }
+        : r)))
+    } catch (failure) {
+      if (seq !== screeningSeqRef.current) return
+      const res = failure instanceof ApiFailure ? failure : null
+      if (res?.correlationId) onCidRef.current?.(res.correlationId)
+      setError(res?.status === 404
+        ? 'Screening details for that resume are no longer available.'
+        : 'Could not load Stage 1 screening details. Try again.')
+    } finally {
+      if (seq === screeningSeqRef.current) setInspectingScreeningId(null)
+    }
+  }
+
+  function focusRevisedUpload() {
+    fileInputRef.current?.focus()
+    setNotice('Select a revised text-based synthetic PDF or DOCX fixture above to resubmit.')
+  }
+
   async function deleteResume(resumeId: string) {
     setDeletingResumeId(resumeId)
     setError('')
@@ -242,10 +282,10 @@ export function CandidateResumesPanel({
   }
 
   const busyAny = uploading || deletingResumeId !== null
-  const navDisabled = loading || busyAny || checkingJobId !== null
+  const navDisabled = loading || busyAny || checkingJobId !== null || inspectingScreeningId !== null
 
   return (
-    <Card id="cand-resumes" aria-busy={loading || uploading}>
+    <Card id="cand-resumes" aria-busy={loading || uploading || deletingResumeId !== null}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2>Synthetic CV &amp; processing (C3)</h2>
@@ -322,6 +362,13 @@ export function CandidateResumesPanel({
           <ul className="mt-3 grid gap-3">
             {resumes.map(resume => {
               const statusDetail = jobStatuses[resume.processingJobId]
+              const screening = screenings[resume.resumeId]
+              const activeScreeningStatus = screening?.screeningStatus ?? resume.screeningStatus ?? null
+              const needsResubmission = activeScreeningStatus === 'INVALID_FILE'
+                || activeScreeningStatus === 'NEEDS_REVIEW'
+                || activeScreeningStatus === 'SUSPECTED_SPAM'
+                || activeScreeningStatus === 'QUARANTINED'
+                || activeScreeningStatus === 'PROCESSING_FAILED'
               return (
                 <li key={resume.resumeId} className="grid min-w-0 gap-2 rounded-r-sm border border-border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -333,7 +380,10 @@ export function CandidateResumesPanel({
                         Resume: {resume.resumeId} · Uploaded {resume.uploadedAt}
                       </p>
                     </div>
-                    <StatusBadge status={resume.state} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={resume.state} />
+                      {activeScreeningStatus && <StatusBadge status={activeScreeningStatus} />}
+                    </div>
                   </div>
                   {statusDetail && (
                     <p className="min-w-0 text-xs text-text-secondary">
@@ -343,20 +393,70 @@ export function CandidateResumesPanel({
                         : statusDetail.failureCode ? ` · Reason: ${statusDetail.failureCode}` : ''}
                     </p>
                   )}
+                  {screening && (
+                    <div className="grid gap-2 rounded-r-sm border border-border bg-surface-subtle p-3 text-xs">
+                      <p className="text-text-primary">{screening.evidenceSummary}</p>
+                      <div className="flex flex-wrap items-center gap-3 text-text-secondary">
+                        {screening.qualityScore !== null && (
+                          <span>
+                            Document readability score (not hiring score):{' '}
+                            <strong className="font-mono text-text-primary">{screening.qualityScore} / 100</strong>
+                          </span>
+                        )}
+                        <span>Stage 2 eligible: <strong>{screening.stage2Eligible ? 'Yes' : 'No'}</strong></span>
+                        <span>Rule: <span className="font-mono">{screening.ruleVersion}</span></span>
+                      </div>
+                      {screening.screeningStatus === 'DUPLICATE' && (
+                        <p className="text-text-secondary">
+                          Prior valid extraction under your profile
+                          {screening.duplicateOfResumeId ? ` (resume ${screening.duplicateOfResumeId.slice(0, 8)}…)` : ''}
+                          {' '}is reused with zero redundant AI spend (duplicates are never treated as misconduct).
+                        </p>
+                      )}
+                      {screening.reasonCodes.length > 0 && (
+                        <ul className="flex flex-wrap gap-1.5" aria-label="Screening reason codes">
+                          {screening.reasonCodes.map(code => (
+                            <li key={code} className="rounded-r-sm border border-border bg-surface px-2 py-0.5 font-mono text-xs text-text-secondary">
+                              {code}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="secondary"
                       loading={checkingJobId === resume.processingJobId}
-                      disabled={busyAny || checkingJobId !== null}
+                      disabled={busyAny || checkingJobId !== null || inspectingScreeningId !== null}
                       aria-label={`Check status for resume ${resume.resumeId}`}
                       onClick={() => void checkProcessingStatus(resume.processingJobId)}
                     >
                       Check status
                     </Button>
                     <Button
+                      variant="secondary"
+                      loading={inspectingScreeningId === resume.resumeId}
+                      disabled={busyAny || checkingJobId !== null || inspectingScreeningId !== null}
+                      aria-label={`Inspect Stage 1 screening for resume ${resume.resumeId}`}
+                      onClick={() => void inspectScreening(resume.resumeId)}
+                    >
+                      Inspect screening
+                    </Button>
+                    {needsResubmission && (
+                      <Button
+                        variant="primary"
+                        disabled={busyAny}
+                        aria-label={`Upload revised synthetic CV for resume ${resume.resumeId}`}
+                        onClick={focusRevisedUpload}
+                      >
+                        Upload revised synthetic CV
+                      </Button>
+                    )}
+                    <Button
                       variant="destructive"
                       loading={deletingResumeId === resume.resumeId}
-                      disabled={busyAny || checkingJobId !== null}
+                      disabled={busyAny || checkingJobId !== null || inspectingScreeningId !== null}
                       aria-label={`Delete resume ${resume.resumeId}`}
                       onClick={() => void deleteResume(resume.resumeId)}
                     >

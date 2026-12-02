@@ -167,6 +167,15 @@ it('moderates accounts, paginates accounts, and filters redacted audit events in
     if (url.startsWith('/api/v1/admin/moderation/jobs')) {
       return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
     }
+    if (url === '/api/v1/admin/screening/summary') {
+      return Response.json({
+        countsByStatus: { PENDING_SCREENING: 0, VALID: 0, INVALID_FILE: 0, QUARANTINED: 0, DUPLICATE: 0, SUSPECTED_SPAM: 0, NEEDS_REVIEW: 0, PROCESSING_FAILED: 0 },
+        pendingHumanReviewCount: 0, stage1BlockedOrReusedCount: 0, stage2EligibleCount: 0, medianProcessingDurationMs: null,
+      })
+    }
+    if (url.startsWith('/api/v1/admin/screening/review-queue')) {
+      return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    }
     if (url.startsWith('/api/v1/admin/audit-events')) {
       return Response.json({ items: enabled ? [] : [{
         auditId: '66666666-6666-4666-8666-666666666666', action: 'ACCOUNT_DISABLED', targetKind: 'ACCOUNT',

@@ -43,7 +43,16 @@ export type FactType = 'SKILL' | 'EXPERIENCE' | 'EDUCATION' | 'PROJECT' | 'CERTI
 export type AssertionStatus = 'SUPPORTED' | 'CONFIRMED_MISSING'
 export type ProvenanceKind = 'EXTRACTION_ACCEPTED' | 'OWNER_AUTHORED'
 export type FactAction = 'ACCEPT_FROM_CV' | 'KEEP_INDEPENDENTLY' | 'MANUAL'
-export type ReasonCode = 'POLICY_VIOLATION' | 'SYNTHETIC_CHECK_FAILED' | 'CONTENT_REVIEW_CLEARED' | 'ACCESS_RESTORED'
+export type ReasonCode =
+  | 'POLICY_VIOLATION'
+  | 'SYNTHETIC_CHECK_FAILED'
+  | 'CONTENT_REVIEW_CLEARED'
+  | 'ACCESS_RESTORED'
+  | 'HUMAN_VERIFIED_VALID'
+  | 'CONFIRMED_SPAM'
+  | 'CONFIRMED_UNSAFE'
+  | 'CONFIRMED_INVALID_FILE'
+  | 'CONFIRMED_NON_RESUME'
 
 export interface ProfileFact {
   factId: string
@@ -212,6 +221,19 @@ export type ProcessingFailureCode =
   | 'INVALID_EXTRACTION'
   | 'ATTEMPTS_EXHAUSTED'
 
+export type ScreeningStatus =
+  | 'PENDING_SCREENING'
+  | 'VALID'
+  | 'INVALID_FILE'
+  | 'QUARANTINED'
+  | 'DUPLICATE'
+  | 'SUSPECTED_SPAM'
+  | 'NEEDS_REVIEW'
+  | 'PROCESSING_FAILED'
+
+export type ConfidenceLevel = 'HIGH' | 'MEDIUM' | 'LOW'
+export type ScreeningDecision = 'APPROVE_FOR_STAGE2' | 'CONFIRM_NON_ELIGIBLE'
+
 export interface ResumeView {
   resumeId: string
   uploadedAt: string
@@ -219,6 +241,59 @@ export interface ResumeView {
   processingJobId: string
   mediaType: 'application/pdf' | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   state: ProcessingState
+  screeningStatus?: ScreeningStatus | null
+}
+
+export interface ScreeningView {
+  resumeId: string
+  processingJobId: string
+  screeningStatus: ScreeningStatus
+  reasonCodes: string[]
+  evidenceSummary: string
+  qualityScore: number | null
+  confidenceLevel: ConfidenceLevel
+  ruleVersion: string
+  processingDurationMs: number | null
+  retryEligible: boolean
+  humanReviewRequired: boolean
+  stage2Eligible: boolean
+  duplicateOfResumeId: string | null
+  reviewedAt: string | null
+  updatedAt: string
+}
+
+export interface ScreeningReviewItem {
+  resumeId: string
+  processingJobId: string
+  profileRef: string
+  screeningStatus: ScreeningStatus
+  reasonCodes: string[]
+  evidenceSummary: string
+  qualityScore: number | null
+  confidenceLevel: ConfidenceLevel
+  ruleVersion: string
+  humanReviewRequired: boolean
+  stage2Eligible: boolean
+  reviewDecision: ScreeningDecision | null
+  reviewReasonCode: string | null
+  reviewedAt: string | null
+  updatedAt: string
+}
+
+export interface ScreeningSummary {
+  countsByStatus: Record<ScreeningStatus, number>
+  pendingHumanReviewCount: number
+  stage1BlockedOrReusedCount: number
+  stage2EligibleCount: number
+  medianProcessingDurationMs: number | null
+}
+
+export interface JobScreeningSummary {
+  jobId: string
+  totalApplications: number
+  validEligibleApplicantCount: number
+  pendingOrReviewCount: number
+  nonEligibleOrDetachedCount: number
 }
 
 export interface ProcessingView {

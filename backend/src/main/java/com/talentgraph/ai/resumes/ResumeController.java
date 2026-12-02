@@ -8,6 +8,7 @@ import static com.talentgraph.ai.shared.api.ContractValidation.requireOnlyQueryP
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
 import com.talentgraph.ai.resumes.ResumeModels.ProcessingView;
 import com.talentgraph.ai.resumes.ResumeModels.ResumeView;
+import com.talentgraph.ai.resumes.ResumeModels.ScreeningView;
 import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.PageResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,10 +44,12 @@ class ResumeController {
     private static final long MULTIPART_ENVELOPE_OVERHEAD_BYTES = 1_048_576L;
 
     private final ResumeService resumes;
+    private final ScreeningService screening;
     private final StorageProperties storageProps;
 
-    ResumeController(ResumeService resumes, StorageProperties storageProps) {
+    ResumeController(ResumeService resumes, ScreeningService screening, StorageProperties storageProps) {
         this.resumes = resumes;
+        this.screening = screening;
         this.storageProps = storageProps;
     }
 
@@ -126,6 +129,17 @@ class ResumeController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(resumes.getResume(principal, resumeId));
+    }
+
+    @GetMapping("/resumes/{resumeId}/screening")
+    ResponseEntity<ScreeningView> getResumeScreening(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @PathVariable UUID resumeId) {
+        requireOnlyQueryParams(request, Set.of());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(screening.getCandidateScreening(principal, resumeId));
     }
 
     @GetMapping("/processing-jobs/{jobId}")

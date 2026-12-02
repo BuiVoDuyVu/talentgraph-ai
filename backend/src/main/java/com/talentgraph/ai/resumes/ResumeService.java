@@ -5,6 +5,7 @@ import static com.talentgraph.ai.shared.api.ApiErrorCode.*;
 import com.talentgraph.ai.identity.AccountModerationPort;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
 import com.talentgraph.ai.resumes.ResumeModels.*;
+import com.talentgraph.ai.resumes.parsing.ParserProperties;
 import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.KeysetCursor;
 import com.talentgraph.ai.shared.api.PageResponse;
@@ -42,6 +43,7 @@ public class ResumeService implements ResumeLifecyclePort {
     private final UploadContentValidator contentValidator;
     private final SyntheticFixtureAdmissionVerifier fixtureVerifier;
     private final StorageProperties storageProps;
+    private final ParserProperties parserProps;
     private final KeysetCursor cursors;
     private final Clock clock;
     private final Semaphore uploadSlots;
@@ -54,6 +56,7 @@ public class ResumeService implements ResumeLifecyclePort {
             UploadContentValidator contentValidator,
             SyntheticFixtureAdmissionVerifier fixtureVerifier,
             StorageProperties storageProps,
+            ParserProperties parserProps,
             KeysetCursor cursors,
             Clock clock) {
         this.db = db;
@@ -63,6 +66,7 @@ public class ResumeService implements ResumeLifecyclePort {
         this.contentValidator = contentValidator;
         this.fixtureVerifier = fixtureVerifier;
         this.storageProps = storageProps;
+        this.parserProps = parserProps;
         this.cursors = cursors;
         this.clock = clock;
         this.uploadSlots = new Semaphore(storageProps.maxConcurrentUploads(), true);
@@ -198,7 +202,7 @@ public class ResumeService implements ResumeLifecyclePort {
             var job = findLatestProcessingJob(existing.id());
             return new UploadOutcome(new ResumeView(
                     existing.id(), existing.uploadedAt(), existing.byteSize(),
-                    job.jobId(), existing.mediaType(), job.state()), false);
+                    job.jobId(), existing.mediaType(), job.state(), job.screeningStatus()), false);
         }
 
         try {
@@ -235,12 +239,12 @@ public class ResumeService implements ResumeLifecyclePort {
                                                 created_at, updated_at)
                 VALUES (?, ?, ?, 'PENDING_SCREENING', '{}'::text[],
                         'Queued for local Stage 1 CV Quality Gate screening.',
-                        'LOW', 'stage1-v2.0.0', FALSE, FALSE, FALSE,
+                        'LOW', ?, FALSE, FALSE, FALSE,
                         clock_timestamp(), clock_timestamp())
-                """, jobId, profileId, resumeId);
+                """, jobId, profileId, resumeId, parserProps.ruleVersion());
 
         return new UploadOutcome(new ResumeView(
-                resumeId, uploadedAt, staged.byteSize(), jobId, mediaType, "PENDING"), true);
+                resumeId, uploadedAt, staged.byteSize(), jobId, mediaType, "PENDING", "PENDING_SCREENING"), true);
     }
 
     /**
@@ -299,7 +303,8 @@ public class ResumeService implements ResumeLifecyclePort {
 
         StringBuilder sql = new StringBuilder("""
                 SELECT r.id, r.uploaded_at, r.byte_size, r.media_type,
-                       pj.id AS job_id, pj.state AS job_state
+                       pj.id AS job_id, pj.state AS job_state,
+                       s.screening_status
                 FROM resume r
                 JOIN LATERAL (
                     SELECT id, state FROM processing_job
@@ -307,6 +312,8 @@ public class ResumeService implements ResumeLifecyclePort {
                     ORDER BY processing_version DESC
                     LIMIT 1
                 ) pj ON TRUE
+                LEFT JOIN cv_screening_result s
+                  ON s.processing_job_id = pj.id AND s.profile_id = r.profile_id
                 WHERE r.profile_id = ? AND r.revoked_at IS NULL
                 """);
         List<Object> params = new ArrayList<>();
@@ -327,7 +334,8 @@ public class ResumeService implements ResumeLifecyclePort {
                 rs.getInt("byte_size"),
                 rs.getObject("job_id", UUID.class),
                 rs.getString("media_type"),
-                rs.getString("job_state")), params.toArray());
+                rs.getString("job_state"),
+                rs.getString("screening_status")), params.toArray());
 
         boolean hasMore = rows.size() > limit;
         var items = hasMore ? rows.subList(0, limit) : rows;
@@ -343,7 +351,8 @@ public class ResumeService implements ResumeLifecyclePort {
         UUID profileId = requireLiveProfileIdRead(principal.accountId());
         var rows = db.query("""
                 SELECT r.id, r.uploaded_at, r.byte_size, r.media_type,
-                       pj.id AS job_id, pj.state AS job_state
+                       pj.id AS job_id, pj.state AS job_state,
+                       s.screening_status
                 FROM resume r
                 JOIN LATERAL (
                     SELECT id, state FROM processing_job
@@ -351,6 +360,8 @@ public class ResumeService implements ResumeLifecyclePort {
                     ORDER BY processing_version DESC
                     LIMIT 1
                 ) pj ON TRUE
+                LEFT JOIN cv_screening_result s
+                  ON s.processing_job_id = pj.id AND s.profile_id = r.profile_id
                 WHERE r.id = ? AND r.profile_id = ? AND r.revoked_at IS NULL
                 """, (rs, i) -> new ResumeView(
                 rs.getObject("id", UUID.class),
@@ -358,7 +369,8 @@ public class ResumeService implements ResumeLifecyclePort {
                 rs.getInt("byte_size"),
                 rs.getObject("job_id", UUID.class),
                 rs.getString("media_type"),
-                rs.getString("job_state")), resumeId, profileId);
+                rs.getString("job_state"),
+                rs.getString("screening_status")), resumeId, profileId);
         if (rows.isEmpty()) {
             throw new ApiException(NOT_FOUND, null);
         }
@@ -411,6 +423,7 @@ public class ResumeService implements ResumeLifecyclePort {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public List<RevokedResumeRef> revokeAllForProfileUnderLock(UUID profileId) {
+        // Strict table-by-table TG-005 lock order: resume (id ASC) -> processing_job (id ASC) -> cv_screening_result (processing_job_id ASC).
         var refs = db.query("""
                 SELECT id, object_key, source_revision
                 FROM resume
@@ -421,10 +434,42 @@ public class ResumeService implements ResumeLifecyclePort {
                 rs.getObject("id", UUID.class),
                 rs.getString("object_key"),
                 rs.getLong("source_revision")), profileId);
+        if (refs.isEmpty()) {
+            return refs;
+        }
         for (RevokedResumeRef ref : refs) {
             db.update("UPDATE resume SET revoked_at = COALESCE(revoked_at, clock_timestamp()) WHERE id = ?",
                     ref.resumeId());
-            cancelActiveJobs(profileId, ref.resumeId());
+        }
+        var activeJobIds = db.queryForList("""
+                SELECT pj.id
+                FROM processing_job pj
+                JOIN resume r ON r.id = pj.resume_id
+                WHERE r.profile_id = ? AND pj.state IN ('PENDING', 'PROCESSING')
+                ORDER BY pj.id ASC
+                FOR UPDATE OF pj
+                """, UUID.class, profileId);
+        for (UUID jobId : activeJobIds) {
+            db.update("""
+                    UPDATE processing_job
+                    SET state = 'CANCELLED', generation = generation + 1,
+                        lease_until = NULL, next_attempt_at = NULL, updated_at = clock_timestamp()
+                    WHERE id = ?
+                    """, jobId);
+        }
+        var screeningJobIds = db.queryForList("""
+                SELECT processing_job_id
+                FROM cv_screening_result
+                WHERE profile_id = ?
+                ORDER BY processing_job_id ASC
+                FOR UPDATE
+                """, UUID.class, profileId);
+        for (UUID sJobId : screeningJobIds) {
+            db.update("""
+                    UPDATE cv_screening_result
+                    SET stage2_eligible = FALSE, human_review_required = FALSE, updated_at = clock_timestamp()
+                    WHERE processing_job_id = ? AND profile_id = ?
+                    """, sJobId, profileId);
         }
         return refs;
     }
@@ -542,11 +587,16 @@ public class ResumeService implements ResumeLifecyclePort {
 
     private JobSummary findLatestProcessingJob(UUID resumeId) {
         var jobs = db.query("""
-                SELECT id, state FROM processing_job
-                WHERE resume_id = ?
-                ORDER BY processing_version DESC
+                SELECT pj.id, pj.state, s.screening_status
+                FROM processing_job pj
+                LEFT JOIN cv_screening_result s ON s.processing_job_id = pj.id
+                WHERE pj.resume_id = ?
+                ORDER BY pj.processing_version DESC
                 LIMIT 1
-                """, (rs, i) -> new JobSummary(rs.getObject("id", UUID.class), rs.getString("state")), resumeId);
+                """, (rs, i) -> new JobSummary(
+                rs.getObject("id", UUID.class),
+                rs.getString("state"),
+                rs.getString("screening_status")), resumeId);
         if (jobs.isEmpty()) {
             throw new ApiException(TEMPORARILY_UNAVAILABLE, 5);
         }
@@ -579,5 +629,5 @@ public class ResumeService implements ResumeLifecyclePort {
     private record ExistingResumeRow(
             UUID id, String contentDigest, int byteSize, String mediaType, Instant uploadedAt, boolean revoked) {}
 
-    private record JobSummary(UUID jobId, String state) {}
+    private record JobSummary(UUID jobId, String state, String screeningStatus) {}
 }

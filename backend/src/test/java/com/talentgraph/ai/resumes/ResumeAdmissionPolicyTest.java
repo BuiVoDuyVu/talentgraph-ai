@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.talentgraph.ai.resumes.parsing.ParserProperties;
 import com.talentgraph.ai.shared.api.ApiErrorCode;
 import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.KeysetCursor;
@@ -37,6 +38,7 @@ class ResumeAdmissionPolicyTest {
                 new UploadContentValidator(),
                 verifier,
                 props,
+                ParserProperties.defaults(),
                 cursors,
                 Clock.systemUTC());
 

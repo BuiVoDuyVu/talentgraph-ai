@@ -9,10 +9,14 @@ import com.talentgraph.ai.shared.api.ApiErrorCode;
 import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.KeysetCursor;
 import com.talentgraph.ai.shared.api.PageResponse;
+import com.talentgraph.ai.shared.ports.ScreeningAdminPort;
+import com.talentgraph.ai.shared.ports.ScreeningAdminPort.ScreeningReviewItem;
+import com.talentgraph.ai.shared.ports.ScreeningAdminPort.ScreeningSummary;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -28,13 +32,15 @@ public class AdministrationService {
     private final AccountModerationPort accounts;
     private final RecruitmentModerationPort recruitment;
     private final AuditTrailService audit;
+    private final ScreeningAdminPort screening;
     private final KeysetCursor cursors;
 
     public AdministrationService(AccountModerationPort accounts, RecruitmentModerationPort recruitment,
-                                 AuditTrailService audit, KeysetCursor cursors) {
+                                 AuditTrailService audit, ScreeningAdminPort screening, KeysetCursor cursors) {
         this.accounts = accounts;
         this.recruitment = recruitment;
         this.audit = audit;
+        this.screening = screening;
         this.cursors = cursors;
     }
 
@@ -137,6 +143,31 @@ public class AdministrationService {
         return new JobModerationResultView(
                 outcome.jobId(), outcome.state(), outcome.rowRevision(),
                 outcome.contentRevision(), outcome.clearedContentRevision(), auditId);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ScreeningSummary getScreeningSummary() {
+        return screening.getScreeningSummary();
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PageResponse<ScreeningReviewItem> listScreeningReviewQueue(
+            AuthenticatedPrincipal admin, String statusFilter, String cursor, Integer rawLimit) {
+        return screening.listReviewQueue(admin.accountId(), statusFilter, cursor, rawLimit);
+    }
+
+    @Transactional
+    public ScreeningReviewItem decideScreening(
+            AuthenticatedPrincipal admin,
+            UUID resumeId,
+            UUID expectedProcessingJobId,
+            String decision,
+            String reasonCode,
+            UUID correlationId) {
+        // Canonical TG-005 lock order: account (FOR SHARE) -> session (FOR SHARE) BEFORE Resumes locks.
+        accounts.requireLiveUnderLock(admin, false);
+        return screening.decideScreeningUnderLock(
+                admin.accountId(), resumeId, expectedProcessingJobId, decision, reasonCode, correlationId);
     }
 
     private static void validateEnableToggleReason(boolean enabled, String reasonCode) {

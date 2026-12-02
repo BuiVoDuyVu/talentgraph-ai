@@ -5,6 +5,8 @@ spring:
       - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
       - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
 app:
+  processing:
+    scheduler-enabled: false
   ai:
     provider-mode: mock
     paid-dispatch-enabled: false

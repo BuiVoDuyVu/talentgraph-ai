@@ -64,6 +64,12 @@ app:
     max-redacted-window-code-points: ${PARSER_MAX_REDACTED_WINDOW_CODE_POINTS:8000}
     near-duplicate-max-hamming: ${PARSER_NEAR_DUPLICATE_MAX_HAMMING:6}
     rule-version: ${PARSER_RULE_VERSION:stage1-v2.0.0}
+  processing:
+    scheduler-enabled: ${PROCESSING_SCHEDULER_ENABLED:true}
+    poll-interval-ms: ${PROCESSING_POLL_INTERVAL_MS:5000}
+    lease-seconds: ${PROCESSING_LEASE_SECONDS:120}
+    max-attempts: ${PROCESSING_MAX_ATTEMPTS:3}
+    batch-size: ${PROCESSING_BATCH_SIZE:2}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   ai:

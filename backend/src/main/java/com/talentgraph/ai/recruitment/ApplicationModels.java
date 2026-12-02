@@ -29,4 +29,11 @@ public final class ApplicationModels {
     public record SubmitOutcome(boolean created, ApplicationView application) {}
 
     public record DashboardCounts(int submitted, int inReview, int offered, int rejected) {}
+
+    public record JobScreeningSummary(
+            UUID jobId,
+            int totalApplications,
+            int validEligibleApplicantCount,
+            int pendingOrReviewCount,
+            int nonEligibleOrDetachedCount) {}
 }

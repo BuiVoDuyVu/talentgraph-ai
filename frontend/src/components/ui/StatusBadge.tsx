@@ -37,6 +37,14 @@ const statuses = {
   DONE: [Check, 'Done', positive],
   FAILED: [X, 'Failed', negative],
   CANCELLED: [X, 'Cancelled', warning],
+  PENDING_SCREENING: [FileInput, 'Pending screening', neutral],
+  VALID: [FileCheck, 'Stage 1 valid', positive],
+  INVALID_FILE: [X, 'Invalid file', warning],
+  QUARANTINED: [X, 'Quarantined', negative],
+  DUPLICATE: [FileInput, 'Duplicate reused', neutral],
+  SUSPECTED_SPAM: [CircleHelp, 'Suspected spam', warning],
+  NEEDS_REVIEW: [FileSearch, 'Needs review', accent],
+  PROCESSING_FAILED: [X, 'Screening failed', negative],
 } as const
 
 export function StatusBadge({ status }: { status: keyof typeof statuses }) {

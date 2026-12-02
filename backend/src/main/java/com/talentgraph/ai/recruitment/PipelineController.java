@@ -98,6 +98,18 @@ class PipelineController {
                 .body(pipeline.getCompanyDashboard(principal, companyId));
     }
 
+    @GetMapping("/jobs/{jobId}/screening-summary")
+    ResponseEntity<JobScreeningSummary> getJobScreeningSummary(
+            HttpServletRequest request,
+            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+            @PathVariable UUID companyId,
+            @PathVariable UUID jobId) {
+        requireOnlyQueryParams(request, Set.of());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(pipeline.getJobScreeningSummary(principal, companyId, jobId));
+    }
+
     @GetMapping("/shortlist")
     ResponseEntity<PageResponse<ProfileProjection>> listShortlist(
             HttpServletRequest request,

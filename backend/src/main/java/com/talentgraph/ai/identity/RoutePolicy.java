@@ -35,6 +35,7 @@ final class RoutePolicy {
                 "/me/dashboard",
                 "/resumes",
                 "/resumes/{resumeId}",
+                "/resumes/{resumeId}/screening",
                 "/processing-jobs/{jobId}",
                 "/resumes/{resumeId}/extraction",
                 "/search/jobs",
@@ -72,6 +73,7 @@ final class RoutePolicy {
         add("GET", Guard.Company,
                 "/companies/{companyId}/jobs",
                 "/companies/{companyId}/jobs/{jobId}",
+                "/companies/{companyId}/jobs/{jobId}/screening-summary",
                 "/companies/{companyId}/applications",
                 "/companies/{companyId}/applications/{applicationId}",
                 "/companies/{companyId}/dashboard",
@@ -90,11 +92,14 @@ final class RoutePolicy {
                 "/admin/companies/{companyId}");
         add("POST", Guard.Admin,
                 "/admin/jobs/{jobId}/clearance",
-                "/admin/jobs/{jobId}/suppression");
+                "/admin/jobs/{jobId}/suppression",
+                "/admin/screening/{resumeId}/decision");
         add("GET", Guard.Admin,
                 "/admin/moderation/jobs",
                 "/admin/moderation/accounts",
                 "/admin/moderation/companies",
+                "/admin/screening/summary",
+                "/admin/screening/review-queue",
                 "/admin/processing-jobs",
                 "/admin/cleanups",
                 "/admin/audit-events",

@@ -194,6 +194,13 @@ it('clears a draft job, paginates companies/jobs, and disables a company in Admi
       })
     }
     if (url.startsWith('/api/v1/admin/audit-events')) return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    if (url === '/api/v1/admin/screening/summary') {
+      return Response.json({
+        countsByStatus: { PENDING_SCREENING: 0, VALID: 0, INVALID_FILE: 0, QUARANTINED: 0, DUPLICATE: 0, SUSPECTED_SPAM: 0, NEEDS_REVIEW: 0, PROCESSING_FAILED: 0 },
+        pendingHumanReviewCount: 0, stage1BlockedOrReusedCount: 0, stage2EligibleCount: 0, medianProcessingDurationMs: null,
+      })
+    }
+    if (url.startsWith('/api/v1/admin/screening/review-queue')) return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
     if (url === `/api/v1/admin/jobs/${jobId}/clearance` && init?.method === 'POST') {
       cleared = 1
       return Response.json({ jobId, state: 'DRAFT', rowRevision: 1, contentRevision: 1, clearedContentRevision: 1, auditId: 'audit-clear-1' })

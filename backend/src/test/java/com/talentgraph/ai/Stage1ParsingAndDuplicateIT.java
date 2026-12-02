@@ -31,7 +31,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 
 @Tag("postgres-it")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "app.processing.scheduler-enabled=false",
+                "app.cleanup.scheduler-enabled=false",
+                "app.storage.reaper-enabled=false"
+        })
 @ActiveProfiles("postgres-it")
 @ContextConfiguration(initializers = PostgresSchemaAndFlywayIT.TestDatabaseOnly.class)
 class Stage1ParsingAndDuplicateIT {

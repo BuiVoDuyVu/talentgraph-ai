@@ -17,6 +17,7 @@ import {
   type ReasonCode,
 } from '../../lib/api'
 import { useAuth } from '../auth/AuthProvider'
+import { AdminScreeningPanel } from './AdminScreeningPanel'
 
 type AuditFilterState = { action: string; targetToken: string; from: string; to: string }
 const EMPTY_FILTERS: AuditFilterState = { action: '', targetToken: '', from: '', to: '' }
@@ -402,6 +403,11 @@ export function AdminModerationWorkspace() {
         </table>
       )}
     </Card>
+
+    <AdminScreeningPanel
+      onCorrelationId={cid => { if (cid) setCorrelationId(cid) }}
+      onDecisionCommitted={() => { void loadAudits(appliedFilters) }}
+    />
 
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-3">

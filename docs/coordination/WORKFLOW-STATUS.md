@@ -2,6 +2,10 @@
 
 2026-12-02 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-025 v0.2.0 ACCEPTED (`25/58`, Phase 4 `3/7`, M4.1 COMPLETE) — Advancing into TG-026
+
+TG-025 v0.2.0 ACCEPTED (`25/58` — Phase 4 `3/7`, **Milestone `M4.1` COMPLETE**, `USD 0.00`). Isolated read-only adversarial review (`b4c6a847`) closed all 11 Round 1 findings (`3 HIGH`, `6 MEDIUM`, `2 LOW`), issuing Round 2 `REVIEW_PASS` (`78/78` Maven unit, `32/32` live PostgreSQL 18 IT including 2-thread concurrent Admin `FOR NO KEY UPDATE` race & `CONFIRM_NON_ELIGIBLE` summary shift, `60/60` Vitest + `tsc --noEmit` + `vite build`, `TG-025/verify.py`, acyclic 7-module DAG, Gitleaks `0` leaks). Next active task: **`TG-026`** (Tiered AI Provider Integration Levels 0–3, Mock Default & Fail-Closed OpenAI Adapter, opening Milestone `M4.2`) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation while Codex is on weekly ChatGPT Plus cooldown (`resetTime = 2026-12-07T00:49:00+07:00`). See the [TG-025 review report](tasks/TG-025/REVIEW-REPORT.md) and [TG-025 implementation report](tasks/TG-025/IMPLEMENTATION-REPORT.md).
+
 ## TG-024 v0.3.0 ACCEPTED (`24/58`, Phase 4 `2/7`) — Advancing into TG-025
 
 TG-024 v0.3.0 ACCEPTED (`24/58` — Phase 4 `2/7`, `USD 0.00`). Isolated read-only adversarial review (`f2fe3c28`) closed all 13 Round 1 findings (`6 HIGH`, `3 MEDIUM`, `4 LOW`) and 1 Round 2 regression (`R2-MEDIUM-1`: 3-color DFS separation in `SafeDocumentParser.hasActivePdfContent`), issuing Round 3 `REVIEW_PASS` (`75/75` Maven unit, `29/29` live PostgreSQL 18 IT, `57/57` Vitest + typecheck, `TG-024/verify.py`, `verify_cr001.py`, acyclic 7-module DAG, Gitleaks `0` leaks). Next active task: **`TG-025`** (Persistent Processing Jobs, Stage 1 Screening Worker, Human Review Queue & Resubmission UI) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation while Codex is on weekly ChatGPT Plus cooldown (`resetTime = 2026-12-07T00:49:00+07:00`). See the [TG-024 review report](tasks/TG-024/REVIEW-REPORT.md) and [TG-024 implementation report](tasks/TG-024/IMPLEMENTATION-REPORT.md).

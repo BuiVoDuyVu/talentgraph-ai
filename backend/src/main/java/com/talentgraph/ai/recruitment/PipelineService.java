@@ -11,6 +11,8 @@ import com.talentgraph.ai.shared.api.PageResponse;
 import com.talentgraph.ai.shared.ports.AuditEventRecorder;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader.ProfileProjection;
+import com.talentgraph.ai.shared.ports.ProfileScreeningSummaryPort;
+import com.talentgraph.ai.shared.ports.ProfileScreeningSummaryPort.ApplicantScreeningBucket;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -65,6 +67,7 @@ public class PipelineService {
     private final CompanyScopeQuery companyScope;
     private final AuditEventRecorder auditTrail;
     private final ProfileProjectionReader projections;
+    private final ProfileScreeningSummaryPort screeningSummary;
     private final KeysetCursor cursors;
 
     public PipelineService(
@@ -73,12 +76,14 @@ public class PipelineService {
             CompanyScopeQuery companyScope,
             AuditEventRecorder auditTrail,
             ProfileProjectionReader projections,
+            ProfileScreeningSummaryPort screeningSummary,
             KeysetCursor cursors) {
         this.db = db;
         this.identityPort = identityPort;
         this.companyScope = companyScope;
         this.auditTrail = auditTrail;
         this.projections = projections;
+        this.screeningSummary = screeningSummary;
         this.cursors = cursors;
     }
 
@@ -353,6 +358,52 @@ public class PipelineService {
                 rs.getInt("offered"),
                 rs.getInt("rejected")), companyId);
     }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public JobScreeningSummary getJobScreeningSummary(
+            AuthenticatedPrincipal recruiter, UUID companyId, UUID jobId) {
+        companyScope.requireActiveCompanyMember(companyId, recruiter.accountId());
+        var ownedJob = db.queryForList(
+                "SELECT id FROM job WHERE id = ? AND company_id = ?", UUID.class, jobId, companyId);
+        if (ownedJob.isEmpty()) {
+            throw new ApiException(NOT_FOUND, null);
+        }
+        var apps = db.query("""
+                SELECT a.profile_id,
+                       (a.subject_revoked OR a.profile_id IS NULL OR p.id IS NULL OR p.revoked_at IS NOT NULL) AS detached_or_revoked
+                FROM application a
+                LEFT JOIN profile p ON p.id = a.profile_id
+                WHERE a.job_id = ?
+                """, (rs, i) -> new AppApplicantRow(
+                rs.getObject("profile_id", UUID.class),
+                rs.getBoolean("detached_or_revoked")), jobId);
+        Set<UUID> liveProfileIds = new HashSet<>();
+        for (AppApplicantRow app : apps) {
+            if (app.profileId() != null && !app.subjectRevoked()) {
+                liveProfileIds.add(app.profileId());
+            }
+        }
+        Map<UUID, ApplicantScreeningBucket> buckets = screeningSummary.classifyLatestByProfileIds(liveProfileIds);
+        int valid = 0;
+        int pendingOrReview = 0;
+        int nonEligibleOrDetached = 0;
+        for (AppApplicantRow app : apps) {
+            if (app.profileId() == null || app.subjectRevoked()) {
+                nonEligibleOrDetached++;
+                continue;
+            }
+            ApplicantScreeningBucket bucket = buckets.getOrDefault(
+                    app.profileId(), ApplicantScreeningBucket.NON_ELIGIBLE);
+            switch (bucket) {
+                case VALID_ELIGIBLE -> valid++;
+                case PENDING_OR_REVIEW -> pendingOrReview++;
+                case NON_ELIGIBLE -> nonEligibleOrDetached++;
+            }
+        }
+        return new JobScreeningSummary(jobId, apps.size(), valid, pendingOrReview, nonEligibleOrDetached);
+    }
+
+    private record AppApplicantRow(UUID profileId, boolean subjectRevoked) {}
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<ProfileProjection> listShortlist(
