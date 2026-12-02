@@ -105,6 +105,9 @@ it('revokes the live refresh session when the access token expires before sign o
       return Promise.resolve(Response.json({status:409,errorCode:'INVALID_STATE',message:'No profile',
         correlationId:'fixture',path:'/api/v1/profile',timestamp:'2026-12-01',retryable:false},{status:409}))
     }
+    if (url.startsWith('/api/v1/cleanups') || url.startsWith('/api/v1/resumes')) {
+      return Promise.resolve(Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } }))
+    }
     return Promise.resolve(authQueue.shift() ?? new Response(null,{status:500}))
   })
   vi.stubGlobal('fetch',fetcher)

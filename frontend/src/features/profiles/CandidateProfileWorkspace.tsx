@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { AlertBanner } from '../../components/ui/AlertBanner'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -15,7 +15,9 @@ import {
   type ProfileFact,
 } from '../../lib/api'
 import { useAuth } from '../auth/AuthProvider'
+import { CandidateResumesPanel } from '../resumes/CandidateResumesPanel'
 import { CandidateApplicationsPanel } from './CandidateApplicationsPanel'
+import { CandidateCleanupPanel } from './CandidateCleanupPanel'
 
 const BANDS: ExperienceBand[] = ['ENTRY', 'MID', 'SENIOR']
 const FACT_TYPES: FactType[] = ['SKILL', 'EXPERIENCE', 'EDUCATION', 'PROJECT', 'CERTIFICATE', 'LANGUAGE']
@@ -56,6 +58,8 @@ export function CandidateProfileWorkspace() {
   const [assertionStatus, setAssertionStatus] = useState<AssertionStatus>('SUPPORTED')
   const [skillId, setSkillId] = useState('')
   const [taxonomyVersion, setTaxonomyVersion] = useState('v1')
+  const [cleanupRefreshToken, setCleanupRefreshToken] = useState(0)
+  const profileSeqRef = useRef(0)
 
   const handleActivityCorrelationId = useCallback((cid: string | null) => {
     if (cid) setCorrelationId(cid)
@@ -73,12 +77,15 @@ export function CandidateProfileWorkspace() {
   }, [])
 
   const load = useCallback(async () => {
+    const seq = ++profileSeqRef.current
     setLoading(true); setError(''); setFieldErrors({}); setConflict(false); setCorrelationId(null)
     try {
       const { data, etag, correlationId: cid } = await authedFetchWithMeta<Profile>('profile', { method: 'GET' })
+      if (seq !== profileSeqRef.current) return
       setCorrelationId(cid)
       syncProfileState(data, etag)
     } catch (failure) {
+      if (seq !== profileSeqRef.current) return
       if (failure instanceof ApiFailure && failure.status === 409 && failure.detail?.errorCode === 'INVALID_STATE') {
         setProfile(null); setProfileEtag(null); setMissingProfile(true)
       } else {
@@ -86,10 +93,22 @@ export function CandidateProfileWorkspace() {
         setCorrelationId(res?.correlationId ?? null)
         setError('Could not load your profile. Try again.')
       }
-    } finally { setLoading(false) }
+    } finally { if (seq === profileSeqRef.current) setLoading(false) }
   }, [authedFetchWithMeta, syncProfileState])
 
   useEffect(() => { void load() }, [load])
+
+  const refreshProfileSilently = useCallback(async () => {
+    const seq = ++profileSeqRef.current
+    try {
+      const { data, etag, correlationId: cid } = await authedFetchWithMeta<Profile>('profile', { method: 'GET' })
+      if (seq !== profileSeqRef.current) return
+      if (cid) setCorrelationId(cid)
+      syncProfileState(data, etag)
+    } catch {
+      // Keep current workspace visible if background refresh fails; user can click Reload.
+    }
+  }, [authedFetchWithMeta, syncProfileState])
 
   async function createProfile(event: FormEvent) {
     event.preventDefault()
@@ -341,9 +360,19 @@ export function CandidateProfileWorkspace() {
         <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-dashboard">Dashboard</a>
         <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-saved">Saved jobs</a>
         <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-applications">My applications</a>
+        <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-resumes">Synthetic CV</a>
         <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-profile">Profile &amp; provenance</a>
+        <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-cleanups">Cleanup receipts</a>
       </nav>
       <CandidateApplicationsPanel onCorrelationId={handleActivityCorrelationId} />
+      <CandidateResumesPanel
+        profileId={profile.profileId}
+        onCorrelationId={handleActivityCorrelationId}
+        onResumeDeleted={() => {
+          setCleanupRefreshToken(n => n + 1)
+          void refreshProfileSilently()
+        }}
+      />
       <Card id="cand-profile">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2>Profile &amp; discovery privacy</h2>
@@ -444,6 +473,17 @@ export function CandidateProfileWorkspace() {
         </form>
       </Card>
     </>}
+    <CandidateCleanupPanel
+      profileId={profile?.profileId ?? null}
+      refreshToken={cleanupRefreshToken}
+      onCorrelationId={handleActivityCorrelationId}
+      onProfileDeleted={() => {
+        profileSeqRef.current++
+        setProfile(null)
+        setProfileEtag(null)
+        setMissingProfile(true)
+      }}
+    />
     {(profile || correlationId) && (
       <TechnicalDetailsDrawer
         revision={profile?.revision}

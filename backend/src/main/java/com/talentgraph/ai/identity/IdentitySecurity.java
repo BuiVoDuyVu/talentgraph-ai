@@ -23,8 +23,11 @@ import org.springframework.web.servlet.*;
 class IdentitySecurity {
     @Bean
     SecurityFilterChain identityChain(HttpSecurity http, AccessTokens tokens, IdentityService identity, RateLimits limits,
-            RefreshCookie cookie, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
+            RefreshCookie cookie, org.springframework.core.env.Environment env,
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
         var routes = new RoutePolicy();
+        int uploadPerMin = Math.max(1, env.getProperty("app.rate-limits.upload-per-minute", Integer.class, 3));
+        boolean publicDemoReadOnly = env.getProperty("app.storage.public-demo-readonly", Boolean.class, false);
         var guard = new OncePerRequestFilter() {
             @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)
                     throws IOException,ServletException {
@@ -34,7 +37,7 @@ class IdentitySecurity {
                 try {
                     if (!(method.equals("OPTIONS") && path.startsWith("/api/v1/"))) {
                         if (route!=null) req.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE,route.template());
-                        authorize(req,res,path,route,tokens,identity,limits,cookie);
+                        authorize(req,res,path,route,tokens,identity,limits,cookie,uploadPerMin,publicDemoReadOnly);
                     }
                     req.setAttribute("routeAuthorized",Boolean.TRUE);
                 } catch (ApiException failure) {
@@ -57,7 +60,8 @@ class IdentitySecurity {
     }
 
     private static void authorize(HttpServletRequest req,HttpServletResponse res,String path,RoutePolicy.Route route,
-            AccessTokens tokens,IdentityService identity,RateLimits limits,RefreshCookie cookie) throws IOException {
+            AccessTokens tokens,IdentityService identity,RateLimits limits,RefreshCookie cookie,
+            int uploadPerMin, boolean publicDemoReadOnly) throws IOException {
         var guard=route==null?null:route.guard();
         String peer=req.getRemoteAddr();
         if (guard==Public && (path.equals("/api/v1/health") || path.equals("/api/v1/ready")) &&
@@ -100,7 +104,10 @@ class IdentitySecurity {
             default -> null;
         };
         if (required!=null && role!=required) throw new ApiException(ROLE_DENIED,null);
+        boolean isResumeUpload = "POST".equals(req.getMethod()) && "/api/v1/resumes".equals(template);
+        if (isResumeUpload && publicDemoReadOnly) throw new ApiException(ROLE_DENIED, null);
         if (guard==Self) identity.requireProfile(principal);
+        if (isResumeUpload) limits.take("upload/" + principal.actor().accountId(), uploadPerMin);
         var authentication = org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + role.name())));
         org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(authentication);

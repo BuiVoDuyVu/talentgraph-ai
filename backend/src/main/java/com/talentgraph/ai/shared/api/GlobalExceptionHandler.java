@@ -82,6 +82,21 @@ public class GlobalExceptionHandler {
         return simple(request, ApiErrorCode.OVERSIZED);
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    ResponseEntity<ApiErrorResponse> multipartError(org.springframework.web.multipart.MultipartException error,
+            HttpServletRequest request) {
+        Throwable cause = error;
+        while (cause != null) {
+            if (cause instanceof MaxUploadSizeExceededException
+                    || cause instanceof IllegalStateException && cause.getMessage() != null
+                            && cause.getMessage().toLowerCase(java.util.Locale.ROOT).contains("size")) {
+                return simple(request, ApiErrorCode.OVERSIZED);
+            }
+            cause = cause.getCause();
+        }
+        return simple(request, ApiErrorCode.INVALID_REQUEST);
+    }
+
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     ResponseEntity<ApiErrorResponse> method(HttpServletRequest request) {
         return response(request, 405, ApiErrorCode.INVALID_REQUEST, null, List.of());

@@ -12,6 +12,13 @@ spring:
   web:
     resources:
       add-mappings: false
+  servlet:
+    multipart:
+      resolve-lazily: true
+      location: ${STORAGE_LOCAL_ROOT:.local-data/storage}/multipart-tmp
+      max-file-size: 11MB
+      max-request-size: 12MB
+      file-size-threshold: 256KB
 server:
   port: ${SERVER_PORT:8080}
   error:
@@ -27,6 +34,20 @@ app:
     manifest-hmac-key: ${SYNTHETIC_MANIFEST_HMAC_KEY:}
   audit:
     pseudonym-hmac-key: ${AUDIT_PSEUDONYM_HMAC_KEY:}
+  storage:
+    provider: ${STORAGE_PROVIDER:local}
+    local-root: ${STORAGE_LOCAL_ROOT:.local-data/storage}
+    max-upload-bytes: ${STORAGE_MAX_UPLOAD_BYTES:10485760}
+    max-concurrent-uploads: ${STORAGE_MAX_CONCURRENT_UPLOADS:4}
+    staging-ttl-seconds: ${STORAGE_STAGING_TTL_SECONDS:3600}
+    public-demo-readonly: ${PUBLIC_DEMO_READONLY:false}
+  revocation:
+    journal-path: ${REVOCATION_JOURNAL_PATH:.local-data/journal/revocations.log}
+    checkpoint-path: ${REVOCATION_JOURNAL_CHECKPOINT_PATH:.local-data/journal/checkpoint.json}
+    journal-hmac-key: ${REVOCATION_JOURNAL_HMAC_KEY:}
+    owner-pseudonym-hmac-key: ${REVOCATION_OWNER_PSEUDONYM_HMAC_KEY:}
+  rate-limits:
+    upload-per-minute: ${RATE_LIMIT_UPLOAD_PER_MINUTE:3}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   ai:

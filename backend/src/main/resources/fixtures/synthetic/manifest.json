@@ -1,0 +1,30 @@
+{
+  "releaseVersion": "tg-synthetic-fixture-v1",
+  "bundleSha256": "0bfa69bf51e8ef27ea5c39a8eff7a3ae1e1cb1658f18153fdaaa1662bdd57476",
+  "entries": [
+    {
+      "releaseVersion": "tg-synthetic-fixture-v1",
+      "fixtureId": "synthetic-backend-intern-001",
+      "resourceName": "synthetic-candidate-backend-intern.pdf",
+      "mediaType": "application/pdf",
+      "byteSize": 1010,
+      "sha256Hex": "8cfc4e965d7e21c12688ae91303f850700be2415c48b25885e4922c6bad9c0ee"
+    },
+    {
+      "releaseVersion": "tg-synthetic-fixture-v1",
+      "fixtureId": "synthetic-fullstack-intern-002",
+      "resourceName": "synthetic-candidate-fullstack-intern.docx",
+      "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "byteSize": 1827,
+      "sha256Hex": "65901c40ef8f9e4107c0cf3dc268b5e32596ec1cf428823f7f8135bff890aee9"
+    },
+    {
+      "releaseVersion": "tg-synthetic-fixture-v1",
+      "fixtureId": "synthetic-scan-only-003",
+      "resourceName": "synthetic-candidate-scan-only.pdf",
+      "mediaType": "application/pdf",
+      "byteSize": 579,
+      "sha256Hex": "1b962d646776bf132c8b882ab0de9eef3e3d7d122e7cc21a74b47c97161e0bea"
+    }
+  ]
+}

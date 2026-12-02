@@ -202,3 +202,48 @@ export interface ProfileProjection {
   experienceBand: ExperienceBand | null
   skills: ProjectedSkill[]
 }
+
+export type ProcessingState = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+export type ProcessingFailureCode =
+  | 'SCAN_ONLY_UNSUPPORTED'
+  | 'CORRUPT_ARCHIVE'
+  | 'OVERSIZED'
+  | 'UNSAFE_CONTENT'
+  | 'INVALID_EXTRACTION'
+  | 'ATTEMPTS_EXHAUSTED'
+
+export interface ResumeView {
+  resumeId: string
+  uploadedAt: string
+  byteSize: number
+  processingJobId: string
+  mediaType: 'application/pdf' | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  state: ProcessingState
+}
+
+export interface ProcessingView {
+  jobId: string
+  resumeId: string
+  state: ProcessingState
+  attemptCount: number
+  failureCode: ProcessingFailureCode | null
+}
+
+export type CleanupScope = 'PROFILE' | 'RESUME'
+export type CleanupState = 'PENDING' | 'IN_PROGRESS' | 'FAILED' | 'COMPLETED'
+export type CleanupStepStatus = 'PENDING' | 'DONE' | 'FAILED'
+
+export interface CleanupStep {
+  name: 'SOURCE' | 'DERIVED' | 'PROJECTIONS'
+  status: CleanupStepStatus
+}
+
+export interface CleanupReceipt {
+  cleanupId: string
+  targetScope: CleanupScope
+  targetId: string
+  state: CleanupState
+  steps: CleanupStep[]
+  requestedAt: string
+  completedAt: string | null
+}

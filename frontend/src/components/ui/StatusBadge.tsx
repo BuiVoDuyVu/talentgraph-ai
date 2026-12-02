@@ -30,6 +30,13 @@ const statuses = {
   REQUIRED: [Check, 'Required', accent],
   PREFERRED: [CircleHelp, 'Preferred', neutral],
   REVOKED: [X, 'History frozen', warning],
+  PENDING: [FileInput, 'Pending', neutral],
+  PROCESSING: [FileSearch, 'Processing', accent],
+  IN_PROGRESS: [FileSearch, 'In progress', accent],
+  COMPLETED: [FileCheck, 'Completed', positive],
+  DONE: [Check, 'Done', positive],
+  FAILED: [X, 'Failed', negative],
+  CANCELLED: [X, 'Cancelled', warning],
 } as const
 
 export function StatusBadge({ status }: { status: keyof typeof statuses }) {
