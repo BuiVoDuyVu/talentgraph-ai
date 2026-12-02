@@ -128,8 +128,15 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-02 | TG-021 | v0.2.0 | IN_REVIEW | Remediated all 13 Round 1 findings, restored acyclic module DAG via shared.ports, expanded live PostgreSQL 18 IT and Vitest coverage, and resubmitted for Round 2 verification. |
 | 2026-12-02 | TG-021 | v0.2.0 | REVIEW_PASS | Independent Round 2 audit verified all 13 findings closed (`0` open CRITICAL/HIGH/MEDIUM/LOW, `0` regressions), with 37/37 Maven unit, 22/22 live PostgreSQL 18 IT, and 51/51 Vitest + build passing. See [TG-021 review report](../coordination/tasks/TG-021/REVIEW-REPORT.md). |
 | 2026-12-02 | TG-021 | v0.2.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization and Option 2 temporary implementation delegation. Accepted 21/58, Phase 3 4/5. Recorded lifetime spend USD 0.00. |
+| 2026-12-02 | TG-022 | v0.1.0 | AUTHORIZED | Standing M3.2 roadmap authority, brief v1.0.0, and Product Owner Option 2 temporary implementation delegation at USD 0.00. |
+| 2026-12-02 | TG-022 | v0.1.0 | IMPLEMENTATION_COMPLETE | Implemented DashboardKpiGrid, C1/R1/R4 single-application detail inspection, P2 guest sign-in CTA, mobile role-aware bottom navigation, section jump links, and Dashboards Vitest suite. |
+| 2026-12-02 | TG-022 | v0.1.0 | IN_REVIEW | Submitted to isolated read-only adversarial research subagent (`d7c0c725`) for Round 1 UI, WCAG 2.1 AA, async race, and contract review. |
+| 2026-12-02 | TG-022 | v0.1.0 | CHANGES_REQUESTED | Independent Round 1/2 audits logged Tailwind v3 hex-variable opacity drops, skeleton duplicate landmarks, async inspect/moveStage fences, ARIA landmark semantics, `:focus-visible` outline restoration (`R2-M1`), and post-commit focus restoration (`R2-L1`). |
+| 2026-12-02 | TG-022 | v0.2.0 | IN_REVIEW | Remediated all Round 1 and Round 2 findings, verified compiled CSS and 55/55 Vitest tests, and resubmitted to the isolated reviewer for final verification. |
+| 2026-12-02 | TG-022 | v0.2.0 | REVIEW_PASS | Independent Round 3 audit verified all findings closed (`0` open CRITICAL/HIGH/MEDIUM/LOW), compiled CSS verified, 55/55 Vitest + 37/37 Maven unit + 22/22 live PostgreSQL 18 IT passing, and Live Phase 3 Demo #2 verified across Desktop 1440x960 and Mobile 390x844 (`tg022demo`, clean teardown). See [TG-022 review report](../coordination/tasks/TG-022/REVIEW-REPORT.md) and [Demo #2 evidence](../coordination/tasks/TG-022/DEMO-2-EVIDENCE.md). |
+| 2026-12-02 | TG-022 | v0.2.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization and Option 2 temporary implementation delegation. Accepted 22/58, Phase 3 5/5 COMPLETE. Recorded lifetime spend USD 0.00. |
 
-Accepted task count: 21/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 4/5). Final product acceptance reserved for TG-058.
+Accepted task count: 22/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 5/5 COMPLETE). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

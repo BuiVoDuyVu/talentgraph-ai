@@ -49,6 +49,13 @@ function Shell() {
     desktop.addEventListener('change', resized)
     return () => desktop.removeEventListener('change', resized)
   }, [])
+  const mobileLinks = actor
+    ? [
+        destinations[0],
+        actor.role === 'CANDIDATE' ? destinations[2] : actor.role === 'RECRUITER' ? destinations[3] : destinations[4],
+        destinations[1],
+      ]
+    : [destinations[0], destinations[1]]
   return <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
     <a href="#main-content" className="skip">Skip to main content</a>
     <aside className="side hidden md:block"><Navigation /></aside>
@@ -59,7 +66,7 @@ function Shell() {
       <Navigation close={close} />
     </dialog>
     <div className="min-w-0">
-      <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border bg-surface px-4 md:px-8">
+      <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-2 md:px-8">
         <button ref={trigger} aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-navigation"
           aria-expanded={open} className="grid size-11 place-items-center md:hidden"
           onClick={() => { dialog.current?.showModal(); setOpen(true) }}><Menu aria-hidden="true" /></button>
@@ -68,9 +75,21 @@ function Shell() {
         {actor && <><StatusBadge status={actor.role} /><Button variant="secondary" loading={leaving} onClick={logout}>Sign out</Button></>}
         {logoutError && <span role="alert">Sign-out failed. Try again.</span>}
       </header>
-      <main id="main-content" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:px-8 md:py-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto grid max-w-6xl gap-6 px-4 py-8 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:py-12 md:pb-12">
         <WorkspaceRoutes /><HealthStatusWidget />
       </main>
+      <nav aria-label="Quick navigation"
+        className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-border bg-surface px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+        {mobileLinks.map(([to, label, Icon]) => (
+          <NavLink end to={to} key={`mob-${to}`}
+            className={({ isActive }) =>
+              'flex min-h-11 min-w-16 flex-col items-center justify-center gap-0.5 rounded-r-sm px-2 text-xs font-medium ' +
+              (isActive ? 'bg-lavender text-violet-dark' : 'text-text-secondary hover:bg-surface-subtle')}>
+            <Icon size={16} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
     </div>
   </div>
 }

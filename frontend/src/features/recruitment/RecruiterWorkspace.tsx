@@ -359,7 +359,21 @@ export function RecruiterWorkspace() {
       </div>
     </AlertBanner>}
 
-    <Card>
+    {selectedCompany && (
+      <nav aria-label="Recruiter workspace sections" className="flex flex-wrap items-center justify-between gap-2 rounded-r-md border border-border bg-surface p-3 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface-subtle px-3 font-medium text-violet-dark hover:bg-lavender" href="#rec-companies">Companies</a>
+          <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface-subtle px-3 font-medium text-violet-dark hover:bg-lavender" href="#rec-jobs">
+            {jobsLoading ? 'Job listings' : `Job listings (${jobs.length}${jobCursor ? '+' : ''})`}
+          </a>
+          <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface-subtle px-3 font-medium text-violet-dark hover:bg-lavender" href="#rec-pipeline">Pipeline</a>
+          <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface-subtle px-3 font-medium text-violet-dark hover:bg-lavender" href="#rec-shortlist">Shortlist</a>
+        </div>
+        <span className="text-xs text-text-secondary">Active company: <strong>{selectedCompany.name}</strong></span>
+      </nav>
+    )}
+
+    <Card id="rec-companies">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>Your companies</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -416,7 +430,7 @@ export function RecruiterWorkspace() {
       </form>
     </Card>
 
-    {selectedCompanyId && <Card>
+    {selectedCompanyId && <Card id="rec-jobs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>Company job listings</h2>
         <div className="flex flex-wrap items-center gap-2">

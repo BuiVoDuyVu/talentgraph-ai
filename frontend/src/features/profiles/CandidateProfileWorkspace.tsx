@@ -337,7 +337,14 @@ export function CandidateProfileWorkspace() {
         <Button type="submit" loading={busy}>Create private profile</Button>
       </form>
     </Card> : profile && <>
-      <Card>
+      <nav aria-label="Candidate workspace sections" className="flex flex-wrap items-center gap-2 text-sm">
+        <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-dashboard">Dashboard</a>
+        <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-saved">Saved jobs</a>
+        <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-applications">My applications</a>
+        <a className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender" href="#cand-profile">Profile &amp; provenance</a>
+      </nav>
+      <CandidateApplicationsPanel onCorrelationId={handleActivityCorrelationId} />
+      <Card id="cand-profile">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2>Profile &amp; discovery privacy</h2>
           <div className="flex items-center gap-2">
@@ -436,7 +443,6 @@ export function CandidateProfileWorkspace() {
           <Button type="submit" loading={busy}>Add assertion</Button>
         </form>
       </Card>
-      <CandidateApplicationsPanel onCorrelationId={handleActivityCorrelationId} />
     </>}
     {(profile || correlationId) && (
       <TechnicalDetailsDrawer

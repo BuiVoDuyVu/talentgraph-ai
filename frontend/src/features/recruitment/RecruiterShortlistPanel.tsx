@@ -199,7 +199,7 @@ export function RecruiterShortlistPanel({
     }
   }
 
-  return <Card aria-busy={loading || inspecting}>
+  return <Card id="rec-shortlist" aria-busy={loading || inspecting}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2>Manual shortlist &amp; eligible discovery</h2>

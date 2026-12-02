@@ -243,6 +243,19 @@ export function PublicJobDetail() {
                 <StatusBadge status={job.employmentType} />
               </div>
             </div>
+            {!actor && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-r-sm border border-lavender-border bg-lavender p-3 text-sm text-text-primary">
+                <span>Sign in with a synthetic candidate account to save this job or submit an application.</span>
+                <Link className="inline-flex min-h-11 items-center rounded-r-sm bg-violet px-4 font-medium text-surface hover:bg-violet-dark" to="/auth">
+                  Sign in to apply
+                </Link>
+              </div>
+            )}
+            {actor && actor.role !== 'CANDIDATE' && (
+              <p className="mt-4 rounded-r-sm border border-border bg-surface-subtle p-3 text-sm text-text-secondary">
+                Signed in as {actor.role}. Job saving and applications are available to candidate accounts only.
+              </p>
+            )}
             {actor?.role === 'CANDIDATE' && (
               <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-border py-3">
                 <Button variant="primary" loading={applying} disabled={Boolean(applied) || revisionStale || saving || applying}

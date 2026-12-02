@@ -1,8 +1,8 @@
 # Task board
 
-Snapshot on 2026-12-02. Full Autonomous Development — Final Acceptance Only. Accepted 21/58, Phase 3 4/5, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-02. Full Autonomous Development — Final Acceptance Only. Accepted 22/58, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
-TG-021 v0.2.0 ACCEPTED after Round 2 independent adversarial REVIEW_PASS (`21/58`, Phase 3 `4/5`, `USD 0.00`). Next active task is `TG-022` (Candidate & Recruiter Dashboards + Live Intermediate Technical Demo #2, completing Phase 3) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation. See the [TG-021 implementation report](coordination/tasks/TG-021/IMPLEMENTATION-REPORT.md) and [TG-021 review report](coordination/tasks/TG-021/REVIEW-REPORT.md).
+TG-022 v0.2.0 ACCEPTED after Round 3 independent adversarial REVIEW_PASS and verified Live Phase 3 Intermediate Technical Demo #2 (`22/58`, Phase 3 `5/5 COMPLETE`, `USD 0.00`). Next active task is `TG-023` (Resume Upload & Private Local Object Storage — opening Phase 4 `M4.1 Document Ingestion`) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation. See the [TG-022 implementation report](coordination/tasks/TG-022/IMPLEMENTATION-REPORT.md), [TG-022 review report](coordination/tasks/TG-022/REVIEW-REPORT.md), and [Demo #2 evidence](coordination/tasks/TG-022/DEMO-2-EVIDENCE.md).
 
 ## TG-005 Database Design and ERD
 
@@ -81,13 +81,13 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M3.1 | TG-019 | Company & Job Management | ACCEPTED |
 | M3.1 | TG-020 | Job Applications | ACCEPTED |
 | M3.2 | TG-021 | Recruitment Pipeline | ACCEPTED |
-| M3.2 | TG-022 | Candidate & Recruiter Dashboards | NOT_STARTED |
+| M3.2 | TG-022 | Candidate & Recruiter Dashboards | ACCEPTED |
 
 ## Phase 4 — Resume Processing & AI
 
 | Milestone | ID | Task | Status |
 |---|---|---|---|
-| M4.1 | TG-023 | Resume Upload & Storage | PLANNED |
+| M4.1 | TG-023 | Resume Upload & Storage | NOT_STARTED |
 | M4.1 | TG-024 | Document Parsing | PLANNED |
 | M4.1 | TG-025 | Persistent Processing Jobs | PLANNED |
 | M4.2 | TG-026 | AI Provider Integration | PLANNED |

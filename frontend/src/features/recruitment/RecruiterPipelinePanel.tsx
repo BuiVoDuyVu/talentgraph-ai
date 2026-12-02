@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertBanner } from '../../components/ui/AlertBanner'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { DashboardKpiGrid, isValidDashboardCounts } from '../../components/ui/DashboardKpiGrid'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import {
   ApiFailure,
@@ -32,6 +33,17 @@ const LEGAL_NEXT: Record<ApplicationStage, { stage: ApplicationStage; label: str
 type BusyStageAction = {
   appId: string
   stage: ApplicationStage
+}
+
+function isValidApplicationView(value: unknown): value is ApplicationView {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.applicationId === 'string' &&
+    typeof v.jobId === 'string' &&
+    typeof v.stage === 'string' &&
+    STAGES.includes(v.stage as ApplicationStage)
+  )
 }
 
 function describePipelineError(failure: unknown, fallback: string): string {
@@ -76,6 +88,9 @@ export function RecruiterPipelinePanel({
   const [loading, setLoading] = useState(true)
   const [appsLoading, setAppsLoading] = useState(false)
   const [busyAction, setBusyAction] = useState<BusyStageAction | null>(null)
+  const [inspectingAppId, setInspectingAppId] = useState<string | null>(null)
+  const [selectedApp, setSelectedApp] = useState<ApplicationView | null>(null)
+  const [detailError, setDetailError] = useState('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [needsReload, setNeedsReload] = useState(false)
@@ -83,6 +98,7 @@ export function RecruiterPipelinePanel({
   const allSeqRef = useRef(0)
   const appsSeqRef = useRef(0)
   const mutationSeqRef = useRef(0)
+  const detailSeqRef = useRef(0)
   const jobFilterRef = useRef(jobFilter)
   jobFilterRef.current = jobFilter
   const stageFilterRef = useRef(stageFilter)
@@ -90,8 +106,29 @@ export function RecruiterPipelinePanel({
   const onCidRef = useRef(onCorrelationId)
   onCidRef.current = onCorrelationId
   const commandKeysRef = useRef<Map<string, string>>(new Map())
+  const detailPanelRef = useRef<HTMLElement | null>(null)
+  const lastInspectTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const pendingFocusRestoreRef = useRef(false)
 
   const jobTitles = new Map(jobs.map(j => [j.jobId, j.title]))
+
+  const resetDetails = useCallback((restoreFocus = false) => {
+    detailSeqRef.current++
+    pendingFocusRestoreRef.current = restoreFocus
+    setInspectingAppId(null)
+    setSelectedApp(null)
+    setDetailError('')
+  }, [])
+
+  useEffect(() => {
+    if (selectedApp) {
+      pendingFocusRestoreRef.current = false
+      detailPanelRef.current?.focus()
+    } else if (pendingFocusRestoreRef.current && inspectingAppId === null) {
+      pendingFocusRestoreRef.current = false
+      lastInspectTriggerRef.current?.focus()
+    }
+  }, [selectedApp, inspectingAppId])
 
   const loadApplications = useCallback(async (
     targetCompanyId: string,
@@ -103,6 +140,7 @@ export function RecruiterPipelinePanel({
   ) => {
     const seq = ++appsSeqRef.current
     if (standalone) {
+      resetDetails(false)
       setAppsLoading(true)
       setError('')
       setNotice('')
@@ -142,10 +180,11 @@ export function RecruiterPipelinePanel({
     } finally {
       if (standalone && seq === appsSeqRef.current) setAppsLoading(false)
     }
-  }, [authedFetchWithMeta])
+  }, [authedFetchWithMeta, resetDetails])
 
   const loadAll = useCallback(async (clearNotice = true) => {
     const seq = ++allSeqRef.current
+    resetDetails(false)
     setLoading(true)
     setAppsLoading(false)
     setError('')
@@ -159,8 +198,7 @@ export function RecruiterPipelinePanel({
       ])
       if (seq !== allSeqRef.current) return
       if (dashRes.correlationId) onCidRef.current?.(dashRes.correlationId)
-      const dash = dashRes.data
-      setCounts(dash && typeof dash.submitted === 'number' ? dash : null)
+      setCounts(isValidDashboardCounts(dashRes.data) ? dashRes.data : null)
     } catch (failure) {
       if (seq !== allSeqRef.current) return
       const res = failure instanceof ApiFailure ? failure : null
@@ -169,10 +207,11 @@ export function RecruiterPipelinePanel({
     } finally {
       if (seq === allSeqRef.current) setLoading(false)
     }
-  }, [authedFetchWithMeta, companyId, loadApplications])
+  }, [authedFetchWithMeta, companyId, loadApplications, resetDetails])
 
   useEffect(() => {
     mutationSeqRef.current++
+    detailSeqRef.current++
     setCounts(null)
     setApplications([])
     setAppCursor(null)
@@ -182,6 +221,9 @@ export function RecruiterPipelinePanel({
     jobFilterRef.current = ''
     stageFilterRef.current = ''
     setAppsLoading(false)
+    setInspectingAppId(null)
+    setSelectedApp(null)
+    setDetailError('')
     setNotice('')
     setError('')
     setNeedsReload(false)
@@ -192,11 +234,43 @@ export function RecruiterPipelinePanel({
       allSeqRef.current++
       appsSeqRef.current++
       mutationSeqRef.current++
+      detailSeqRef.current++
     }
   }, [companyId, loadAll])
 
+  async function inspectApplication(applicationId: string, trigger?: HTMLButtonElement | null) {
+    if (inspectingAppId !== null || loading || appsLoading || busyAction !== null) return
+    if (trigger) lastInspectTriggerRef.current = trigger
+    const seq = ++detailSeqRef.current
+    setInspectingAppId(applicationId)
+    setDetailError('')
+    try {
+      const { data: detail, correlationId: cid } = await authedFetchWithMeta<ApplicationView>(
+        `companies/${encodeURIComponent(companyId)}/applications/${encodeURIComponent(applicationId)}`,
+        { method: 'GET' },
+      )
+      if (seq !== detailSeqRef.current) return
+      if (cid) onCidRef.current?.(cid)
+      if (isValidApplicationView(detail)) {
+        setSelectedApp({ ...detail, history: Array.isArray(detail.history) ? detail.history : [] })
+      } else {
+        setSelectedApp(null)
+        setDetailError('Received an unexpected application detail response.')
+      }
+    } catch (failure) {
+      if (seq !== detailSeqRef.current) return
+      const res = failure instanceof ApiFailure ? failure : null
+      if (res?.correlationId) onCidRef.current?.(res.correlationId)
+      setSelectedApp(null)
+      setDetailError(describePipelineError(failure, 'Could not load application details.'))
+    } finally {
+      if (seq === detailSeqRef.current) setInspectingAppId(null)
+    }
+  }
+
   async function moveStage(app: ApplicationView, targetStage: ApplicationStage) {
-    if (busyAction !== null || loading || appsLoading || app.subjectRevoked) return
+    if (busyAction !== null || loading || appsLoading || inspectingAppId !== null || app.subjectRevoked) return
+    resetDetails(false)
     const lSeq = allSeqRef.current
     const mSeq = ++mutationSeqRef.current
     setBusyAction({ appId: app.applicationId, stage: targetStage })
@@ -244,13 +318,13 @@ export function RecruiterPipelinePanel({
     }
   }
 
-  return <Card aria-busy={loading || appsLoading}>
+  return <Card id="rec-pipeline" aria-busy={loading || appsLoading || inspectingAppId !== null}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2>Recruitment pipeline</h2>
         <p className="mt-1 text-xs text-text-secondary">Manual stage transitions only. Workflow fields exclude candidate personal identifiers.</p>
       </div>
-      <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null} onClick={() => void loadAll(true)}>
+      <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null} onClick={() => void loadAll(true)}>
         Reload pipeline
       </Button>
     </div>
@@ -260,28 +334,53 @@ export function RecruiterPipelinePanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>{error}</span>
         {needsReload && (
-          <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null} onClick={() => void loadAll(true)}>
+          <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null} onClick={() => void loadAll(true)}>
             Reload pipeline
           </Button>
         )}
       </div>
     </AlertBanner></div>}
 
-    {loading ? <p className="mt-3" aria-busy="true">Loading pipeline summary…</p>
-      : counts ? (
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">Submitted</dt><dd className="text-xl font-semibold">{counts.submitted}</dd></div>
-          <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">In review</dt><dd className="text-xl font-semibold">{counts.inReview}</dd></div>
-          <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">Offered</dt><dd className="text-xl font-semibold">{counts.offered}</dd></div>
-          <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">Rejected</dt><dd className="text-xl font-semibold">{counts.rejected}</dd></div>
-        </dl>
-      ) : null}
+    <DashboardKpiGrid counts={counts} loading={loading} emptyText="No pipeline summary available yet." />
+
+    {detailError && <div className="mt-3"><AlertBanner tone="error">{detailError}</AlertBanner></div>}
+    {selectedApp && (
+      <section ref={detailPanelRef} tabIndex={-1} aria-labelledby="rec-selected-app-heading"
+        className="mt-4 grid min-w-0 gap-2 rounded-r-md border border-violet-dark bg-surface-subtle p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 id="rec-selected-app-heading" className="font-semibold">Application detail</h3>
+            <p className="break-all font-mono text-xs text-text-secondary">{selectedApp.applicationId}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={selectedApp.stage} />
+            {selectedApp.subjectRevoked && <StatusBadge status="REVOKED" />}
+            <Button variant="secondary" onClick={() => resetDetails(true)}>Close details</Button>
+          </div>
+        </div>
+        <p className="min-w-0 break-all text-xs text-text-secondary">
+          Job: {jobTitles.get(selectedApp.jobId) ?? selectedApp.jobId} · Submitted {selectedApp.submittedAt}
+        </p>
+        {selectedApp.subjectRevoked && (
+          <p className="text-xs font-medium text-warning-text">Application history is frozen (candidate revoked). Read-only.</p>
+        )}
+        {selectedApp.history.length > 0 && (
+          <ol className="mt-1 grid gap-1 border-t border-border pt-2 pl-4 text-xs">
+            {selectedApp.history.map(ev => (
+              <li key={ev.revision}>
+                {ev.priorStage ? `${ev.priorStage} → ` : ''}{ev.stage} ({ev.actorKind}) · {ev.occurredAt}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    )}
 
     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <label htmlFor="rec-job-filter" className="text-sm font-medium">Job</label>
-        <select id="rec-job-filter" className="rounded-r-sm border border-border-strong px-3 py-2 text-sm"
-          disabled={loading || appsLoading || busyAction !== null}
+        <select id="rec-job-filter" className="min-h-11 min-w-0 max-w-full rounded-r-sm border border-border-strong px-3 py-2 text-sm"
+          disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null}
           value={jobFilter}
           onChange={e => {
             const prev = { jobId: jobFilter, stage: stageFilter }
@@ -294,8 +393,8 @@ export function RecruiterPipelinePanel({
         </select>
 
         <label htmlFor="rec-stage-filter" className="text-sm font-medium">Stage</label>
-        <select id="rec-stage-filter" className="rounded-r-sm border border-border-strong px-3 py-2 text-sm"
-          disabled={loading || appsLoading || busyAction !== null}
+        <select id="rec-stage-filter" className="min-h-11 min-w-0 max-w-full rounded-r-sm border border-border-strong px-3 py-2 text-sm"
+          disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null}
           value={stageFilter}
           onChange={e => {
             const prev = { jobId: jobFilter, stage: stageFilter }
@@ -309,13 +408,13 @@ export function RecruiterPipelinePanel({
       </div>
       <div className="flex items-center gap-2">
         {appHasPrior && (
-          <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null}
+          <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null}
             onClick={() => void loadApplications(companyId, jobFilter, stageFilter, undefined, true)}>
             First pipeline page
           </Button>
         )}
         {appCursor && (
-          <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null}
+          <Button variant="secondary" disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null}
             onClick={() => void loadApplications(companyId, jobFilter, stageFilter, appCursor, true)}>
             Next pipeline page
           </Button>
@@ -335,9 +434,9 @@ export function RecruiterPipelinePanel({
             const actions = app.subjectRevoked ? [] : (LEGAL_NEXT[app.stage] ?? [])
             const jobLabel = jobTitles.get(app.jobId) ?? `Job ${app.jobId.slice(0, 8)}…`
             return (
-              <li key={app.applicationId} className="grid gap-2 rounded-r-sm border border-border p-3">
+              <li key={app.applicationId} className="grid min-w-0 gap-2 rounded-r-sm border border-border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-medium">{jobLabel}</span>
                     <span className="ml-2 font-mono text-xs text-text-secondary">
                       App {app.applicationId.slice(0, 8)}…{app.applicationId.slice(-4)}
@@ -346,6 +445,13 @@ export function RecruiterPipelinePanel({
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={app.stage} />
                     {app.subjectRevoked && <StatusBadge status="REVOKED" />}
+                    <Button variant="secondary"
+                      loading={inspectingAppId === app.applicationId}
+                      disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null}
+                      aria-label={`Inspect application ${app.applicationId}`}
+                      onClick={e => void inspectApplication(app.applicationId, e.currentTarget)}>
+                      Inspect details
+                    </Button>
                   </div>
                 </div>
                 <p className="text-xs text-text-secondary">Submitted {app.submittedAt}</p>
@@ -360,7 +466,7 @@ export function RecruiterPipelinePanel({
                       return (
                         <Button key={action.stage} variant={action.variant}
                           loading={isThisLoading}
-                          disabled={loading || appsLoading || busyAction !== null}
+                          disabled={loading || appsLoading || busyAction !== null || inspectingAppId !== null}
                           aria-label={`${action.label} application ${app.applicationId}`}
                           onClick={() => void moveStage(app, action.stage)}>
                           {action.label}

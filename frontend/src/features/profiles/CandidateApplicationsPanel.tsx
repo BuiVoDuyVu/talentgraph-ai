@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertBanner } from '../../components/ui/AlertBanner'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { DashboardKpiGrid, isValidDashboardCounts } from '../../components/ui/DashboardKpiGrid'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import {
   ApiFailure,
@@ -15,6 +16,17 @@ import {
 import { useAuth } from '../auth/AuthProvider'
 
 const STAGES: ApplicationStage[] = ['SUBMITTED', 'IN_REVIEW', 'OFFERED', 'REJECTED']
+
+function isValidApplicationView(value: unknown): value is ApplicationView {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return (
+    typeof v.applicationId === 'string' &&
+    typeof v.jobId === 'string' &&
+    typeof v.stage === 'string' &&
+    STAGES.includes(v.stage as ApplicationStage)
+  )
+}
 
 function describeActivityError(failure: unknown, fallback: string): string {
   const res = failure instanceof ApiFailure ? failure : null
@@ -45,15 +57,41 @@ export function CandidateApplicationsPanel({
   const [savedLoading, setSavedLoading] = useState(false)
   const [appsLoading, setAppsLoading] = useState(false)
   const [busyJobId, setBusyJobId] = useState<string | null>(null)
+  const [inspectingAppId, setInspectingAppId] = useState<string | null>(null)
+  const [selectedApp, setSelectedApp] = useState<ApplicationView | null>(null)
+  const [detailError, setDetailError] = useState('')
   const [error, setError] = useState('')
+
   const allSeqRef = useRef(0)
   const savedSeqRef = useRef(0)
   const appsSeqRef = useRef(0)
+  const detailSeqRef = useRef(0)
   const mountedRef = useRef(true)
   const stageRef = useRef(stageFilter)
   stageRef.current = stageFilter
   const onCidRef = useRef(onCorrelationId)
   onCidRef.current = onCorrelationId
+  const detailPanelRef = useRef<HTMLElement | null>(null)
+  const lastInspectTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const pendingFocusRestoreRef = useRef(false)
+
+  const resetDetails = useCallback((restoreFocus = false) => {
+    detailSeqRef.current++
+    pendingFocusRestoreRef.current = restoreFocus
+    setInspectingAppId(null)
+    setSelectedApp(null)
+    setDetailError('')
+  }, [])
+
+  useEffect(() => {
+    if (selectedApp) {
+      pendingFocusRestoreRef.current = false
+      detailPanelRef.current?.focus()
+    } else if (pendingFocusRestoreRef.current && inspectingAppId === null) {
+      pendingFocusRestoreRef.current = false
+      lastInspectTriggerRef.current?.focus()
+    }
+  }, [selectedApp, inspectingAppId])
 
   const loadSaved = useCallback(async (cursor?: string, standalone = false) => {
     const seq = ++savedSeqRef.current
@@ -99,6 +137,7 @@ export function CandidateApplicationsPanel({
   ) => {
     const seq = ++appsSeqRef.current
     if (standalone) {
+      resetDetails(false)
       setAppsLoading(true)
       setError('')
     }
@@ -134,10 +173,11 @@ export function CandidateApplicationsPanel({
     } finally {
       if (standalone && seq === appsSeqRef.current) setAppsLoading(false)
     }
-  }, [authedFetchWithMeta])
+  }, [authedFetchWithMeta, resetDetails])
 
   const loadAll = useCallback(async () => {
     const seq = ++allSeqRef.current
+    resetDetails(false)
     setLoading(true)
     setError('')
     try {
@@ -148,8 +188,7 @@ export function CandidateApplicationsPanel({
       ])
       if (seq !== allSeqRef.current) return
       if (dashRes.correlationId) onCidRef.current?.(dashRes.correlationId)
-      const dash = dashRes.data
-      setCounts(dash && typeof dash.submitted === 'number' ? dash : null)
+      setCounts(isValidDashboardCounts(dashRes.data) ? dashRes.data : null)
     } catch (failure) {
       if (seq !== allSeqRef.current) return
       const res = failure instanceof ApiFailure ? failure : null
@@ -158,7 +197,7 @@ export function CandidateApplicationsPanel({
     } finally {
       if (seq === allSeqRef.current) setLoading(false)
     }
-  }, [authedFetchWithMeta, loadApplications, loadSaved])
+  }, [authedFetchWithMeta, loadApplications, loadSaved, resetDetails])
 
   useEffect(() => {
     mountedRef.current = true
@@ -168,8 +207,41 @@ export function CandidateApplicationsPanel({
       allSeqRef.current++
       savedSeqRef.current++
       appsSeqRef.current++
+      detailSeqRef.current++
     }
   }, [loadAll])
+
+  async function inspectApplication(applicationId: string, trigger?: HTMLButtonElement | null) {
+    if (inspectingAppId !== null || loading || appsLoading) return
+    if (trigger) lastInspectTriggerRef.current = trigger
+    const seq = ++detailSeqRef.current
+    setInspectingAppId(applicationId)
+    setDetailError('')
+    try {
+      const { data: detail, correlationId: cid } = await authedFetchWithMeta<ApplicationView>(
+        `me/applications/${encodeURIComponent(applicationId)}`,
+        { method: 'GET' },
+      )
+      if (seq !== detailSeqRef.current) return
+      if (cid) onCidRef.current?.(cid)
+      if (isValidApplicationView(detail)) {
+        setSelectedApp({ ...detail, history: Array.isArray(detail.history) ? detail.history : [] })
+      } else {
+        setSelectedApp(null)
+        setDetailError('Received an unexpected application detail response.')
+      }
+    } catch (failure) {
+      if (seq !== detailSeqRef.current) return
+      const res = failure instanceof ApiFailure ? failure : null
+      if (res?.correlationId) onCidRef.current?.(res.correlationId)
+      setSelectedApp(null)
+      setDetailError(res?.status === 404
+        ? 'That application is no longer available.'
+        : describeActivityError(failure, 'Could not load application details.'))
+    } finally {
+      if (seq === detailSeqRef.current) setInspectingAppId(null)
+    }
+  }
 
   async function removeSaved(jobId: string) {
     const seq = ++savedSeqRef.current
@@ -194,27 +266,26 @@ export function CandidateApplicationsPanel({
     {error && <AlertBanner tone="error">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>{error}</span>
-        <Button variant="secondary" disabled={loading || savedLoading || appsLoading || busyJobId !== null} onClick={() => void loadAll()}>Retry activity</Button>
+        <Button variant="secondary" disabled={loading || savedLoading || appsLoading || busyJobId !== null || inspectingAppId !== null} onClick={() => void loadAll()}>
+          Retry activity
+        </Button>
       </div>
     </AlertBanner>}
 
-    <Card aria-busy={loading}>
+    <Card id="cand-dashboard" aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2>Application summary</h2>
-        <Button variant="secondary" disabled={loading || savedLoading || appsLoading || busyJobId !== null} onClick={() => void loadAll()}>Refresh activity</Button>
+        <div>
+          <h2>Application summary</h2>
+          <p className="mt-1 text-xs text-text-secondary">Live stage counts derived from your committed applications.</p>
+        </div>
+        <Button variant="secondary" disabled={loading || savedLoading || appsLoading || busyJobId !== null || inspectingAppId !== null} onClick={() => void loadAll()}>
+          Refresh activity
+        </Button>
       </div>
-      {loading ? <p className="mt-3" aria-busy="true">Loading application summary…</p>
-        : counts ? (
-          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">Submitted</dt><dd className="text-xl font-semibold">{counts.submitted}</dd></div>
-            <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">In review</dt><dd className="text-xl font-semibold">{counts.inReview}</dd></div>
-            <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">Offered</dt><dd className="text-xl font-semibold">{counts.offered}</dd></div>
-            <div className="rounded-r-sm border border-border p-3"><dt className="text-xs text-text-secondary">Rejected</dt><dd className="text-xl font-semibold">{counts.rejected}</dd></div>
-          </dl>
-        ) : <p className="mt-3 text-text-secondary">No application summary available yet.</p>}
+      <DashboardKpiGrid counts={counts} loading={loading} emptyText="No application summary available yet." />
     </Card>
 
-    <Card aria-busy={loading || savedLoading}>
+    <Card id="cand-saved" aria-busy={loading || savedLoading}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>Saved jobs</h2>
         <div className="flex items-center gap-2">
@@ -231,7 +302,7 @@ export function CandidateApplicationsPanel({
         : <ul className="mt-4 grid gap-3">
             {savedJobs.map(job => (
               <li key={job.jobId} className="flex flex-wrap items-center justify-between gap-3 rounded-r-sm border border-border p-3">
-                <div>
+                <div className="min-w-0">
                   <Link className="font-medium text-violet-dark underline" to={`/jobs/${encodeURIComponent(job.jobId)}`}>{job.title}</Link>
                   <p className="text-xs text-text-secondary">{job.location}</p>
                 </div>
@@ -244,13 +315,13 @@ export function CandidateApplicationsPanel({
           </ul>}
     </Card>
 
-    <Card aria-busy={loading || appsLoading}>
+    <Card id="cand-applications" aria-busy={loading || appsLoading || inspectingAppId !== null}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>My applications</h2>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="cand-stage-filter" className="text-sm font-medium">Stage</label>
-          <select id="cand-stage-filter" className="rounded-r-sm border border-border-strong px-3 py-2 text-sm"
-            disabled={loading || appsLoading}
+          <select id="cand-stage-filter" className="min-h-11 min-w-0 max-w-full rounded-r-sm border border-border-strong px-3 py-2 text-sm"
+            disabled={loading || appsLoading || inspectingAppId !== null}
             value={stageFilter}
             onChange={e => {
               const prev = stageFilter
@@ -261,20 +332,62 @@ export function CandidateApplicationsPanel({
             <option value="">All stages</option>
             {STAGES.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
-          {appHasPrior && <Button variant="secondary" disabled={loading || appsLoading} onClick={() => void loadApplications(stageFilter, undefined, true)}>First page</Button>}
-          {appCursor && <Button variant="secondary" disabled={loading || appsLoading} onClick={() => void loadApplications(stageFilter, appCursor, true)}>Next page</Button>}
+          {appHasPrior && <Button variant="secondary" disabled={loading || appsLoading || inspectingAppId !== null} onClick={() => void loadApplications(stageFilter, undefined, true)}>First page</Button>}
+          {appCursor && <Button variant="secondary" disabled={loading || appsLoading || inspectingAppId !== null} onClick={() => void loadApplications(stageFilter, appCursor, true)}>Next page</Button>}
         </div>
       </div>
+      {detailError && <div className="mt-3"><AlertBanner tone="error">{detailError}</AlertBanner></div>}
+      {selectedApp && (
+        <section ref={detailPanelRef} tabIndex={-1} aria-labelledby="cand-selected-app-heading"
+          className="mt-4 grid min-w-0 gap-2 rounded-r-md border border-violet-dark bg-surface-subtle p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h3 id="cand-selected-app-heading" className="font-semibold">Application detail</h3>
+              <p className="break-all font-mono text-xs text-text-secondary">{selectedApp.applicationId}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={selectedApp.stage} />
+              <Button variant="secondary" onClick={() => resetDetails(true)}>Close details</Button>
+            </div>
+          </div>
+          <p className="min-w-0 text-xs text-text-secondary">
+            Job: <Link className="break-all font-mono text-violet-dark underline" to={`/jobs/${encodeURIComponent(selectedApp.jobId)}`}>{selectedApp.jobId}</Link>
+            {' · '}Submitted {selectedApp.submittedAt}
+          </p>
+          {selectedApp.history.length > 0 && (
+            <ol className="mt-1 grid gap-1 border-t border-border pt-2 pl-4 text-xs">
+              {selectedApp.history.map(ev => (
+                <li key={ev.revision}>
+                  {ev.priorStage ? `${ev.priorStage} → ` : ''}{ev.stage} ({ev.actorKind}) · {ev.occurredAt}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
       {loading || appsLoading ? <p className="mt-3" aria-busy="true">Loading applications…</p>
-        : applications.length === 0 ? <p className="mt-3 text-text-secondary">No applications in this view yet.</p>
+        : applications.length === 0 ? (
+          appHasPrior
+            ? <p className="mt-3 text-text-secondary">No applications on this page.</p>
+            : <p className="mt-3 text-text-secondary">No applications in this view yet. <Link className="text-violet-dark underline" to="/">Browse published jobs</Link>.</p>
+        )
         : <ul className="mt-4 grid gap-3">
             {applications.map(app => {
               const history = Array.isArray(app.history) ? app.history : []
               return (
-                <li key={app.applicationId} className="grid gap-2 rounded-r-sm border border-border p-3">
+                <li key={app.applicationId} className="grid min-w-0 gap-2 rounded-r-sm border border-border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link className="font-mono text-sm text-violet-dark underline" to={`/jobs/${encodeURIComponent(app.jobId)}`}>Job {app.jobId.slice(0, 8)}…</Link>
-                    <StatusBadge status={app.stage} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={app.stage} />
+                      <Button variant="secondary"
+                        loading={inspectingAppId === app.applicationId}
+                        disabled={loading || appsLoading || inspectingAppId !== null}
+                        aria-label={`Inspect application ${app.applicationId}`}
+                        onClick={e => void inspectApplication(app.applicationId, e.currentTarget)}>
+                        Inspect details
+                      </Button>
+                    </div>
                   </div>
                   <p className="text-xs text-text-secondary">Submitted {app.submittedAt}</p>
                   {history.length > 0 && (
