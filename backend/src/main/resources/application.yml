@@ -48,6 +48,22 @@ app:
     owner-pseudonym-hmac-key: ${REVOCATION_OWNER_PSEUDONYM_HMAC_KEY:}
   rate-limits:
     upload-per-minute: ${RATE_LIMIT_UPLOAD_PER_MINUTE:3}
+  parser:
+    max-pages: ${PARSER_MAX_PAGES:100}
+    max-pdf-objects: ${PARSER_MAX_PDF_OBJECTS:20000}
+    max-code-points: ${PARSER_MAX_CODE_POINTS:100000}
+    timeout-ms: ${PARSER_TIMEOUT_MS:30000}
+    max-working-buffer-bytes: ${PARSER_MAX_WORKING_BUFFER_BYTES:67108864}
+    max-concurrent-parses: ${PARSER_MAX_CONCURRENT_PARSES:2}
+    max-zip-entries: ${PARSER_MAX_ZIP_ENTRIES:256}
+    max-zip-entry-bytes: ${PARSER_MAX_ZIP_ENTRY_BYTES:8388608}
+    max-zip-total-bytes: ${PARSER_MAX_ZIP_TOTAL_BYTES:33554432}
+    max-expansion-ratio: ${PARSER_MAX_EXPANSION_RATIO:100}
+    min-doc-alnum-with-images: ${PARSER_MIN_DOC_ALNUM_WITH_IMAGES:50}
+    min-image-page-alnum: ${PARSER_MIN_IMAGE_PAGE_ALNUM:20}
+    max-redacted-window-code-points: ${PARSER_MAX_REDACTED_WINDOW_CODE_POINTS:8000}
+    near-duplicate-max-hamming: ${PARSER_NEAR_DUPLICATE_MAX_HAMMING:6}
+    rule-version: ${PARSER_RULE_VERSION:stage1-v2.0.0}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   ai:

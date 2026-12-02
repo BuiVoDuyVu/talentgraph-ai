@@ -1,5 +1,9 @@
 # Change log
 
+## TG-024 accepted on 2026-12-02
+
+Delivered Safe Bounded Java PDF/DOCX Document Parsing (`SafeDocumentParser`, Apache PDFBox `3.0.8` & Apache POI OOXML `5.5.1`, bounded `ThreadPoolExecutor` with worker-side permit release, 3-color DFS PDF active-content scanner, shared `OoxmlSecurityInspector` StAX & CD-vs-LFH ZIP-bomb gate across upload admission and parsing), exact `TG-007` Unicode NFC Normalization & Code-Point PII/Secret Redaction (`TextNormalizer`, `PiiRedactor`), deterministic local **Stage 1 CV Quality Gate** (`Stage1CvQualityGate`, Responsible AI safeguards for scanned/Vietnamese/bilingual/junior/short/divider-formatted CVs, prompt-injection/spam/stuffing/non-resume detection, closed-allowlist `reasonCodes`), and privacy-preserving **Owner-Scoped Exact & Near-Duplicate Detection** (`SimHash64`, `OwnerDuplicateDetector`, `Stage1ScreeningEvaluator`) on `feature/TG-024-document-parsing` under standing authority, `CR-001`, and Option 2 temporary implementation delegation. Isolated adversarial review (`f2fe3c28`) closed all 13 Round 1 findings and 1 Round 2 regression (`R2-MEDIUM-1`, earning Round 3 `REVIEW_PASS`). Verified `75/75` Maven unit, `29/29` live PostgreSQL 18 IT, `57/57` Vitest + typecheck, `TG-024/verify.py`, `verify_cr001.py`, and Gitleaks `0` leaks. Progress is `24/58` (Phase 4 `2/7`), lifetime spend `USD 0.00` / `USD 100.00`. See [TG-024 implementation report](coordination/tasks/TG-024/IMPLEMENTATION-REPORT.md) and [TG-024 review report](coordination/tasks/TG-024/REVIEW-REPORT.md).
+
 ## CR-001 Master Project Update V2.0 applied on 2026-12-02
 
 Implemented Product Owner **Bùi Võ Duy Vũ's** **Master Project Update V2.0** (`CR-001`) on `feature/CR-001-master-update-v2` without resetting any of the `23/58` accepted tasks or mutating any frozen Phase 1 SHA-256 baseline or applied Flyway `V1`–`V6` migration:

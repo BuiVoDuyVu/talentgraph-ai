@@ -88,7 +88,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | Milestone | ID | Task | Status |
 |---|---|---|---|
 | M4.1 | TG-023 | Resume Upload & Storage | ACCEPTED |
-| M4.1 | TG-024 | Document Parsing | NOT_STARTED |
+| M4.1 | TG-024 | Document Parsing | ACCEPTED |
 | M4.1 | TG-025 | Persistent Processing Jobs | PLANNED |
 | M4.2 | TG-026 | AI Provider Integration | PLANNED |
 | M4.2 | TG-027 | Structured Outputs & Validation | PLANNED |

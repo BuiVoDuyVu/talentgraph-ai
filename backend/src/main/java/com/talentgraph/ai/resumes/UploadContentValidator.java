@@ -2,22 +2,21 @@ package com.talentgraph.ai.resumes;
 
 import static com.talentgraph.ai.shared.api.ApiErrorCode.UNSUPPORTED_MEDIA;
 
+import com.talentgraph.ai.resumes.parsing.OoxmlSecurityInspector;
 import com.talentgraph.ai.shared.api.ApiException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 import org.springframework.stereotype.Component;
 
 /**
  * Validates resume extension, declared media type, magic bytes, and bounded container structure
- * before admission (TG-006 / TG-008). Never follows symlinks or writes caller filenames to disk.
+ * before admission (TG-006 / TG-008 / TG-024). Delegates DOCX ZIP + StAX XML security inspection
+ * to OoxmlSecurityInspector so Level 0 admission and Level 1 parsing enforce identical defenses.
  */
 @Component
 public class UploadContentValidator {
@@ -29,6 +28,7 @@ public class UploadContentValidator {
     static final long MAX_ZIP_ENTRY_BYTES = 8L * 1024 * 1024;
     static final long MAX_ZIP_TOTAL_BYTES = 32L * 1024 * 1024;
     static final long MAX_EXPANSION_RATIO = 100L;
+    private static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
 
     private static final byte[] PDF_MAGIC = new byte[]{'%', 'P', 'D', 'F', '-'};
     private static final byte[] ZIP_MAGIC = new byte[]{0x50, 0x4B, 0x03, 0x04};
@@ -53,10 +53,13 @@ public class UploadContentValidator {
     }
 
     public void validateStagedContent(Path stagedFile, String canonicalMediaType, int byteSize) throws IOException {
+        if (stagedFile == null || !Files.isRegularFile(stagedFile, LinkOption.NOFOLLOW_LINKS)) {
+            throw ApiException.invalidField("file");
+        }
         if (MEDIA_PDF.equals(canonicalMediaType)) {
             validatePdfStructure(stagedFile, byteSize);
         } else if (MEDIA_DOCX.equals(canonicalMediaType)) {
-            validateDocxStructure(stagedFile, byteSize);
+            validateDocxStructure(stagedFile);
         } else {
             throw new ApiException(UNSUPPORTED_MEDIA, null);
         }
@@ -64,13 +67,12 @@ public class UploadContentValidator {
 
     private void validatePdfStructure(Path file, int byteSize) throws IOException {
         byte[] header = new byte[5];
-        try (InputStream in = Files.newInputStream(file)) {
+        try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             int read = in.readNBytes(header, 0, 5);
             if (read < 5 || !matchesPrefix(header, PDF_MAGIC)) {
                 throw new ApiException(UNSUPPORTED_MEDIA, null);
             }
         }
-        // Check tail (up to last 2048 bytes) for %%EOF structural trailer.
         int tailLen = Math.min(byteSize, 2048);
         byte[] tail = new byte[tailLen];
         try (var ch = Files.newByteChannel(file)) {
@@ -90,72 +92,25 @@ public class UploadContentValidator {
         }
     }
 
-    private void validateDocxStructure(Path file, int compressedSize) throws IOException {
-        byte[] header = new byte[4];
-        try (InputStream in = Files.newInputStream(file)) {
-            int read = in.readNBytes(header, 0, 4);
-            if (read < 4 || !matchesPrefix(header, ZIP_MAGIC)) {
-                throw new ApiException(UNSUPPORTED_MEDIA, null);
-            }
+    private void validateDocxStructure(Path file) throws IOException {
+        byte[] bytes;
+        try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+            bytes = in.readNBytes(MAX_FILE_BYTES + 1);
         }
-
-        Set<String> seenEntries = new HashSet<>();
-        boolean hasContentTypes = false;
-        boolean hasDocumentXml = false;
-        long totalUncompressed = 0L;
-        int entryCount = 0;
-        byte[] buf = new byte[8192];
-
-        try (ZipInputStream zis = new ZipInputStream(Files.newInputStream(file))) {
-            ZipEntry entry;
-            while ((entry = zis.getNextEntry()) != null) {
-                entryCount++;
-                if (entryCount > MAX_ZIP_ENTRIES) {
-                    throw ApiException.invalidField("file");
-                }
-                String name = entry.getName();
-                if (name == null || name.isBlank()
-                        || name.indexOf('\0') >= 0
-                        || name.startsWith("/") || name.startsWith("\\")
-                        || name.contains("..") || name.contains("\\")
-                        || name.contains(":")) {
-                    throw ApiException.invalidField("file");
-                }
-                String lower = name.toLowerCase(Locale.ROOT);
-                if (!seenEntries.add(lower)) {
-                    throw ApiException.invalidField("file");
-                }
-                // Reject macro-bearing or active-content OOXML packages.
-                if (lower.endsWith("vbaproject.bin") || lower.contains("activex/")) {
-                    throw ApiException.invalidField("file");
-                }
-                if ("[Content_Types].xml".equals(name)) {
-                    hasContentTypes = true;
-                } else if ("word/document.xml".equals(name)) {
-                    hasDocumentXml = true;
-                }
-
-                long entryBytes = 0L;
-                int r;
-                while ((r = zis.read(buf)) != -1) {
-                    entryBytes += r;
-                    totalUncompressed += r;
-                    if (entryBytes > MAX_ZIP_ENTRY_BYTES || totalUncompressed > MAX_ZIP_TOTAL_BYTES) {
-                        throw ApiException.invalidField("file");
-                    }
-                    if (compressedSize > 0 && totalUncompressed > (long) compressedSize * MAX_EXPANSION_RATIO) {
-                        throw ApiException.invalidField("file");
-                    }
-                }
-                zis.closeEntry();
-            }
-        } catch (ApiException e) {
-            throw e;
-        } catch (IOException | IllegalArgumentException corruptZip) {
+        if (bytes.length > MAX_FILE_BYTES) {
             throw ApiException.invalidField("file");
         }
-
-        if (!hasContentTypes || !hasDocumentXml) {
+        if (bytes.length < 4 || !matchesPrefix(bytes, ZIP_MAGIC)) {
+            throw new ApiException(UNSUPPORTED_MEDIA, null);
+        }
+        try {
+            OoxmlSecurityInspector.InspectionFailure failure = OoxmlSecurityInspector.inspect(
+                    bytes, MAX_ZIP_ENTRIES, MAX_ZIP_ENTRY_BYTES, MAX_ZIP_TOTAL_BYTES, MAX_EXPANSION_RATIO, false);
+            if (failure != null) {
+                throw ApiException.invalidField("file");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             throw ApiException.invalidField("file");
         }
     }
