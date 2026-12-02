@@ -1,6 +1,6 @@
 # Current shared workspace handoff
 
-2026-12-01 · Full Autonomous Development — Final Acceptance Only.
+2026-12-02 · Full Autonomous Development — Final Acceptance Only.
 
 TG-016 v0.2.0 ACCEPTED. Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00. See the [independent review](tasks/TG-016/REVIEW-REPORT.md) and [implementation report](tasks/TG-016/IMPLEMENTATION-REPORT.md).
 
@@ -8,7 +8,9 @@ TG-017 v0.2.0 ACCEPTED (17/58 — Phase 2 7/7 COMPLETE). Antigravity issued Roun
 
 TG-018 v0.2.0 ACCEPTED (18/58 — Phase 3 1/5). Isolated read-only adversarial review (`1f3cf828`) issued Round 2 `REVIEW_PASS` after all 14 Round 1 findings (`2 CRITICAL`, `5 HIGH`, `6 MEDIUM`, `1 LOW`) and 2 polish items were remediated and verified (`35/35` Maven unit, `14/14` live PostgreSQL 18 IT, `39/39` Vitest + Vite build, Gitleaks `0` leaks). Recorded lifetime spend USD 0.00. See the [TG-018 review report](tasks/TG-018/REVIEW-REPORT.md) and [TG-018 implementation report](tasks/TG-018/IMPLEMENTATION-REPORT.md).
 
-TG-019 v0.2.0 ACCEPTED (19/58 — Phase 3 2/5). Isolated read-only adversarial review (`ed044e1e`) issued Round 2 `REVIEW_PASS` after all 15 Round 1 findings (`2 CRITICAL`, `4 HIGH`, `6 MEDIUM`, `3 LOW`) and 2 polish notes were remediated and verified (`35/35` Maven unit, `16/16` live PostgreSQL 18 IT including concurrent publish-vs-suppress & publish-vs-disable races, `43/43` Vitest + Vite build, Gitleaks `0` leaks). Recorded lifetime spend USD 0.00. Advancing into `TG-020` (Job Applications) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation while Codex is on weekly ChatGPT Plus cooldown (`resetTime = 2026-12-07T00:49:00+07:00`). See the [TG-019 review report](tasks/TG-019/REVIEW-REPORT.md) and [TG-019 implementation report](tasks/TG-019/IMPLEMENTATION-REPORT.md).
+TG-019 v0.2.0 ACCEPTED (19/58 — Phase 3 2/5). Isolated read-only adversarial review (`ed044e1e`) issued Round 2 `REVIEW_PASS` after all 15 Round 1 findings (`2 CRITICAL`, `4 HIGH`, `6 MEDIUM`, `3 LOW`) and 2 polish notes were remediated and verified (`35/35` Maven unit, `16/16` live PostgreSQL 18 IT including concurrent publish-vs-suppress & publish-vs-disable races, `43/43` Vitest + Vite build, Gitleaks `0` leaks). Recorded lifetime spend USD 0.00. See the [TG-019 review report](tasks/TG-019/REVIEW-REPORT.md) and [TG-019 implementation report](tasks/TG-019/IMPLEMENTATION-REPORT.md).
+
+TG-020 v0.3.0 ACCEPTED (20/58 — Phase 3 3/5, M3.1 COMPLETE). Isolated read-only adversarial review (`eb8b7bbe`) closed all 10 Round 1 findings (`3 HIGH`, `4 MEDIUM`, `3 LOW`) and 2 Round 2 findings (`R2-HIGH-1` cross-tab job-card reset & `R2-LOW-1`), issuing Round 3 `REVIEW_PASS` (`36/36` Maven unit, `19/19` live PostgreSQL 18 IT including 3 concurrency races, `48/48` Vitest + Vite build, Gitleaks `0` leaks). Recorded lifetime spend USD 0.00. Advancing into `TG-021` (Recruitment Pipeline & Manual Shortlist, M3.2) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation while Codex is on weekly ChatGPT Plus cooldown (`resetTime = 2026-12-07T00:49:00+07:00`). See the [TG-020 review report](tasks/TG-020/REVIEW-REPORT.md) and [TG-020 implementation report](tasks/TG-020/IMPLEMENTATION-REPORT.md).
 
 ## Earlier recovery checkpoints
 

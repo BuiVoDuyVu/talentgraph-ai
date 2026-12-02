@@ -37,6 +37,7 @@ export type RetrievalMode = "HYBRID" | "SEMANTIC_ONLY" | "KEYWORD_FALLBACK" | "K
 export type ExperienceBand = 'ENTRY' | 'MID' | 'SENIOR'
 export type EmploymentType = 'INTERN' | 'FULL_TIME' | 'PART_TIME' | 'CONTRACT'
 export type JobState = 'DRAFT' | 'PUBLISHED' | 'CLOSED'
+export type ApplicationStage = 'SUBMITTED' | 'IN_REVIEW' | 'OFFERED' | 'REJECTED'
 export type RequirementPriority = 'REQUIRED' | 'PREFERRED'
 export type FactType = 'SKILL' | 'EXPERIENCE' | 'EDUCATION' | 'PROJECT' | 'CERTIFICATE' | 'LANGUAGE'
 export type AssertionStatus = 'SUPPORTED' | 'CONFIRMED_MISSING'
@@ -160,4 +161,30 @@ export interface JobModerationResultView {
   contentRevision: number
   clearedContentRevision: number | null
   auditId: string
+}
+
+
+export interface StageEventView {
+  revision: number
+  priorStage: ApplicationStage | null
+  stage: ApplicationStage
+  actorKind: 'CANDIDATE' | 'RECRUITER'
+  occurredAt: string
+}
+
+export interface ApplicationView {
+  applicationId: string
+  jobId: string
+  stage: ApplicationStage
+  revision: number
+  submittedAt: string
+  subjectRevoked: boolean
+  history: StageEventView[]
+}
+
+export interface DashboardCounts {
+  submitted: number
+  inReview: number
+  offered: number
+  rejected: number
 }

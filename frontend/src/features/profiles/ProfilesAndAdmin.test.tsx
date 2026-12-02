@@ -73,6 +73,9 @@ it('creates a private profile, blocks unverified opt-in, converts D2 provenance 
     if (url === `/api/v1/profile/facts/${secondFact.factId}` && init?.method === 'DELETE') {
       return new Response(null, { status: 204, headers: { ETag: '"8"' } })
     }
+    if (url === '/api/v1/me/dashboard') return Response.json({ submitted: 0, inReview: 0, offered: 0, rejected: 0 })
+    if (url.startsWith('/api/v1/saved-jobs')) return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    if (url.startsWith('/api/v1/me/applications')) return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
     throw new Error('Unexpected fetch: ' + url + ' ' + init?.method)
   })
   vi.stubGlobal('fetch', fetcher)
@@ -122,6 +125,9 @@ it('renders retry recovery and correlationId drawer on profile load failure and 
       return Response.json({ status: 409, errorCode: 'REVISION_CONFLICT', message: 'Conflict',
         correlationId: 'cid-409', timestamp: '2026-12-01T00:00:00Z', path: '/api/v1/profile', retryable: false }, { status: 409 })
     }
+    if (url === '/api/v1/me/dashboard') return Response.json({ submitted: 0, inReview: 0, offered: 0, rejected: 0 })
+    if (url.startsWith('/api/v1/saved-jobs')) return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    if (url.startsWith('/api/v1/me/applications')) return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
     throw new Error('Unexpected fetch: ' + url)
   })
   vi.stubGlobal('fetch', fetcher)

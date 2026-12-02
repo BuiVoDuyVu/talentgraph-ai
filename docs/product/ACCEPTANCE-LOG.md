@@ -112,8 +112,17 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-01 | TG-019 | v0.2.0 | IN_REVIEW | Remediated all 15 Round 1 findings, expanded live PostgreSQL 18 concurrency/security IT and Vitest coverage, and resubmitted to the isolated reviewer for Round 2 verification. |
 | 2026-12-01 | TG-019 | v0.2.0 | REVIEW_PASS | Independent Round 2 audit verified all 15 findings closed (`0` open CRITICAL/HIGH/MEDIUM, `0` regressions), with 35/35 Maven unit, 16/16 live PostgreSQL 18 IT, and 43/43 Vitest + build passing. See [TG-019 review report](../coordination/tasks/TG-019/REVIEW-REPORT.md). |
 | 2026-12-01 | TG-019 | v0.2.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization and Option 2 temporary implementation delegation. Accepted 19/58, Phase 3 2/5. Recorded lifetime spend USD 0.00. |
+| 2026-12-01 | TG-020 | v0.1.0 | AUTHORIZED | Standing M3.1 roadmap authority, brief v1.0.0, and Product Owner Option 2 temporary implementation delegation at USD 0.00. |
+| 2026-12-01 | TG-020 | v0.1.0 | IMPLEMENTATION_COMPLETE | Implemented saved jobs, apply-v1 SHA-256 idempotent job application submission, closure serialization, candidate application history, dashboard counts, and P2/C1 UI. |
+| 2026-12-01 | TG-020 | v0.1.0 | IN_REVIEW | Submitted to isolated read-only adversarial research subagent (`eb8b7bbe`) for Round 1 contract, concurrency, security, and UI review. |
+| 2026-12-01 | TG-020 | v0.1.0 | CHANGES_REQUESTED | Independent Round 1 audit logged 10 findings (3 HIGH, 4 MEDIUM, 3 LOW) including A1 lock ordering under profile revocation, incarnation-bound cursor scope, bodyless saved-job validation, PublicJobDetail hydration/navigation resets, and CandidateApplicationsPanel async/error recovery. |
+| 2026-12-02 | TG-020 | v0.2.0 | IN_REVIEW | Remediated all 10 Round 1 findings, expanded live PostgreSQL 18 IT and Vitest coverage, and resubmitted to the isolated reviewer for Round 2 verification. |
+| 2026-12-02 | TG-020 | v0.2.0 | CHANGES_REQUESTED | Independent Round 2 audit verified all 10 Round 1 findings closed and identified 1 frontend regression (R2-HIGH-1: clearing job card on cross-tab actor arrival) and 1 low polish item (R2-LOW-1). |
+| 2026-12-02 | TG-020 | v0.3.0 | IN_REVIEW | Fixed R2-HIGH-1 and R2-LOW-1 with a BroadcastChannel cross-tab regression test and resubmitted for Round 3 verification. |
+| 2026-12-02 | TG-020 | v0.3.0 | REVIEW_PASS | Independent Round 3 audit verified all findings closed (`0` open CRITICAL/HIGH/MEDIUM/LOW, `0` regressions), with 36/36 Maven unit, 19/19 live PostgreSQL 18 IT, and 48/48 Vitest + build passing. See [TG-020 review report](../coordination/tasks/TG-020/REVIEW-REPORT.md). |
+| 2026-12-02 | TG-020 | v0.3.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization and Option 2 temporary implementation delegation. Accepted 20/58, Phase 3 3/5 (M3.1 COMPLETE). Recorded lifetime spend USD 0.00. |
 
-Accepted task count: 19/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 2/5). Final product acceptance reserved for TG-058.
+Accepted task count: 20/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 3/5). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

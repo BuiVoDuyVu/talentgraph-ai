@@ -15,6 +15,7 @@ import {
   type ProfileFact,
 } from '../../lib/api'
 import { useAuth } from '../auth/AuthProvider'
+import { CandidateApplicationsPanel } from './CandidateApplicationsPanel'
 
 const BANDS: ExperienceBand[] = ['ENTRY', 'MID', 'SENIOR']
 const FACT_TYPES: FactType[] = ['SKILL', 'EXPERIENCE', 'EDUCATION', 'PROJECT', 'CERTIFICATE', 'LANGUAGE']
@@ -55,6 +56,10 @@ export function CandidateProfileWorkspace() {
   const [assertionStatus, setAssertionStatus] = useState<AssertionStatus>('SUPPORTED')
   const [skillId, setSkillId] = useState('')
   const [taxonomyVersion, setTaxonomyVersion] = useState('v1')
+
+  const handleActivityCorrelationId = useCallback((cid: string | null) => {
+    if (cid) setCorrelationId(cid)
+  }, [])
 
   const syncProfileState = useCallback((data: Profile, etag: string | null) => {
     const normalized: Profile = { ...data, facts: Array.isArray(data?.facts) ? data.facts : [] }
@@ -431,6 +436,7 @@ export function CandidateProfileWorkspace() {
           <Button type="submit" loading={busy}>Add assertion</Button>
         </form>
       </Card>
+      <CandidateApplicationsPanel onCorrelationId={handleActivityCorrelationId} />
     </>}
     {(profile || correlationId) && (
       <TechnicalDetailsDrawer

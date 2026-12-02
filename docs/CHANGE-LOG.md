@@ -1,5 +1,9 @@
 # Change log
 
+## TG-020 accepted on 2026-12-02
+
+Delivered Saved Jobs, `apply-v1` SHA-256 Idempotent Job Application Submission with closure serialization, Candidate Application History, Candidate Dashboard Counts, and P2/C1 UI on `feature/TG-020-job-applications` under standing authority and Option 2 temporary implementation delegation. Isolated adversarial review (`eb8b7bbe`) closed all 10 Round 1 findings and 2 Round 2 findings (`REVIEW_PASS` Round 3). Verified `36/36` Maven unit, `19/19` live PostgreSQL 18 IT (including 3 concurrency races and D1 purge/recreation cursor boundaries), `48/48` Vitest + Vite build, `TG-020/verify.py`, and Gitleaks `0` leaks. Progress is `20/58` (Phase 3 `3/5`, M3.1 COMPLETE), lifetime spend `USD 0.00`. See [TG-020 implementation report](coordination/tasks/TG-020/IMPLEMENTATION-REPORT.md) and [TG-020 review report](coordination/tasks/TG-020/REVIEW-REPORT.md).
+
 ## TG-019 accepted on 2026-12-01
 
 Delivered Company Membership, Job Lifecycle, Synchronous Job Search Projection, Public Job Directory & Details, Admin Company/Job Moderation, and P1/P2/R1/R2/A1/A2 UI on `feature/TG-019-company-job-management` under standing authority and Option 2 temporary implementation delegation. Isolated adversarial review (`ed044e1e`) closed all 15 Round 1 findings (`REVIEW_PASS` Round 2). Verified `35/35` Maven unit, `16/16` live PostgreSQL 18 IT (including two-connection concurrency races), `43/43` Vitest + Vite build, `TG-019/verify.py`, and Gitleaks `0` leaks. Progress is `19/58` (Phase 3 `2/5`), lifetime spend `USD 0.00`. See [TG-019 implementation report](coordination/tasks/TG-019/IMPLEMENTATION-REPORT.md) and [TG-019 review report](coordination/tasks/TG-019/REVIEW-REPORT.md).

@@ -5,22 +5,53 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { TechnicalDetailsDrawer } from '../../components/ui/TechnicalDetailsDrawer'
-import { ApiFailure, apiFetchWithMeta, type CompanyPublic, type JobPublic } from '../../lib/api'
+import {
+  ApiFailure,
+  apiFetchWithMeta,
+  type ApplicationView,
+  type CompanyPublic,
+  type JobPublic,
+  type Page,
+} from '../../lib/api'
+import { useAuth } from '../auth/AuthProvider'
 
 export function PublicJobDetail() {
   const { jobId } = useParams<{ jobId: string }>()
+  const { actor, authedFetchWithMeta } = useAuth()
   const [job, setJob] = useState<JobPublic | null>(null)
   const [company, setCompany] = useState<CompanyPublic | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState('')
   const [correlationId, setCorrelationId] = useState<string | null>(null)
+  const [loadGeneration, setLoadGeneration] = useState(0)
   const seqRef = useRef(0)
+  const candidateSeqRef = useRef(0)
+
+  const [saved, setSaved] = useState(false)
+  const [applied, setApplied] = useState<ApplicationView | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const [actionNotice, setActionNotice] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [revisionStale, setRevisionStale] = useState(false)
+  const [showWorkspaceLink, setShowWorkspaceLink] = useState(false)
+  const intentKeyRef = useRef<{ jobId: string; rev: number; key: string } | null>(null)
 
   const load = useCallback(async () => {
     if (!jobId) return
     const seq = ++seqRef.current
-    setLoading(true); setError(''); setNotFound(false); setCorrelationId(null)
+    candidateSeqRef.current++
+    setLoading(true)
+    setError('')
+    setNotFound(false)
+    setRevisionStale(false)
+    setActionError('')
+    setActionNotice('')
+    setShowWorkspaceLink(false)
+    setSaving(false)
+    setApplying(false)
+    setCorrelationId(null)
     try {
       const { data, correlationId: cid } = await apiFetchWithMeta<JobPublic>(`jobs/${encodeURIComponent(jobId)}`, { method: 'GET' })
       if (seq !== seqRef.current) return
@@ -33,6 +64,7 @@ export function PublicJobDetail() {
       if (seq !== seqRef.current) return
       setJob({ ...data, requirements: Array.isArray(data.requirements) ? data.requirements : [] })
       setCompany(compRes.data)
+      setLoadGeneration(g => g + 1)
     } catch (failure) {
       if (seq !== seqRef.current) return
       const res = failure instanceof ApiFailure ? failure : null
@@ -49,15 +81,146 @@ export function PublicJobDetail() {
   }, [jobId])
 
   useEffect(() => {
+    setJob(null)
+    setCompany(null)
+  }, [jobId])
+
+  useEffect(() => {
+    candidateSeqRef.current++
+    setSaved(false)
+    setApplied(null)
+    setSaving(false)
+    setApplying(false)
+    setActionNotice('')
+    setActionError('')
+    setRevisionStale(false)
+    setShowWorkspaceLink(false)
+    intentKeyRef.current = null
+  }, [jobId, actor?.accountId])
+
+  useEffect(() => {
     void load()
-    return () => { seqRef.current++ }
+    return () => {
+      seqRef.current++
+      candidateSeqRef.current++
+    }
   }, [load])
+
+  useEffect(() => {
+    if (!job || job.jobId !== jobId || actor?.role !== 'CANDIDATE') return
+    const lSeq = seqRef.current
+    const hSeq = ++candidateSeqRef.current
+    const activeJobId = job.jobId
+    void (async () => {
+      const [savedRes, appsRes] = await Promise.allSettled([
+        authedFetchWithMeta<Page<JobPublic>>('saved-jobs?limit=100', { method: 'GET' }),
+        authedFetchWithMeta<Page<ApplicationView>>('me/applications?limit=100', { method: 'GET' }),
+      ])
+      if (lSeq !== seqRef.current || hSeq !== candidateSeqRef.current) return
+      if (savedRes.status === 'fulfilled' && Array.isArray(savedRes.value.data?.items)) {
+        setSaved(savedRes.value.data.items.some(item => item.jobId === activeJobId))
+      }
+      if (appsRes.status === 'fulfilled' && Array.isArray(appsRes.value.data?.items)) {
+        const existing = appsRes.value.data.items.find(
+          item => item.jobId === activeJobId && typeof item.applicationId === 'string' && typeof item.stage === 'string',
+        ) ?? null
+        setApplied(existing)
+      }
+    })()
+  }, [job, jobId, loadGeneration, actor?.accountId, actor?.role, authedFetchWithMeta])
+
+  async function toggleSave() {
+    if (!job || saving || applying) return
+    const lSeq = seqRef.current
+    const mSeq = ++candidateSeqRef.current
+    setSaving(true); setActionError(''); setActionNotice(''); setShowWorkspaceLink(false)
+    const nextSaved = !saved
+    try {
+      const { correlationId: cid } = await authedFetchWithMeta<void>(`saved-jobs/${encodeURIComponent(job.jobId)}`, {
+        method: nextSaved ? 'PUT' : 'DELETE',
+      })
+      if (lSeq !== seqRef.current || mSeq !== candidateSeqRef.current) return
+      if (cid) setCorrelationId(cid)
+      setSaved(nextSaved)
+      setActionNotice(nextSaved ? 'Job saved to your candidate workspace.' : 'Job removed from your saved list.')
+    } catch (failure) {
+      if (lSeq !== seqRef.current || mSeq !== candidateSeqRef.current) return
+      const res = failure instanceof ApiFailure ? failure : null
+      setCorrelationId(res?.correlationId ?? null)
+      if (res?.status === 409 && res.detail?.errorCode === 'INVALID_STATE') {
+        setShowWorkspaceLink(true)
+        setActionError('Create your synthetic candidate profile before saving jobs.')
+      } else if (res?.status === 404) {
+        setActionError('This job is no longer available to save.')
+      } else {
+        setActionError('Could not update saved job state.')
+      }
+    } finally {
+      if (lSeq === seqRef.current && mSeq === candidateSeqRef.current) setSaving(false)
+    }
+  }
+
+  async function submitApplication() {
+    if (!job || saving || applying || Boolean(applied) || revisionStale) return
+    const lSeq = seqRef.current
+    const mSeq = ++candidateSeqRef.current
+    setApplying(true); setActionError(''); setActionNotice(''); setRevisionStale(false); setShowWorkspaceLink(false)
+    if (!intentKeyRef.current || intentKeyRef.current.jobId !== job.jobId || intentKeyRef.current.rev !== job.contentRevision) {
+      intentKeyRef.current = { jobId: job.jobId, rev: job.contentRevision, key: crypto.randomUUID() }
+    }
+    try {
+      const { data: app, correlationId: cid } = await authedFetchWithMeta<ApplicationView>(`jobs/${encodeURIComponent(job.jobId)}/applications`, {
+        method: 'POST',
+        idempotencyKey: intentKeyRef.current.key,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contentRevision: job.contentRevision }),
+      })
+      if (lSeq !== seqRef.current || mSeq !== candidateSeqRef.current) return
+      if (cid) setCorrelationId(cid)
+      if (app && typeof app.applicationId === 'string' && typeof app.stage === 'string') {
+        setApplied(app)
+        setActionNotice('Application submitted and recorded in your history.')
+      } else {
+        setActionError('Received an unexpected application response. Check your candidate workspace.')
+        setShowWorkspaceLink(true)
+      }
+    } catch (failure) {
+      if (lSeq !== seqRef.current || mSeq !== candidateSeqRef.current) return
+      const res = failure instanceof ApiFailure ? failure : null
+      setCorrelationId(res?.correlationId ?? null)
+      if (res?.status === 409 && res.detail?.errorCode === 'INVALID_STATE') {
+        setShowWorkspaceLink(true)
+        setActionError('Create your synthetic candidate profile before applying.')
+      } else if (res?.status === 409 && res.detail?.errorCode === 'REVISION_CONFLICT') {
+        setRevisionStale(true)
+        setActionError('This listing was updated after you opened it. Reload the job before applying.')
+      } else if (res?.status === 409 && res.detail?.errorCode === 'INTENT_CONFLICT') {
+        setShowWorkspaceLink(true)
+        setActionError('You already submitted an application to this job with different intent. Check your candidate workspace.')
+      } else if (res?.status === 404) {
+        setActionError('This job is no longer open for new applications.')
+      } else {
+        setActionError('Could not submit application. Try again.')
+      }
+    } finally {
+      if (lSeq === seqRef.current && mSeq === candidateSeqRef.current) setApplying(false)
+    }
+  }
 
   return <div className="grid gap-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h1>Job details</h1>
       <Link className="text-violet-dark underline" to="/">Back to job directory</Link>
     </div>
+
+    {actionNotice && <AlertBanner tone="success">{actionNotice}</AlertBanner>}
+    {actionError && <AlertBanner tone="error">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>{actionError}</span>
+        {revisionStale && <Button variant="secondary" disabled={loading || saving || applying} onClick={() => void load()}>Reload job</Button>}
+        {showWorkspaceLink && <Link className="underline" to="/candidate">Go to candidate workspace</Link>}
+      </div>
+    </AlertBanner>}
 
     {loading ? <Card aria-busy="true"><p>Loading job details…</p></Card>
       : notFound ? <Card>
@@ -80,6 +243,23 @@ export function PublicJobDetail() {
                 <StatusBadge status={job.employmentType} />
               </div>
             </div>
+            {actor?.role === 'CANDIDATE' && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-border py-3">
+                <Button variant="primary" loading={applying} disabled={Boolean(applied) || revisionStale || saving || applying}
+                  onClick={() => void submitApplication()}>
+                  {applied ? 'Application submitted' : 'Apply to job'}
+                </Button>
+                <Button variant="secondary" loading={saving} disabled={saving || applying} onClick={() => void toggleSave()}>
+                  {saved ? 'Remove saved job' : 'Save job'}
+                </Button>
+                {applied && (
+                  <span className="flex items-center gap-2 text-sm">
+                    <StatusBadge status={applied.stage} />
+                    <Link className="text-violet-dark underline" to="/candidate">Track in workspace</Link>
+                  </span>
+                )}
+              </div>
+            )}
             <p className="mt-3 whitespace-pre-line text-sm text-text-secondary">{company.description}</p>
             <section className="mt-5 grid gap-2">
               <h3 className="font-semibold">Role description</h3>

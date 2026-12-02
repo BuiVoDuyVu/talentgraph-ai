@@ -43,6 +43,19 @@ public final class ContractValidation {
         }
     }
 
+    public static void requireEmptyBody(HttpServletRequest request) {
+        if (request == null) {
+            return;
+        }
+        try {
+            if (request.getInputStream().read() != -1) {
+                throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
+            }
+        } catch (java.io.IOException invalid) {
+            throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
+        }
+    }
+
     public static UUID requireUuid(JsonNode node, String field) {
         UUID parsed = optionalUuid(node, field);
         if (parsed == null) {

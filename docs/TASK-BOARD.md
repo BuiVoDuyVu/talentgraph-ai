@@ -1,8 +1,8 @@
 # Task board
 
-Snapshot on 2026-12-01. Full Autonomous Development — Final Acceptance Only. Accepted 19/58, Phase 3 2/5, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-02. Full Autonomous Development — Final Acceptance Only. Accepted 20/58, Phase 3 3/5 (M3.1 COMPLETE), Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
-TG-019 v0.2.0 ACCEPTED after Round 2 independent adversarial REVIEW_PASS (`19/58`, Phase 3 `2/5`, `USD 0.00`). Next active task is `TG-020` (Job Applications) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation. See the [TG-019 implementation report](coordination/tasks/TG-019/IMPLEMENTATION-REPORT.md) and [TG-019 review report](coordination/tasks/TG-019/REVIEW-REPORT.md).
+TG-020 v0.3.0 ACCEPTED after Round 3 independent adversarial REVIEW_PASS (`20/58`, Phase 3 `3/5`, M3.1 COMPLETE, `USD 0.00`). Next active task is `TG-021` (Recruitment Pipeline & Manual Shortlist, M3.2) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation. See the [TG-020 implementation report](coordination/tasks/TG-020/IMPLEMENTATION-REPORT.md) and [TG-020 review report](coordination/tasks/TG-020/REVIEW-REPORT.md).
 
 ## TG-005 Database Design and ERD
 
@@ -79,8 +79,8 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 |---|---|---|---|
 | M3.1 | TG-018 | Candidate & Recruiter Profiles | ACCEPTED |
 | M3.1 | TG-019 | Company & Job Management | ACCEPTED |
-| M3.1 | TG-020 | Job Applications | NOT_STARTED |
-| M3.2 | TG-021 | Recruitment Pipeline | PLANNED |
+| M3.1 | TG-020 | Job Applications | ACCEPTED |
+| M3.2 | TG-021 | Recruitment Pipeline | NOT_STARTED |
 | M3.2 | TG-022 | Candidate & Recruiter Dashboards | PLANNED |
 
 ## Phase 4 — Resume Processing & AI
