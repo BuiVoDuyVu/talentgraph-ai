@@ -28,6 +28,7 @@
 | 2026-12-01 | TG-018 v0.2.0 delegated technical acceptance (Phase 3 1/5) | USD 0.00 | USD 0 recorded | Round 2 independent adversarial review passed (35/35 Maven unit, 14/14 live PostgreSQL 18 IT, 39/39 Vitest, Gitleaks 0 leaks). Accepted 18/58. Recorded lifetime spend USD 0.00. |
 | 2026-12-01 | TG-019 v0.2.0 delegated technical acceptance (Phase 3 2/5) | USD 0.00 | USD 0 recorded | Round 2 independent adversarial review passed (35/35 Maven unit, 16/16 live PostgreSQL 18 IT, 43/43 Vitest, Gitleaks 0 leaks). Accepted 19/58. Recorded lifetime spend USD 0.00. |
 | 2026-12-02 | TG-020 v0.3.0 delegated technical acceptance (Phase 3 3/5, M3.1 COMPLETE) | USD 0.00 | USD 0 recorded | Round 3 independent adversarial review passed (36/36 Maven unit, 19/19 live PostgreSQL 18 IT, 48/48 Vitest, Gitleaks 0 leaks). Accepted 20/58. Recorded lifetime spend USD 0.00. |
+| 2026-12-02 | TG-021 v0.2.0 delegated technical acceptance (Phase 3 4/5) | USD 0.00 | USD 0 recorded | Round 2 independent adversarial review passed (37/37 Maven unit, 22/22 live PostgreSQL 18 IT, 51/51 Vitest, Gitleaks 0 leaks). Accepted 21/58. Recorded lifetime spend USD 0.00. |
 
 Lifetime ceiling USD 10. Recorded remaining allowance USD 10. Billing has not been independently reconciled. Approved spend for this task is USD 0. Before any paid use, reconcile billing and outstanding reservations, present the estimate, maximum exposure and remaining allowance, and obtain explicit owner approval. The [budget policy](product/BUDGET-POLICY.md) defines envelopes, taxes and ambiguous charges.
 

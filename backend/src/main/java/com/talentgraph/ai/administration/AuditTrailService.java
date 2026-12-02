@@ -3,6 +3,7 @@ package com.talentgraph.ai.administration;
 import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.KeysetCursor;
 import com.talentgraph.ai.shared.api.PageResponse;
+import com.talentgraph.ai.shared.ports.AuditEventRecorder;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -25,7 +26,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class AuditTrailService {
+public class AuditTrailService implements AuditEventRecorder {
     public record AuditView(
             UUID auditId,
             String action,
@@ -102,7 +103,7 @@ public class AuditTrailService {
         StringBuilder sql = new StringBuilder("""
                 SELECT id, action_type, reason_code, occurred_at, correlation_id, target_type, target_ref
                 FROM audit_event_redacted
-                WHERE 1 = 1
+                WHERE reason_code IS NOT NULL
                 """);
         List<Object> params = new ArrayList<>();
         if (action != null) {

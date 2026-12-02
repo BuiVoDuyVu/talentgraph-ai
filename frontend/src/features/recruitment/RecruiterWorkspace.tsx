@@ -15,6 +15,8 @@ import {
   type RequirementPriority,
 } from '../../lib/api'
 import { useAuth } from '../auth/AuthProvider'
+import { RecruiterPipelinePanel } from './RecruiterPipelinePanel'
+import { RecruiterShortlistPanel } from './RecruiterShortlistPanel'
 
 const BANDS: ExperienceBand[] = ['ENTRY', 'MID', 'SENIOR']
 const TYPES: EmploymentType[] = ['INTERN', 'FULL_TIME', 'PART_TIME', 'CONTRACT']
@@ -78,6 +80,10 @@ export function RecruiterWorkspace() {
 
   const selectedCompany = companies.find(c => c.companyId === selectedCompanyId) ?? null
 
+  const handleChildCorrelationId = useCallback((cid: string | null) => {
+    if (cid) setCorrelationId(cid)
+  }, [])
+
   const syncCompanyEditForm = useCallback((company: CompanyView | null) => {
     setEditCompanyName(company?.name ?? '')
     setEditCompanyDesc(company?.description ?? '')
@@ -125,9 +131,13 @@ export function RecruiterWorkspace() {
       setCompanyHasPrior(Boolean(cursor))
       const desired = preferredId !== undefined ? preferredId : selectedCompanyRef.current
       const chosen = items.find(c => c.companyId === desired) ?? items[0] ?? null
+      const switching = (chosen?.companyId ?? null) !== selectedCompanyRef.current
       setSelectedCompanyId(chosen?.companyId ?? null)
       syncCompanyEditForm(chosen)
       if (chosen) {
+        if (switching) {
+          setJobs([]); setJobCursor(null); setJobHasPrior(false)
+        }
         await loadJobs(chosen.companyId)
       } else {
         setJobs([]); setJobCursor(null); setJobHasPrior(false)
@@ -535,6 +545,12 @@ export function RecruiterWorkspace() {
         <Button type="submit" loading={busy}>{editingJobId ? 'Save job changes' : 'Create draft job'}</Button>
       </form>
     </Card>}
+    {selectedCompanyId && (
+      <>
+        <RecruiterPipelinePanel key={`pipe-${selectedCompanyId}`} companyId={selectedCompanyId} jobs={jobs} onCorrelationId={handleChildCorrelationId} />
+        <RecruiterShortlistPanel key={`short-${selectedCompanyId}`} companyId={selectedCompanyId} onCorrelationId={handleChildCorrelationId} />
+      </>
+    )}
     {(selectedCompany || correlationId) && (
       <TechnicalDetailsDrawer revision={selectedCompany?.revision} correlationId={correlationId ?? undefined} />
     )}

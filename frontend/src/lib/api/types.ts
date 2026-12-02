@@ -188,3 +188,17 @@ export interface DashboardCounts {
   offered: number
   rejected: number
 }
+
+export interface ProjectedSkill {
+  canonicalSkillId: string
+  taxonomyVersion: string
+  value: string
+}
+
+export interface ProfileProjection {
+  profileId: string
+  headline: string
+  location: string | null
+  experienceBand: ExperienceBand | null
+  skills: ProjectedSkill[]
+}

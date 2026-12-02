@@ -114,6 +114,15 @@ it('creates and edits company, creates and edits job with structured requirement
     if (url === `/api/v1/companies/${companyId}/jobs/${jobId}/close`) {
       return Response.json({ ...createdJob, state: 'CLOSED', rowRevision: 2, closedAt: '2026-12-01T15:05:00Z' })
     }
+    if (url === `/api/v1/companies/${companyId}/dashboard`) {
+      return Response.json({ submitted: 0, inReview: 0, offered: 0, rejected: 0 })
+    }
+    if (url.startsWith(`/api/v1/companies/${companyId}/applications`)) {
+      return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    }
+    if (url.startsWith(`/api/v1/companies/${companyId}/shortlist`)) {
+      return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } })
+    }
     throw new Error('Unexpected fetch: ' + url + ' ' + init?.method)
   })
   vi.stubGlobal('fetch', fetcher)

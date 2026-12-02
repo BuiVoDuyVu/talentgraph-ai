@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
+import type { ComponentPropsWithoutRef } from 'react'
 
 const frame = 'min-h-32 rounded-r-lg border border-border bg-surface p-6 shadow-card'
-export function Card({ children }: { children: ReactNode }) {
-  return <section className={frame}>{children}</section>
+export function Card({ children, className, ...props }: ComponentPropsWithoutRef<'section'>) {
+  return <section {...props} className={className ? `${frame} ${className}` : frame}>{children}</section>
 }
 export function SkeletonCard() {
   return <section className={frame} aria-busy="true" aria-label="Loading content">

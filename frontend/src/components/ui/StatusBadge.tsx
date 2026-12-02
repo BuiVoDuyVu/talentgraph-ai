@@ -29,6 +29,7 @@ const statuses = {
   CONTRACT: [ListFilter, 'Contract', neutral],
   REQUIRED: [Check, 'Required', accent],
   PREFERRED: [CircleHelp, 'Preferred', neutral],
+  REVOKED: [X, 'History frozen', warning],
 } as const
 
 export function StatusBadge({ status }: { status: keyof typeof statuses }) {

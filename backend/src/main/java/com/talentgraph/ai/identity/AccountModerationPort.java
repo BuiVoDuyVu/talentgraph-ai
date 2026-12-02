@@ -46,6 +46,37 @@ public class AccountModerationPort {
         verifyLiveActorAndSession(principal, acctRows.isEmpty() ? null : acctRows.getFirst());
     }
 
+    /**
+     * Locks caller account and an optional subject candidate account in deterministic unsigned PostgreSQL UUID order
+     * (TG-005), re-verifies caller account and session liveness, and returns whether the subject is an enabled CANDIDATE.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean requireLiveAndCheckCandidateEnabled(AuthenticatedPrincipal actor, UUID subjectAccountId) {
+        if (subjectAccountId == null) {
+            requireLiveUnderLock(actor, false);
+            return false;
+        }
+        AccountSnapshot actorRow;
+        AccountSnapshot subjectRow;
+        if (actor.accountId().equals(subjectAccountId)) {
+            var rows = lockAccount(actor.accountId(), false);
+            actorRow = rows.isEmpty() ? null : rows.getFirst();
+            subjectRow = actorRow;
+        } else if (compareUnsigned(actor.accountId(), subjectAccountId) < 0) {
+            var aRows = lockAccount(actor.accountId(), false);
+            var sRows = lockAccount(subjectAccountId, false);
+            actorRow = aRows.isEmpty() ? null : aRows.getFirst();
+            subjectRow = sRows.isEmpty() ? null : sRows.getFirst();
+        } else {
+            var sRows = lockAccount(subjectAccountId, false);
+            var aRows = lockAccount(actor.accountId(), false);
+            actorRow = aRows.isEmpty() ? null : aRows.getFirst();
+            subjectRow = sRows.isEmpty() ? null : sRows.getFirst();
+        }
+        verifyLiveActorAndSession(actor, actorRow);
+        return subjectRow != null && subjectRow.enabled() && subjectRow.role() == ActorRole.CANDIDATE;
+    }
+
     private void verifyLiveActorAndSession(AuthenticatedPrincipal principal, AccountSnapshot account) {
         if (account == null || !account.enabled()
                 || account.role() != principal.role()
@@ -94,7 +125,7 @@ public class AccountModerationPort {
             var rows = lockAccount(targetAccountId, true);
             actorRow = rows.isEmpty() ? null : rows.getFirst();
             targetRow = actorRow;
-        } else if (actor.accountId().compareTo(targetAccountId) < 0) {
+        } else if (compareUnsigned(actor.accountId(), targetAccountId) < 0) {
             var aRows = lockAccount(actor.accountId(), false);
             var tRows = lockAccount(targetAccountId, true);
             actorRow = aRows.isEmpty() ? null : aRows.getFirst();
@@ -142,5 +173,10 @@ public class AccountModerationPort {
         return db.query(
                 "SELECT id, role, enabled, session_epoch FROM account WHERE id = ? " + lockClause,
                 this::mapRow, id);
+    }
+
+    private static int compareUnsigned(UUID a, UUID b) {
+        int msb = Long.compareUnsigned(a.getMostSignificantBits(), b.getMostSignificantBits());
+        return msb != 0 ? msb : Long.compareUnsigned(a.getLeastSignificantBits(), b.getLeastSignificantBits());
     }
 }

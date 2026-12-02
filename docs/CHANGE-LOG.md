@@ -1,5 +1,9 @@
 # Change log
 
+## TG-021 accepted on 2026-12-02
+
+Delivered Recruiter Application Pipeline, Idempotent Manual Stage Transitions (with D1 pre/post-purge freeze, replay-before-revision precedence, and atomic redacted audit), Company Dashboard Counts, Manual Shortlist, Eligible Profile Projection, acyclic `shared.ports` SPIs, and `R4`/`R5` UI on `feature/TG-021-recruitment-pipeline` under standing authority and Option 2 temporary implementation delegation. Isolated adversarial review (`412154e7`) closed all 13 Round 1 findings (`REVIEW_PASS` Round 2). Verified `37/37` Maven unit, `22/22` live PostgreSQL 18 IT, `51/51` Vitest + Vite build, `TG-021/verify.py` (with automated acyclic module DAG verification), and Gitleaks `0` leaks. Progress is `21/58` (Phase 3 `4/5`), lifetime spend `USD 0.00`. See [TG-021 implementation report](coordination/tasks/TG-021/IMPLEMENTATION-REPORT.md) and [TG-021 review report](coordination/tasks/TG-021/REVIEW-REPORT.md).
+
 ## TG-020 accepted on 2026-12-02
 
 Delivered Saved Jobs, `apply-v1` SHA-256 Idempotent Job Application Submission with closure serialization, Candidate Application History, Candidate Dashboard Counts, and P2/C1 UI on `feature/TG-020-job-applications` under standing authority and Option 2 temporary implementation delegation. Isolated adversarial review (`eb8b7bbe`) closed all 10 Round 1 findings and 2 Round 2 findings (`REVIEW_PASS` Round 3). Verified `36/36` Maven unit, `19/19` live PostgreSQL 18 IT (including 3 concurrency races and D1 purge/recreation cursor boundaries), `48/48` Vitest + Vite build, `TG-020/verify.py`, and Gitleaks `0` leaks. Progress is `20/58` (Phase 3 `3/5`, M3.1 COMPLETE), lifetime spend `USD 0.00`. See [TG-020 implementation report](coordination/tasks/TG-020/IMPLEMENTATION-REPORT.md) and [TG-020 review report](coordination/tasks/TG-020/REVIEW-REPORT.md).
