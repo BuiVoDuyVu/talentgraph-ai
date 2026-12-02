@@ -1,11 +1,15 @@
 package com.talentgraph.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.talentgraph.ai.aiusage.config.AiBudgetProperties;
+import com.talentgraph.ai.aiusage.config.AiBudgetProperties.BudgetAlertLevel;
 import com.talentgraph.ai.shared.config.AppProperties;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -19,12 +23,12 @@ class AiBudgetPropertiesTest {
             .withPropertyValues("app.cors.allowed-origins=http://localhost:5173");
 
     @Test
-    void startsWithMockAndBoundedBudget() {
+    void startsWithMockAndBoundedUsd100Budget() {
         runner.run(context -> {
             var budget = context.getBean(AiBudgetProperties.class);
             assertThat(budget.providerMode()).isEqualTo("mock");
             assertThat(budget.paidDispatchEnabled()).isFalse();
-            assertThat(budget.lifetimeCapUsd().toPlainString()).isEqualTo("10.000000");
+            assertThat(budget.lifetimeCapUsd().toPlainString()).isEqualTo("100.000000");
             assertThat(budget.extractionModel()).isEqualTo("gpt-4o-mini");
             assertThat(budget.embeddingModel()).isEqualTo("text-embedding-3-small");
             assertThat(budget.embeddingDimensions()).isEqualTo(1536);
@@ -32,10 +36,63 @@ class AiBudgetPropertiesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"app.ai.lifetime-cap-usd=10.000001", "app.ai.lifetime-cap-usd=0",
-            "app.ai.lifetime-cap-usd=-1", "app.ai.provider-mode=unknown", "app.ai.paid-dispatch-enabled=true",
+    @ValueSource(strings = {"app.ai.lifetime-cap-usd=10.000000", "app.ai.lifetime-cap-usd=50.000000",
+            "app.ai.lifetime-cap-usd=100.000000"})
+    void acceptsValidCapsUpToUsd100(String property) {
+        runner.withPropertyValues(property).run(context -> {
+            assertThat(context).hasNotFailed();
+            var budget = context.getBean(AiBudgetProperties.class);
+            assertThat(budget.lifetimeCapUsd()).isPositive();
+            assertThat(budget.lifetimeCapUsd()).isLessThanOrEqualTo(AiBudgetProperties.MAX_LIFETIME_CAP_USD);
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"app.ai.lifetime-cap-usd=100.000001", "app.ai.lifetime-cap-usd=100.0000001",
+            "app.ai.lifetime-cap-usd=0", "app.ai.lifetime-cap-usd=-1", "app.ai.provider-mode=unknown",
+            "app.ai.paid-dispatch-enabled=true",
             "app.cors.allowed-origins=http://localhost:5173,https://*.example"})
     void rejectsUnsafeConfigurationAtStartup(String property) {
         runner.withPropertyValues(property).run(context -> assertThat(context).hasFailed());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0.000000,NONE,false",
+            "24.999999,NONE,false",
+            "25.000000,ALERT_25,false",
+            "49.999999,ALERT_25,false",
+            "50.000000,ALERT_50,false",
+            "74.999999,ALERT_50,false",
+            "75.000000,ALERT_75,false",
+            "89.999999,ALERT_75,false",
+            "90.000000,ALERT_90,false",
+            "99.999999,ALERT_90,false",
+            "100.000000,HARD_STOP_100,true",
+            "100.000001,HARD_STOP_100,true"
+    })
+    void evaluatesDeterministicAlertThresholdsAndHardStop(
+            String exposureUsd, BudgetAlertLevel expectedLevel, boolean expectedHardStop) {
+        var budget = new AiBudgetProperties(
+                "mock", false, new BigDecimal("100.000000"),
+                "gpt-4o-mini", "text-embedding-3-small", 1536);
+        BigDecimal exposure = new BigDecimal(exposureUsd);
+        assertThat(budget.evaluateAlertLevel(exposure)).isEqualTo(expectedLevel);
+        assertThat(budget.isHardStopReached(exposure)).isEqualTo(expectedHardStop);
+    }
+
+    @Test
+    void evaluatesThresholdsProportionallyForLowerConfiguredCapAndRejectsNegativeExposure() {
+        var budget = new AiBudgetProperties(
+                "mock", false, new BigDecimal("20.000000"),
+                "gpt-4o-mini", "text-embedding-3-small", 1536);
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("4.999999"))).isEqualTo(BudgetAlertLevel.NONE);
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("5.000000"))).isEqualTo(BudgetAlertLevel.ALERT_25);
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("18.000000"))).isEqualTo(BudgetAlertLevel.ALERT_90);
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("20.000000"))).isEqualTo(BudgetAlertLevel.HARD_STOP_100);
+        assertThatThrownBy(() -> budget.evaluateAlertLevel(new BigDecimal("-0.000001")))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> budget.evaluateAlertLevel(null))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

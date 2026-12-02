@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Document ID | TG-001 / PRD |
-| Version | 0.3.0 |
-| Date | 2026-11-29 |
-| Status | TG-001 v0.3.0 ACCEPTED; v0.2.0 acceptance retained |
+| Version | 2.0.0 (`CR-001` Master Project Update V2.0; preserves `0.3.0` / `0.2.0` accepted history) |
+| Date | 2026-12-02 |
+| Status | V2.0.0 Authorized by Product Owner (Master Project Update V2.0 / `CR-001`); TG-001 v0.3.0 & v0.2.0 acceptance retained |
 | Owner | Bùi Võ Duy Vũ (Product Owner) |
-| Scope | Portfolio and synthetic-data demonstration |
-| Related documents | MVP-SCOPE.md; PRODUCT-ROADMAP.md |
+| Scope | Enterprise-oriented AI Recruitment MVP Prototype (Synthetic-Data Demonstration) |
+| Related documents | MVP-SCOPE.md; PRODUCT-ROADMAP.md; BUDGET-POLICY.md; [CR-001](../change-requests/CR-001-MASTER-UPDATE-V2.0.md); [SRS V2.0 Addendum](../requirements/SRS-V2-ADDENDUM.md) |
 
 ## 1. Vision and problem statement
 
@@ -104,7 +104,7 @@ Priority: M = MVP must-have; A = advanced. Detailed stories and use cases are de
 - BR-07: Recruiter-facing retrieval is limited to synthetic demo data. No automated shortlist, rejection, offer or real-world eligibility decision. Human users control simulated workflow transitions.
 - BR-08: Send only needed professional content to the provider; redact direct identifiers before calls where feasible; prohibit genuine resumes in public demo. No secrets, raw CV content or personal identifiers in logs, repository or telemetry.
 - BR-09: Deduplication is scoped to authorized ownership and processing/model versions. Retrying a job must not create duplicate domain outputs. Provider calls may still be repeated after ambiguous failures; record those risks.
-- BR-10: Paid AI is off by default in development/CI; use fixtures and mocks. Explicitly enable controlled local experiments with synthetic inputs, quota and usage logging. Total incremental project spending must not exceed USD 10 over the project lifetime, including AI, hosting, taxes and fees. Paid calls require explicit approval and conservative reservation of worst-case cost. Provider alerts are not assumed to enforce a hard cap.
+- BR-10: Paid AI is off by default in development/CI; use fixtures and mocks. Explicitly enable controlled local experiments with synthetic inputs, quota and usage logging. Total incremental project spending must not exceed **USD 100.00** over the project lifetime (upgraded from USD 10.00 under Master Project Update V2.0 / `CR-001`, including AI, cloud/storage, security/performance testing, tooling, taxes and fees; alerts at 25/50/75/90% and hard stop at 100%). Paid calls require explicit Product Owner approval and conservative reservation of worst-case cost. Provider alerts are not assumed to enforce a hard cap.
 - BR-11: Deletion must cover source documents, parsed content, derived records, vectors and cache entries, with minimal redacted audit records and documented backup expiry. Exact retention periods are open decisions.
 
 ## 7. Non-functional requirements
@@ -161,7 +161,7 @@ Local-first development and reproducible local release. Public deployment is opt
 | Schema, API, embedding text, provider/model/version | TG-005/006/007/009; benchmark actual choices |
 | Matching unknown handling / fairness | TG-034/042; no real hiring deployment |
 | Local machine and hosting capacity | Verify in Phase 2/8; no purchase yet |
-| Cost | Lifetime incremental project budget USD 10; see BUDGET-POLICY.md; prices and billing not verified in this task |
+| Cost | Lifetime incremental project budget **USD 100.00** (`CR-001`, raised from historical USD 10.00); see `BUDGET-POLICY.md` v2.0.0; recorded spend USD 0.00; paid dispatch disabled by default |
 
 ## 11. TG-001 acceptance and change control
 
@@ -174,6 +174,17 @@ Local-first development and reproducible local release. Public deployment is opt
 
 On 2026-11-29 the Product Owner accepted TG-001 v0.2.0 and subsequently accepted the TG-001 v0.3.0 amendment and TG-002 v0.2.0 requirements baseline. The acceptance log records subsequent task status.
 
-## Budget amendment (v0.3.0)
+## Budget amendment (v0.3.0 — Historical)
 
-The owner imposed a USD 10 total incremental project cap on 2026-11-29. This amendment supersedes earlier API-only budget and paid-hosting assumptions. Previously purchased subscriptions and existing equipment are treated as sunk resources; no new subscription is authorized. A local Docker Compose demo, documentation and video satisfy the deployment goal if no suitable free public hosting exists. All other functional requirements and task IDs remain unchanged. See BUDGET-POLICY.md.
+The owner imposed a USD 10 total incremental project cap on 2026-11-29 (retained as historical baseline; superseded by V2.0.0 below).
+
+## Master Project Update V2.0 (`CR-001`, 2026-12-02)
+
+Product Owner **Bùi Võ Duy Vũ** officially upgraded TalentGraph AI to an **Enterprise-oriented AI Recruitment MVP Prototype with Scalable Architecture, Responsible AI and Security by Design**:
+
+1. **Priority Hierarchy:** Correctness/Security/Privacy > Product Quality/Business Value > AI Accuracy/Explainability/Fairness > Reliability/Maintainability > Scalability/Performance > Cost Optimization > Development Speed.
+2. **Updated Lifetime Budget Cap (`ADR-013`):** Hard maximum lifetime additional budget raised from `USD 10.00` to **`USD 100.00`** (maximum limit including taxes/fees, NOT a spending target), enforced via forward-only Flyway `V7`, Spring `AiBudgetProperties`, and atomic ledger alerts at **25%, 50%, 75%, 90%** with a **100% hard stop**. Proposed envelopes: AI API & Embeddings (`USD 25`), AI Evaluation (`USD 15`), Cloud & Storage (`USD 10`), Security & Performance Testing (`USD 10`), Development Tooling (`USD 5`), Reserve (`USD 35`). Mock AI (`USD 0.00`) remains default; paid calls still require explicit Product Owner approval.
+3. **New MVP Core Feature — Two-Stage CV Screening Pipeline (`ADR-014`, `ADR-015`, `ADR-016`, `FR-24`–`FR-33`):**
+   - **Stage 1 (CV Quality Gate — `Resumes`):** Local deterministic file security, Java PDFBox/POI text extraction, readability/empty/non-resume/spam/keyword-stuffing/prompt-injection screening, and privacy-preserving owner-scoped exact SHA-256 + normalized-text + SimHash near-duplicate detection BEFORE any paid AI call. Uncertain, scanned, multilingual (Vietnamese/English), short, junior, or unusually formatted resumes route to `NEEDS_REVIEW` or candidate resubmission — NEVER automatic spam rejection or automatic candidate rejection.
+   - **Stage 2 (Talent Matching Engine — `Discovery` + `AI Usage`):** Runs ONLY on `VALID` or human-approved resumes using tiered AI Levels 0–3, job-specific explainable ranking, explicit `UNKNOWN` vs `CONFIRMED_MISSING` attribution, and zero sensitive-attribute ranking.
+4. **Enterprise Verification & Standards Alignment:** See [`SRS-V2-ADDENDUM.md`](../requirements/SRS-V2-ADDENDUM.md) (`FR-24`–`FR-33`, ISO/IEC 25010:2023 `NFR-01`–`NFR-14`, OWASP ASVS 5.0 L2 / API / LLM, ISO/IEC 27001:2022, NIST AI RMF, WCAG 2.2 AA), [`ARCHITECTURE-V2-DIAGRAMS.md`](../architecture/ARCHITECTURE-V2-DIAGRAMS.md), and [`CR-001-MASTER-UPDATE-V2.0.md`](../change-requests/CR-001-MASTER-UPDATE-V2.0.md). All **58 task IDs (`TG-001`–`TG-058`)** remain unchanged.

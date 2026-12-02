@@ -2,11 +2,13 @@
 
 2026-12-02 · Full Autonomous Development — Final Acceptance Only.
 
-## Product Owner directive V2.0 for the TG-024 handoff
+## Product Owner directive V2.0 (`CR-001`) applied — Ready for TG-024
 
-The [Software Engineering Directive V2.0](SOFTWARE-ENGINEERING-DIRECTIVE-v2.0.md) raises the approved lifetime additional budget to USD 100 including taxes and fees. Recorded spend at TG-023 acceptance was USD 0.00. Existing runtime configuration and applied migrations still reflect the previous limit. Antigravity holds implementation ownership under Option 2 and authors the versioned brief. The budget change needs a forward-only migration, runtime guard and configuration updates, regression tests and revised acceptance criteria. Preserve existing ledger entries and historical migrations. Keep paid dispatch disabled by default.
-
-The next brief should allocate the local CV Quality Gate to Resumes, job-specific matching to Discovery and provider cost enforcement to AI Usage. Preserve review or resubmission for uncertain documents, synthetic-only evaluation, and the prohibition on automatic candidate rejection and sensitive-characteristic ranking. TG-024 was NOT_STARTED at this handoff. The new directive has been received; implementation, evaluation and independent review remain pending.
+**`CR-001` (Master Project Update V2.0)** has been implemented on `feature/CR-001-master-update-v2` under Product Owner **Bùi Võ Duy Vũ's** [Software Engineering Directive V2.0](SOFTWARE-ENGINEERING-DIRECTIVE-v2.0.md) and [CR-001](../change-requests/CR-001-MASTER-UPDATE-V2.0.md):
+- Forward-only Flyway **`V7__budget_v2_and_cv_screening.sql`** raises `project_budget.cap_usd` and `budget_envelope.authorized_ceiling` from `USD 10.00` to **`USD 100.00`** (`ADR-013`) while preserving applied `V1`–`V6` untouched, and creates `cv_screening_result` (`Resumes`, `ADR-014`/`ADR-016`) with D1/D2 cleanup integration.
+- `AiBudgetProperties` enforces `USD 100.000000` ceiling and exact `25%/50%/75%/90%/100%` alert/hard-stop evaluation; `application.yml`, `.env*`, `docker-compose.yml`, and `.github/workflows/ci.yml` stay synced with `AI_PROVIDER_MODE=mock`, `AI_PAID_DISPATCH_ENABLED=false`, and `USD 0.00` spend.
+- V2.0 addenda (`ADRS-V2.md`, `ARCHITECTURE-V2-DIAGRAMS.md`, `SRS-V2-ADDENDUM.md`, `API-CONTRACT-V2-ADDENDUM.md`, `UI-UX-SPEC-V2-ADDENDUM.md`) preserve all 6 frozen Phase 1 SHA-256 baselines and all 58 task IDs (`23/58` accepted).
+- Next active task: **`TG-024`** (Safe Java PDF/DOCX Document Parsing + Stage 1 CV Quality Gate + Owner-Scoped Exact & Near-Duplicate Detection) under Antigravity Option 2 temporary implementation delegation while Codex is on weekly ChatGPT Plus cooldown (`resetTime = 2026-12-07T00:49:00+07:00`).
 
 TG-016 v0.2.0 ACCEPTED. Antigravity issued Round 2 REVIEW_PASS with all four findings closed at commit `13ef6b7800e2d78bee1d40f1420f978ba50c2d57` on `feature/TG-016-auth-rbac`. Codex recorded delegated technical acceptance under standing Product Owner roadmap authorization. Accepted 16/58, Phase 2 6/7. Recorded lifetime spend USD 0.00. See the [independent review](tasks/TG-016/REVIEW-REPORT.md) and [implementation report](tasks/TG-016/IMPLEMENTATION-REPORT.md).
 

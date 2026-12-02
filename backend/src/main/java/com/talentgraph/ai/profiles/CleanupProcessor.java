@@ -232,44 +232,48 @@ public class CleanupProcessor {
                     if (key != null && !objectKeys.contains(key)) {
                         objectKeys.add(key);
                     }
-                    // 3. prelock processing_job -> extraction
-                    resumeLifecycle.prelockDerivedForResume((UUID) row[0]);
                 }
-                // 4. prelock profile_fact (id ASC) then delete children in FK-safe order: profile_fact -> extraction -> processing_job
+                // 3. prelock processing_job -> cv_screening_result -> extraction strictly table-by-table
+                resumeLifecycle.prelockDerivedForProfile(claimed.targetId());
+                // 4. prelock profile_fact (id ASC) then delete children in FK-safe order without re-locking
                 db.queryForList("SELECT id FROM profile_fact WHERE profile_id = ? ORDER BY id ASC FOR UPDATE",
                         UUID.class, claimed.targetId());
                 db.update("DELETE FROM profile_fact WHERE profile_id = ?", claimed.targetId());
-                for (Object[] row : resumeRows) {
-                    resumeLifecycle.purgeDerivedForResume((UUID) row[0]);
-                }
+                resumeLifecycle.purgeDerivedForProfile(claimed.targetId());
                 // 5. saved_job -> shortlist (after profile_fact, before cleanup)
                 applicationPurge.deleteProfileRecruitmentLinks(claimed.targetId());
             } else if ("RESUME".equals(claimed.targetScope())) {
-                var resumeKeys = db.queryForList(
-                        "SELECT object_key FROM resume WHERE id = ? FOR UPDATE",
-                        String.class, claimed.targetId());
-                for (String key : resumeKeys) {
+                var resumeRows = db.query(
+                        "SELECT profile_id, object_key FROM resume WHERE id = ? FOR UPDATE",
+                        (rs, i) -> new Object[]{rs.getObject(1, UUID.class), rs.getString(2)},
+                        claimed.targetId());
+                UUID ownerProfileId = claimed.profileId();
+                for (Object[] row : resumeRows) {
+                    if (ownerProfileId == null) {
+                        ownerProfileId = (UUID) row[0];
+                    }
+                    String key = (String) row[1];
                     if (key != null && !objectKeys.contains(key)) {
                         objectKeys.add(key);
                     }
                 }
-                // Prelock processing_job -> extraction -> profile_fact before child-first deletion.
-                resumeLifecycle.prelockDerivedForResume(claimed.targetId());
-                if (claimed.profileId() != null) {
+                // Prelock processing_job -> cv_screening_result -> extraction -> profile_fact before child-first deletion.
+                resumeLifecycle.prelockDerivedForResume(ownerProfileId, claimed.targetId());
+                if (ownerProfileId != null) {
                     db.queryForList("""
                             SELECT id FROM profile_fact
                             WHERE profile_id = ? AND provenance_kind = 'EXTRACTION_ACCEPTED'
                               AND extraction_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
                             ORDER BY id ASC
                             FOR UPDATE
-                            """, UUID.class, claimed.profileId(), claimed.targetId());
+                            """, UUID.class, ownerProfileId, claimed.targetId());
                     db.update("""
                             DELETE FROM profile_fact
                             WHERE profile_id = ? AND provenance_kind = 'EXTRACTION_ACCEPTED'
                               AND extraction_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
-                            """, claimed.profileId(), claimed.targetId());
+                            """, ownerProfileId, claimed.targetId());
                 }
-                resumeLifecycle.purgeDerivedForResume(claimed.targetId());
+                resumeLifecycle.purgeDerivedForResume(ownerProfileId, claimed.targetId());
             }
             derivedStatus = "DONE";
         }

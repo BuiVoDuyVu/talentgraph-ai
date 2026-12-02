@@ -15,3 +15,5 @@
 2026-12-02 — TG-022 v0.2.0 delegated technical acceptance (Phase 3 5/5 COMPLETE + Live Demo #2, 22/58). Mock AI only. Incremental USD 0.00 and recorded lifetime USD 0.00.
 
 2026-12-02 — TG-023 v0.2.0 delegated technical acceptance (Phase 4 1/7, 23/58). Mock AI only. Incremental USD 0.00 and recorded lifetime USD 0.00.
+
+2026-12-02 — CR-001 Master Project Update V2.0: Product Owner raised the hard lifetime project ceiling from USD 10.00 to **USD 100.00** (maximum limit, not spending target; alerts at 25/50/75/90%, hard stop at 100%; proposed envelopes 25/15/10/10/5/35). Mock AI remains default; incremental spend USD 0.00; recorded lifetime spend USD 0.00; remaining allowance USD 100.00.

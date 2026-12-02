@@ -1,6 +1,6 @@
 # TalentGraph AI — Product Roadmap
 
-**Task:** TG-001 | **Version:** 0.3.0 | **Date:** 2026-11-29 | **Status:** v0.3.0 ACCEPTED; v0.2.0 acceptance retained
+**Task:** TG-001 | **Version:** `2.0.0` (`CR-001` Master Project Update V2.0; preserves `0.3.0` / `0.2.0`) | **Date:** 2026-12-02 | **Status:** V2.0.0 Authorized by Product Owner; 58 task IDs unchanged
 
 ## 1. Delivery approach
 
@@ -58,12 +58,12 @@ Gate: Synthetic candidate applies to published job; authorized recruiter manuall
 | Milestone | Task | Deliverable / acceptance intent |
 |---|---|---|
 | M4.1 Document Ingestion | TG-023 Resume Upload & Storage | Private safe upload, ownership and deletion |
-| M4.1 | TG-024 Document Parsing | Java PDF/DOCX text parsing with invalid-file tests |
-| M4.1 | TG-025 Persistent Processing Jobs | Durable async status, bounded retry, recovery and idempotent outputs |
-| M4.2 AI Extraction | TG-026 AI Provider Integration | Gated provider boundary, mock tests and controlled synthetic experiments |
-| M4.2 | TG-027 Structured Outputs & Validation | Validated evidence-backed extraction, injection/unknown handling |
+| M4.1 | TG-024 Document Parsing | Java PDF/DOCX text parsing + Stage 1 CV Quality Gate (readability, spam/stuffing/prompt-injection, owner-scoped SHA-256 + normalized-text + SimHash duplicate detection, P2 scan-only policy) |
+| M4.1 | TG-025 Persistent Processing Jobs | Durable async worker, bounded retry, recovery, orthogonal `cv_screening_result` state machine, human review queue & candidate resubmission UI |
+| M4.2 AI Extraction | TG-026 AI Provider Integration | Tiered AI Provider Strategy (Levels 0–3), mock default (`USD 0.00`), Stage 1 eligibility gate & fail-closed budget guard |
+| M4.2 | TG-027 Structured Outputs & Validation | Validated evidence-backed Stage 2 extraction, quote-to-code-point resolver, injection/unknown handling, `C4` Evidence Inspector + screening UI |
 | M4.2 | TG-028 Skill Normalization | Versioned alias rules, original terms retained |
-| M4.2 | TG-029 AI Usage Tracking | Usage/cost/budget, atomic reservation and fail-closed guard, admin job visibility, redacted logs |
+| M4.2 | TG-029 AI Usage Tracking | Atomic USD 100.00 usage/reservation ledger, 25/50/75/90% alerts & 100% hard stop, cost-per-resume & Stage 1 screening telemetry, Admin UI + Live Phase 4 Demo #3 |
 
 Gate: Resume ingestion-to-extraction works, failure cases tested, no sensitive inputs or unapproved paid calls.
 
@@ -137,7 +137,7 @@ Gate: Reproducible approved local synthetic demo (or optional verified free-tier
 | TG-036 | Demonstrate integrated MVP search, fallback, recommendations and skill gaps with synthetic fixtures. |
 | Final product completion | Let the owner exercise the released portfolio journeys against the approved scope and record final feedback. |
 
-From TG-017 onward, each completed group of UI functions also triggers a hands-on local demo between checkpoints. Verify and share the working local URL, supply synthetic demo account access privately when needed and give the owner time to try the interface. Capture natural-language feedback, assess scope, technical impact and cost, implement approved revisions, then demonstrate them again. Record version, feedback disposition and the owner's acceptance decision. Markdown supports the hands-on review. These checkpoints use the existing 58 task IDs and the USD 10 lifetime ceiling. Adding this policy grants no task transition or purchase.
+From TG-017 onward, each completed group of UI functions also triggers a hands-on local demo between checkpoints. Verify and share the working local URL, supply synthetic demo account access privately when needed and give the owner time to try the interface. Capture natural-language feedback, assess scope, technical impact and cost, implement approved revisions, then demonstrate them again. Record version, feedback disposition and the owner's acceptance decision. Markdown supports the hands-on review. These checkpoints use the existing 58 task IDs and the **USD 100.00** lifetime ceiling (`CR-001`, raised from historical USD 10.00; current spend USD 0.00). Adding this policy grants no task transition or purchase.
 
 | Role | Responsibility |
 |---|---|
@@ -166,4 +166,4 @@ Task brief: ID, objective, dependencies, allowed files/modules, out-of-scope ite
 
 ## Current governance amendment
 
-Full Autonomous Development — Final Acceptance Only. Intermediate demo rows retain their technical evidence obligations. The owner approved the TG-010 Premium Redesign. TG-058 is the only final owner acceptance gate. This amendment supersedes older per-task or intermediate demo sign-off instructions.
+Full Autonomous Development — Final Acceptance Only. Intermediate demo rows retain their technical evidence obligations (`TG-017` Demo #1 DONE, `TG-022` Demo #2 DONE, `TG-029` Demo #3 PLANNED, `TG-036` Demo #4 PLANNED). The owner approved the TG-010 Premium Redesign. **Master Project Update V2.0 (`CR-001`, 2026-12-02)** raised the hard lifetime project cap from USD 10.00 to **USD 100.00** (with 25/50/75/90% alerts & 100% hard stop), added the **Two-Stage CV Screening Pipeline** into Phases 4–6 (`TG-024`–`TG-043`, `TG-048`, `TG-051`), and aligned enterprise standards without changing the 58 task IDs (`TG-001`–`TG-058`). TG-058 remains the sole final Product Owner acceptance gate.

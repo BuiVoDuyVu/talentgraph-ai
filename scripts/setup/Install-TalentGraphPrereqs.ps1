@@ -356,7 +356,7 @@ GRANT CONNECT ON DATABASE $dbName TO talentgraph_migrator, talentgraph_app;
         $opKeyName = $opKey
         'AI_PROVIDER_MODE' = 'mock'
         'AI_PAID_DISPATCH_ENABLED' = 'false'
-        'AI_LIFETIME_CAP_USD' = '10.000000'
+        'AI_LIFETIME_CAP_USD' = '100.000000'
         'AI_EXTRACTION_MODEL' = 'gpt-4o-mini'
         'AI_EMBEDDING_MODEL' = 'text-embedding-3-small'
         'AI_EMBEDDING_DIMENSIONS' = '1536'

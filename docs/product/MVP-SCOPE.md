@@ -1,6 +1,6 @@
 # TalentGraph AI — MVP Scope
 
-**Task:** TG-001 | **Version:** 0.3.0 | **Date:** 2026-11-29 | **Status:** v0.3.0 ACCEPTED; v0.2.0 acceptance retained
+**Task:** TG-001 | **Version:** `2.0.0` (`CR-001` Master Project Update V2.0; preserves `0.3.0` / `0.2.0`) | **Date:** 2026-12-02 | **Status:** V2.0.0 Authorized by Product Owner; TG-001 v0.3.0 & v0.2.0 acceptance retained
 
 ## 1. Release goal
 
@@ -13,8 +13,8 @@ Demonstrate an end-to-end workflow using only synthetic resumes and jobs: candid
 | Foundation | Java 21 Spring Boot, React TS, PostgreSQL/pgvector, Flyway, Docker Compose, CI | Local reproducible start and migration; CI checks | TG-011–017 |
 | Access | Authentication, JWT/RBAC, ownership/company checks, candidate/recruiter/admin | Negative access tests; private by default | TG-016–019 |
 | Recruitment | Profiles, companies, jobs, search/browse, saved jobs, applications, manual workflow and basic dashboards | Candidate applies to open job; authorized recruiter records simulated status | TG-018–022 |
-| Document ingestion | Private object storage, text PDF/DOCX, safe parsing, hash, durable processing status | Valid documents process asynchronously; invalid files fail safely | TG-023–025 |
-| AI extraction | Provider interface, structured validation, evidence, skill normalization, quota/usage | Mock CI; gated synthetic experiment; unsupported facts remain unknown | TG-026–029 |
+| Document ingestion & Stage 1 CV Quality Gate (`CR-001`) | Private object storage, text PDF/DOCX, safe parsing, local deterministic Stage 1 CV Quality Gate (spam, keyword stuffing, prompt injection, readability), privacy-preserving owner-scoped SHA-256 + normalized-text + SimHash duplicate detection, durable processing & human review queue | Valid/approved documents proceed to Stage 2; invalid/uncertain/duplicate/spam documents blocked from paid AI safely without auto-rejecting candidates | TG-023–025 |
+| AI extraction & Tiered Strategy (`CR-001`) | Tiered AI strategy (Levels 0–3), mock default, Stage 1 eligibility gate, structured validation, quote-to-offset evidence, skill normalization, USD 100 atomic ledger with 25/50/75/90/100% alerts | Mock CI (`USD 0.00`); gated synthetic experiments only; unsupported facts remain unknown | TG-026–029 |
 | Search | FTS, embeddings, pgvector, semantic retrieval, RRF, scoped metadata filters and keyword fallback | Three retrieval modes testable on same eligible synthetic corpus | TG-030–033 |
 | Job fit | Candidate-facing recommendations, component explanations, skill gaps | Deterministic outputs; no hiring probability; unknown evidence clearly marked | TG-034–036 |
 | Demo recruiter | Manual shortlist and fictional applicant search | Synthetic-only data; no automated hiring actions | TG-021, TG-030–035 |
@@ -36,7 +36,7 @@ MVP needs a small deterministic synthetic fixture dataset and smoke evaluation b
 - Production-style Docker/Nginx, backup/restore, rollback and CI/CD (TG-052–054); local demo is sufficient. Optional free-tier public deployment requires separate approval, TLS and synthetic-only controls. No paid VPS/domain.
 - Professional README, ADR/ERD/API docs, evaluation report, benchmark evidence, demo and truthful resume bullets (TG-055–058).
 
-Public deployment remains a synthetic portfolio demonstration; no genuine candidate data and no real hiring use. Spending and provider calls require explicit approval and enablement under the USD 10 lifetime total incremental cap (BUDGET-POLICY.md). OCR, mobile apps, real-world recruiting rollout, model training, microservices/Kubernetes, and multi-provider expansion are outside the approved MVP and roadmap unless explicitly added.
+Public deployment remains a synthetic portfolio demonstration; no genuine candidate data and no real hiring use. Spending and provider calls require explicit approval and enablement under the **USD 100.00** lifetime total incremental cap (`BUDGET-POLICY.md` v2.0.0, raised from USD 10.00 in `CR-001`, alerts at 25/50/75/90%, hard stop at 100%). OCR, mobile apps, real-world recruiting rollout, model training, microservices/Kubernetes, and multi-provider expansion remain outside the approved MVP unless explicitly added. Phase 6 (`TG-037`–`TG-043`) now also includes the 15-category labeled synthetic CV screening evaluation (calibration vs held-out split) and Without-vs-With Quality Gate ablation study.
 
 ## 5. MVP release gate (after TG-036)
 

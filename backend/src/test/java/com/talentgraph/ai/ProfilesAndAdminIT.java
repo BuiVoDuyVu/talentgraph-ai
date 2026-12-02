@@ -72,6 +72,12 @@ class ProfilesAndAdminIT {
                     SELECT p.id FROM profile p JOIN account a ON a.id = p.account_id WHERE a.login LIKE ?)
                 """, pattern);
         db.update("""
+                DELETE FROM cv_screening_result WHERE resume_id IN (
+                    SELECT r.id FROM resume r
+                    JOIN profile p ON p.id = r.profile_id
+                    JOIN account a ON a.id = p.account_id WHERE a.login LIKE ?)
+                """, pattern);
+        db.update("""
                 DELETE FROM extraction WHERE processing_job_id IN (
                     SELECT pj.id FROM processing_job pj
                     JOIN resume r ON r.id = pj.resume_id

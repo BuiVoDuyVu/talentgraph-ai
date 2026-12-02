@@ -402,12 +402,20 @@ public class LocalRevocationJournal implements RevocationJournal, ReadinessIndic
                     objectKeys.add((String) row[1]);
                     db.update("UPDATE resume SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?",
                             revokedTs, resumeId);
+                }
+                if (!resumeRows.isEmpty()) {
                     db.update("""
                             UPDATE processing_job
                             SET state = 'CANCELLED', generation = generation + 1,
                                 lease_until = NULL, next_attempt_at = NULL, updated_at = clock_timestamp()
-                            WHERE resume_id = ? AND state IN ('PENDING', 'PROCESSING')
-                            """, resumeId);
+                            WHERE resume_id IN (SELECT id FROM resume WHERE profile_id = ?)
+                              AND state IN ('PENDING', 'PROCESSING')
+                            """, entry.targetId());
+                    db.update("""
+                            UPDATE cv_screening_result
+                            SET stage2_eligible = FALSE, human_review_required = FALSE, updated_at = clock_timestamp()
+                            WHERE profile_id = ?
+                            """, entry.targetId());
                 }
                 String receiptsJson = encodeCleanupReceiptsJson(objectKeys);
                 db.update("""
@@ -449,6 +457,11 @@ public class LocalRevocationJournal implements RevocationJournal, ReadinessIndic
                             lease_until = NULL, next_attempt_at = NULL, updated_at = clock_timestamp()
                         WHERE resume_id = ? AND state IN ('PENDING', 'PROCESSING')
                         """, entry.targetId());
+                db.update("""
+                        UPDATE cv_screening_result
+                        SET stage2_eligible = FALSE, human_review_required = FALSE, updated_at = clock_timestamp()
+                        WHERE profile_id = ? AND resume_id = ?
+                        """, profileId, entry.targetId());
                 int deletedFacts = db.update("""
                         DELETE FROM profile_fact
                         WHERE profile_id = ? AND provenance_kind = 'EXTRACTION_ACCEPTED'

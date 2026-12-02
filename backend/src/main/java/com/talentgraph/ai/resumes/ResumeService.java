@@ -227,6 +227,18 @@ public class ResumeService implements ResumeLifecyclePort {
                         clock_timestamp(), clock_timestamp())
                 """, jobId, resumeId);
 
+        db.update("""
+                INSERT INTO cv_screening_result(processing_job_id, profile_id, resume_id,
+                                                screening_status, reason_codes, evidence_summary,
+                                                confidence_level, rule_version,
+                                                retry_eligible, human_review_required, stage2_eligible,
+                                                created_at, updated_at)
+                VALUES (?, ?, ?, 'PENDING_SCREENING', '{}'::text[],
+                        'Queued for local Stage 1 CV Quality Gate screening.',
+                        'LOW', 'stage1-v2.0.0', FALSE, FALSE, FALSE,
+                        clock_timestamp(), clock_timestamp())
+                """, jobId, profileId, resumeId);
+
         return new UploadOutcome(new ResumeView(
                 resumeId, uploadedAt, staged.byteSize(), jobId, mediaType, "PENDING"), true);
     }
@@ -392,7 +404,7 @@ public class ResumeService implements ResumeLifecyclePort {
         }
         RevokedResumeRef ref = rows.getFirst();
         db.update("UPDATE resume SET revoked_at = COALESCE(revoked_at, clock_timestamp()) WHERE id = ?", resumeId);
-        cancelActiveJobs(resumeId);
+        cancelActiveJobs(profileId, resumeId);
         return ref;
     }
 
@@ -412,35 +424,100 @@ public class ResumeService implements ResumeLifecyclePort {
         for (RevokedResumeRef ref : refs) {
             db.update("UPDATE resume SET revoked_at = COALESCE(revoked_at, clock_timestamp()) WHERE id = ?",
                     ref.resumeId());
-            cancelActiveJobs(ref.resumeId());
+            cancelActiveJobs(profileId, ref.resumeId());
         }
         return refs;
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void prelockDerivedForResume(UUID resumeId) {
-        var jobIds = db.queryForList(
-                "SELECT id FROM processing_job WHERE resume_id = ? ORDER BY id ASC FOR UPDATE",
-                UUID.class, resumeId);
-        for (UUID jobId : jobIds) {
-            db.queryForList("SELECT processing_job_id FROM extraction WHERE processing_job_id = ? FOR UPDATE",
-                    UUID.class, jobId);
-        }
+    public void prelockDerivedForProfile(UUID profileId) {
+        // Strict table-by-table TG-005 lock order across the whole profile to prevent cross-resume
+        // duplicate_of_resume_id lock-hierarchy inversions: processing_job -> cv_screening_result -> extraction.
+        db.queryForList("""
+                SELECT pj.id FROM processing_job pj
+                JOIN resume r ON r.id = pj.resume_id
+                WHERE r.profile_id = ?
+                ORDER BY pj.id ASC
+                FOR UPDATE OF pj
+                """, UUID.class, profileId);
+        db.queryForList("""
+                SELECT processing_job_id FROM cv_screening_result
+                WHERE profile_id = ?
+                ORDER BY processing_job_id ASC
+                FOR UPDATE
+                """, UUID.class, profileId);
+        db.queryForList("""
+                SELECT e.processing_job_id FROM extraction e
+                JOIN processing_job pj ON pj.id = e.processing_job_id
+                JOIN resume r ON r.id = pj.resume_id
+                WHERE r.profile_id = ?
+                ORDER BY e.processing_job_id ASC
+                FOR UPDATE OF e
+                """, UUID.class, profileId);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void purgeDerivedForResume(UUID resumeId) {
-        var jobIds = db.queryForList(
+    public void purgeDerivedForProfile(UUID profileId) {
+        db.update("""
+                UPDATE cv_screening_result
+                SET duplicate_of_resume_id = NULL, updated_at = clock_timestamp()
+                WHERE profile_id = ? AND duplicate_of_resume_id IS NOT NULL
+                """, profileId);
+        db.update("DELETE FROM cv_screening_result WHERE profile_id = ?", profileId);
+        db.update("""
+                DELETE FROM extraction
+                WHERE processing_job_id IN (
+                    SELECT pj.id FROM processing_job pj
+                    JOIN resume r ON r.id = pj.resume_id
+                    WHERE r.profile_id = ?
+                )
+                """, profileId);
+        db.update("""
+                DELETE FROM processing_job
+                WHERE resume_id IN (SELECT id FROM resume WHERE profile_id = ?)
+                """, profileId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void prelockDerivedForResume(UUID profileId, UUID resumeId) {
+        db.queryForList(
                 "SELECT id FROM processing_job WHERE resume_id = ? ORDER BY id ASC FOR UPDATE",
                 UUID.class, resumeId);
-        for (UUID jobId : jobIds) {
-            db.update("DELETE FROM extraction WHERE processing_job_id = ?", jobId);
+        if (profileId != null) {
+            db.queryForList("""
+                    SELECT processing_job_id FROM cv_screening_result
+                    WHERE profile_id = ? AND (resume_id = ? OR duplicate_of_resume_id = ?)
+                    ORDER BY processing_job_id ASC FOR UPDATE
+                    """, UUID.class, profileId, resumeId, resumeId);
         }
-        for (UUID jobId : jobIds) {
-            db.update("DELETE FROM processing_job WHERE id = ?", jobId);
+        db.queryForList("""
+                SELECT e.processing_job_id FROM extraction e
+                JOIN processing_job pj ON pj.id = e.processing_job_id
+                WHERE pj.resume_id = ?
+                ORDER BY e.processing_job_id ASC
+                FOR UPDATE OF e
+                """, UUID.class, resumeId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void purgeDerivedForResume(UUID profileId, UUID resumeId) {
+        if (profileId != null) {
+            db.update("""
+                    UPDATE cv_screening_result
+                    SET duplicate_of_resume_id = NULL, updated_at = clock_timestamp()
+                    WHERE profile_id = ? AND duplicate_of_resume_id = ?
+                    """, profileId, resumeId);
+            db.update("DELETE FROM cv_screening_result WHERE profile_id = ? AND resume_id = ?", profileId, resumeId);
         }
+        db.update("""
+                DELETE FROM extraction
+                WHERE processing_job_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
+                """, resumeId);
+        db.update("DELETE FROM processing_job WHERE resume_id = ?", resumeId);
     }
 
     @Override
@@ -449,13 +526,18 @@ public class ResumeService implements ResumeLifecyclePort {
         db.update("DELETE FROM resume WHERE id = ?", resumeId);
     }
 
-    private void cancelActiveJobs(UUID resumeId) {
+    private void cancelActiveJobs(UUID profileId, UUID resumeId) {
         db.update("""
                 UPDATE processing_job
                 SET state = 'CANCELLED', generation = generation + 1,
                     lease_until = NULL, next_attempt_at = NULL, updated_at = clock_timestamp()
                 WHERE resume_id = ? AND state IN ('PENDING', 'PROCESSING')
                 """, resumeId);
+        db.update("""
+                UPDATE cv_screening_result
+                SET stage2_eligible = FALSE, human_review_required = FALSE, updated_at = clock_timestamp()
+                WHERE profile_id = ? AND resume_id = ?
+                """, profileId, resumeId);
     }
 
     private JobSummary findLatestProcessingJob(UUID resumeId) {

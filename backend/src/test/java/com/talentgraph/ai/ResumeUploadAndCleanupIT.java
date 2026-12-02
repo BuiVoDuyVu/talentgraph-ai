@@ -97,6 +97,7 @@ class ResumeUploadAndCleanupIT {
         jdbc.update("DELETE FROM profile_fact");
         jdbc.update("UPDATE cleanup SET profile_id = NULL, resume_id = NULL");
         jdbc.update("DELETE FROM cleanup");
+        jdbc.update("DELETE FROM cv_screening_result");
         jdbc.update("DELETE FROM extraction");
         jdbc.update("DELETE FROM processing_job");
         jdbc.update("DELETE FROM resume");

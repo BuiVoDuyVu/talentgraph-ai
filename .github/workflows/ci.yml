@@ -12,7 +12,7 @@ concurrency:
 env:
   AI_PROVIDER_MODE: mock
   AI_PAID_DISPATCH_ENABLED: "false"
-  AI_LIFETIME_CAP_USD: "10.000000"
+  AI_LIFETIME_CAP_USD: "100.000000"
   OPENAI_API_KEY: ""
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
           set -eu
           test "$AI_PROVIDER_MODE" = mock
           test "$AI_PAID_DISPATCH_ENABLED" = false
-          test "$AI_LIFETIME_CAP_USD" = 10.000000
+          test "$AI_LIFETIME_CAP_USD" = 100.000000
           test -z "${OPENAI_API_KEY:-}"
       - uses: actions/setup-python@v5
         with:

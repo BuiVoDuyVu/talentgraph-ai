@@ -53,17 +53,17 @@ class PostgresSchemaAndFlywayIT {
         assertThat(jdbc.queryForObject("SHOW server_version_num", Integer.class)).isGreaterThanOrEqualTo(160000);
         flyway.validate();
         assertThat(flyway.info().applied()).extracting(m -> m.getVersion().toString())
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
         assertThat(jdbc.queryForList("""
                 SELECT tablename FROM pg_tables WHERE schemaname = 'public'
                 AND tablename <> 'flyway_schema_history'
                 """, String.class)).containsExactlyInAnyOrder(
                 "account", "session", "profile", "profile_fact", "cleanup", "company", "membership",
                 "job", "saved_job", "application", "stage_event", "shortlist", "resume", "processing_job",
-                "extraction", "search_document", "embedding", "project_budget", "budget_envelope",
-                "cost_entry", "revocation_cursor", "audit_event");
+                "cv_screening_result", "extraction", "search_document", "embedding", "project_budget",
+                "budget_envelope", "cost_entry", "revocation_cursor", "audit_event");
         assertThat(jdbc.queryForObject("""
-                SELECT cap_usd = 10 AND NOT reconciled AND NOT execution_gate_enabled
+                SELECT cap_usd = 100 AND NOT reconciled AND NOT execution_gate_enabled
                 FROM project_budget WHERE id = 1
                 """, Boolean.class)).isTrue();
         assertThat(jdbc.queryForObject("SELECT last_sequence FROM revocation_cursor WHERE id = 1", Long.class)).isZero();
@@ -99,6 +99,10 @@ class PostgresSchemaAndFlywayIT {
                 shortlist.profile_id=profile.id
                 resume.profile_id=profile.id
                 processing_job.resume_id=resume.id
+                cv_screening_result.resume_id,processing_job_id=processing_job.resume_id,id
+                cv_screening_result.profile_id,resume_id=resume.profile_id,id
+                cv_screening_result.profile_id,duplicate_of_resume_id=resume.profile_id,id
+                cv_screening_result.reviewed_by_account_id=account.id
                 extraction.processing_job_id=processing_job.id
                 search_document.profile_id=profile.id
                 search_document.job_id=job.id
@@ -184,7 +188,49 @@ class PostgresSchemaAndFlywayIT {
                     VALUES (?,?,?,'PROJECT','SUPPORTED','fixture','EXTRACTION_ACCEPTED','source')
                     """, extractedFact, profile, extraction);
             denied(tx, "23514", "UPDATE profile_fact SET assertion_status='CONFIRMED_MISSING' WHERE id=?", extractedFact);
-            denied(tx, "23514", "UPDATE project_budget SET cap_usd=10.000001 WHERE id=1");
+            denied(tx, "23514", "UPDATE project_budget SET cap_usd=100.000001 WHERE id=1");
+            denied(tx, "23514", """
+                    INSERT INTO budget_envelope(id, project_id, purpose, authorized_ceiling)
+                    VALUES (?, 1, 'overflow-envelope', 100.000001)
+                    """, UUID.randomUUID());
+
+            // V7 Stage 1 CV Screening invariants: stage2_eligible requires VALID, no self-duplicate, no cross-owner duplicate.
+            denied(tx, "23514", """
+                    INSERT INTO cv_screening_result(processing_job_id, profile_id, resume_id,
+                                                    screening_status, stage2_eligible)
+                    VALUES (?, ?, ?, 'SUSPECTED_SPAM', TRUE)
+                    """, extraction, profile, resume);
+            denied(tx, "23514", """
+                    INSERT INTO cv_screening_result(processing_job_id, profile_id, resume_id,
+                                                    screening_status, duplicate_of_resume_id)
+                    VALUES (?, ?, ?, 'DUPLICATE', ?)
+                    """, extraction, profile, resume, resume);
+            UUID otherAccount = UUID.randomUUID(), otherProfile = UUID.randomUUID(), otherResume = UUID.randomUUID();
+            jdbc.update("INSERT INTO account(id,login,password_digest,role) VALUES (?,?, 'fixture','CANDIDATE')",
+                    otherAccount, otherAccount.toString());
+            jdbc.update("INSERT INTO profile(id,account_id,headline) VALUES (?,?,'other')", otherProfile, otherAccount);
+            jdbc.update("""
+                    INSERT INTO resume(id,profile_id,request_key,object_key,content_digest,media_type,byte_size)
+                    VALUES (?,?,?,?,repeat('b',64),'application/pdf',1)
+                    """, otherResume, otherProfile, UUID.randomUUID(), otherResume.toString());
+            denied(tx, "23503", """
+                    INSERT INTO cv_screening_result(processing_job_id, profile_id, resume_id,
+                                                    screening_status, duplicate_of_resume_id)
+                    VALUES (?, ?, ?, 'DUPLICATE', ?)
+                    """, extraction, profile, resume, otherResume);
+            denied(tx, "23514", """
+                    INSERT INTO cv_screening_result(processing_job_id, profile_id, resume_id,
+                                                    screening_status, review_decision)
+                    VALUES (?, ?, ?, 'NEEDS_REVIEW', 'APPROVE_FOR_STAGE2')
+                    """, extraction, profile, resume);
+            jdbc.update("""
+                    INSERT INTO cv_screening_result(processing_job_id, profile_id, resume_id,
+                                                    screening_status, reason_codes, evidence_summary,
+                                                    quality_score, confidence_level, stage2_eligible,
+                                                    normalized_text_sha256, simhash64)
+                    VALUES (?, ?, ?, 'VALID', ARRAY['LEGITIMATE_RESUME_VERIFIED'],
+                            'Readable synthetic resume.', 92, 'HIGH', TRUE, repeat('c',64), 42)
+                    """, extraction, profile, resume);
 
             jdbc.update("INSERT INTO company(id,name,description) VALUES (?,'fixture','fixture')", company);
             jdbc.update("""
