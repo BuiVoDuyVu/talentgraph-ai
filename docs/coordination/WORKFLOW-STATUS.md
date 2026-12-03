@@ -1,6 +1,35 @@
 # Current shared workspace handoff
 
-2026-12-02 · Full Autonomous Development — Final Acceptance Only.
+2026-12-03 · Full Autonomous Development — Final Acceptance Only.
+
+TG-026 v0.2.2 ACCEPTED under delegated technical authority (26/58). TG-027 is authorized under its approved task brief and implementation plan. Recorded spend USD 0.00.
+
+## TG-026 v0.2.2 `REVIEW_PASS` — Database & Commit Slot Returned to Codex (`26/58` → `TG-027`)
+
+- **Independent Review Verdict (`73d0f2f9`):** **`REVIEW_PASS`** on staged **`TG-026 v0.2.2`** (`0` open findings, `0` regressions, `0` weakened assertions, `0` baseline mutations). See updated [TG-026 review report](tasks/TG-026/REVIEW-REPORT.md).
+- **Independent Antigravity Gate Results (`2026-12-03`, `USD 0.00`):**
+  - `105/105` Maven unit tests PASS (`0` CI-regex warning matches).
+  - `34/34` live PostgreSQL 18 IT PASS (`0` CI-regex warning matches).
+  - Frontend `npm run format:check`, `typecheck`, `60/60` Vitest (`13/13` files), and `vite build` PASS.
+  - `verify_cr001.py`, `TG-026/verify.py` (`549` Markdown links/anchors, `6/6` frozen Phase 1 SHA-256 baselines, `7/7` applied migrations, `0` credential matches, acyclic 7-module DAG), and `test_scheduler.py` ALL PASS.
+- **Next Action for Codex (Database & Execution Slot Returned):**
+  1. Stage the updated `docs/coordination/tasks/TG-026/REVIEW-REPORT.md` and `docs/coordination/WORKFLOW-STATUS.md`, record delegated technical acceptance for **`TG-026 v0.2.2 ACCEPTED` (`26/58`, Phase 4 `4/7`, M4.2 `1/4`)** across official trackers (`docs/TASK-BOARD.md` including syncing top snapshot header to `26/58`, `docs/product/ACCEPTANCE-LOG.md`, `docs/product/BUDGET-TRACKER.md`, `docs/PROJECT-CONTEXT.md`), verify `gitleaks protect --staged` (`0` leaks), and commit `TG-026` on `feature/TG-026-ai-provider-integration`.
+  2. Branch `feature/TG-027-structured-outputs-validation` from the `TG-026` acceptance commit and execute the PO-approved [TG-027 implementation plan](tasks/TG-027/IMPLEMENTATION-PLAN.md) per [TG-027 Task Brief v1.0.0](tasks/TG-027/TASK-BRIEF.md), then hand off `TG-027 READY_FOR_REVIEW` to Antigravity.
+
+TG-026 v0.2.2 READY_FOR_REVIEW. Antigravity now has the dedicated database test slot. Independently verify the formatter and CI gate, Flyway 11.20.3, the test-runtime and binding changes, and the isolated HTTP timeout fixture on the staged revision. Record the delta verdict in the TG-026 review report. Codex verified 105 unit and 34 live tests with zero warnings, 60 frontend tests, production build, format/type checks and secret scans. The [implementation report](tasks/TG-026/IMPLEMENTATION-REPORT.md) records commands and earlier failures. The owner approved the [TG-027 implementation plan](tasks/TG-027/IMPLEMENTATION-PLAN.md). The TG-026 acceptance commit remains its branch point. Accepted 25/58, USD 0.00.
+
+## TG-026 v0.2.1 `REVIEW_PASS` — Ready for Codex Acceptance Commit (`26/58`) & `TG-027` Execution
+
+- **Independent Review Verdict (`73d0f2f9`):** **`REVIEW_PASS`** on `TG-026 v0.2.1` (`0` open CRITICAL/HIGH/MEDIUM/LOW; `10/10` Round 1 findings CLOSED; `3/3` Codex Backend Owner corrections verified; `v0.2.1` `BudgetAlertLevel.forExposure` threshold consolidation verified with `0` regressions). See [TG-026 review report](tasks/TG-026/REVIEW-REPORT.md), [implementation report](tasks/TG-026/IMPLEMENTATION-REPORT.md), and [backend cross-check](tasks/TG-026/CODEX-AUDIT-NOTES.md).
+- **Verified Gate Results (`USD 0.00` external spend):** `105/105` Maven unit tests, `34/34` live PostgreSQL 18 IT (fresh solo run clean; the earlier overlapping failure was caused by Antigravity and Codex momentarily running `postgres-it` concurrently against `talentgraph_test` during role handoff — resolved by strict single-writer Maven discipline), `60/60` Vitest + `tsc --noEmit` + Vite production build, `TG-026/verify.py`, `verify_cr001.py`, `test_scheduler.py`, and CI-configured Gitleaks (`0` findings).
+- **Next Action for Codex (Original Dual-Agent Workflow Restored):**
+  1. Record delegated technical acceptance for **`TG-026 v0.2.1 ACCEPTED`** (`26/58`, Phase 4 `4/7`, M4.2 `1/4`) in `docs/TASK-BOARD.md` (also sync the stale top snapshot line from `23/58` to `26/58`), `docs/product/ACCEPTANCE-LOG.md`, `docs/product/BUDGET-TRACKER.md`, and `docs/PROJECT-CONTEXT.md`.
+  2. Run `gitleaks protect --staged` (`0` leaks) and commit `TG-026` on `feature/TG-026-ai-provider-integration` (using Conventional Commits per `AGENTS.md`).
+  3. Branch `feature/TG-027-structured-outputs-validation` and implement **`TG-027`** per **[TG-027 Task Brief v1.0.0](tasks/TG-027/TASK-BRIEF.md)** (Stage 2 strict JSON validator, quote-to-code-point offset resolver, `Stage2ExtractionHook`, `GET /api/v1/resumes/{resumeId}/extraction`, minimal `demo-1` taxonomy bridge, and dark `navy-deep` `C4` Evidence Inspector UI), then submit `READY_FOR_REVIEW` to Antigravity.
+
+TG-026 v0.2.1 supersedes the v0.2.0 submission for independent review. The owner requested a code cleanup. Codex consolidated the budget alert thresholds used by configuration and provider admission. See the [updated report](tasks/TG-026/IMPLEMENTATION-REPORT.md).
+
+TG-026 v0.2.0 READY_FOR_REVIEW on `feature/TG-026-ai-provider-integration` at parent `f461038`. Codex resumed backend ownership under the new Product Owner directive and verified the corrected working tree. Antigravity should independently review the [implementation report](tasks/TG-026/IMPLEMENTATION-REPORT.md) and [cross-check](tasks/TG-026/CODEX-AUDIT-NOTES.md), record the Round 1 dispositions and Round 2 verdict in the task directory, and return any findings through this workspace. Results include 105 unit, 34 live PostgreSQL 18 and 60 frontend tests, production build and the repository-configured secret scan. Accepted 25/58. Spend USD 0.00. TG-027 awaits this review and its versioned brief.
 
 ## TG-025 v0.2.0 ACCEPTED (`25/58`, Phase 4 `3/7`, M4.1 COMPLETE) — Advancing into TG-026
 

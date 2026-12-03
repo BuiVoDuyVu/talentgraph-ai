@@ -7,20 +7,25 @@ import com.talentgraph.ai.aiusage.config.AiBudgetProperties;
 import com.talentgraph.ai.aiusage.config.AiBudgetProperties.BudgetAlertLevel;
 import com.talentgraph.ai.shared.config.AppProperties;
 import java.math.BigDecimal;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.bind.BindException;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class AiBudgetPropertiesTest {
-    @EnableConfigurationProperties({AiBudgetProperties.class, AppProperties.class})
+
+    @EnableConfigurationProperties({ AiBudgetProperties.class, AppProperties.class })
     static class Config {}
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withUserConfiguration(Config.class)
-            .withPropertyValues("app.cors.allowed-origins=http://localhost:5173");
+        .withUserConfiguration(Config.class)
+        .withPropertyValues("app.cors.allowed-origins=http://localhost:5173");
 
     @Test
     void startsWithMockAndBoundedUsd100Budget() {
@@ -36,28 +41,51 @@ class AiBudgetPropertiesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"app.ai.lifetime-cap-usd=10.000000", "app.ai.lifetime-cap-usd=50.000000",
-            "app.ai.lifetime-cap-usd=100.000000"})
+    @ValueSource(
+        strings = {
+            "app.ai.lifetime-cap-usd=10.000000",
+            "app.ai.lifetime-cap-usd=50.000000",
+            "app.ai.lifetime-cap-usd=100.000000",
+        }
+    )
     void acceptsValidCapsUpToUsd100(String property) {
-        runner.withPropertyValues(property).run(context -> {
-            assertThat(context).hasNotFailed();
-            var budget = context.getBean(AiBudgetProperties.class);
-            assertThat(budget.lifetimeCapUsd()).isPositive();
-            assertThat(budget.lifetimeCapUsd()).isLessThanOrEqualTo(AiBudgetProperties.MAX_LIFETIME_CAP_USD);
-        });
+        runner
+            .withPropertyValues(property)
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                var budget = context.getBean(AiBudgetProperties.class);
+                assertThat(budget.lifetimeCapUsd()).isPositive();
+                assertThat(budget.lifetimeCapUsd()).isLessThanOrEqualTo(
+                    AiBudgetProperties.MAX_LIFETIME_CAP_USD
+                );
+            });
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"app.ai.lifetime-cap-usd=100.000001", "app.ai.lifetime-cap-usd=100.0000001",
-            "app.ai.lifetime-cap-usd=0", "app.ai.lifetime-cap-usd=-1", "app.ai.provider-mode=unknown",
+    @ValueSource(
+        strings = {
+            "app.ai.lifetime-cap-usd=100.000001",
+            "app.ai.lifetime-cap-usd=100.0000001",
+            "app.ai.lifetime-cap-usd=0",
+            "app.ai.lifetime-cap-usd=-1",
+            "app.ai.provider-mode=unknown",
             "app.ai.paid-dispatch-enabled=true",
-            "app.cors.allowed-origins=http://localhost:5173,https://*.example"})
-    void rejectsUnsafeConfigurationAtStartup(String property) {
-        runner.withPropertyValues(property).run(context -> assertThat(context).hasFailed());
+            "app.cors.allowed-origins=http://localhost:5173,https://*.example",
+        }
+    )
+    void rejectsUnsafeConfigurationDuringBinding(String property) {
+        String[] setting = property.split("=", 2);
+        Binder binder = new Binder(new MapConfigurationPropertySource(Map.of(setting[0], setting[1])));
+        boolean cors = setting[0].startsWith("app.cors.");
+        Class<?> type = cors ? AppProperties.class : AiBudgetProperties.class;
+        assertThatThrownBy(() -> binder.bind(cors ? "app.cors" : "app.ai", type)).isInstanceOf(
+            BindException.class
+        );
     }
 
     @ParameterizedTest
-    @CsvSource({
+    @CsvSource(
+        {
             "0.000000,NONE,false",
             "24.999999,NONE,false",
             "25.000000,ALERT_25,false",
@@ -69,13 +97,22 @@ class AiBudgetPropertiesTest {
             "90.000000,ALERT_90,false",
             "99.999999,ALERT_90,false",
             "100.000000,HARD_STOP_100,true",
-            "100.000001,HARD_STOP_100,true"
-    })
+            "100.000001,HARD_STOP_100,true",
+        }
+    )
     void evaluatesDeterministicAlertThresholdsAndHardStop(
-            String exposureUsd, BudgetAlertLevel expectedLevel, boolean expectedHardStop) {
+        String exposureUsd,
+        BudgetAlertLevel expectedLevel,
+        boolean expectedHardStop
+    ) {
         var budget = new AiBudgetProperties(
-                "mock", false, new BigDecimal("100.000000"),
-                "gpt-4o-mini", "text-embedding-3-small", 1536);
+            "mock",
+            false,
+            new BigDecimal("100.000000"),
+            "gpt-4o-mini",
+            "text-embedding-3-small",
+            1536
+        );
         BigDecimal exposure = new BigDecimal(exposureUsd);
         assertThat(budget.evaluateAlertLevel(exposure)).isEqualTo(expectedLevel);
         assertThat(budget.isHardStopReached(exposure)).isEqualTo(expectedHardStop);
@@ -84,15 +121,28 @@ class AiBudgetPropertiesTest {
     @Test
     void evaluatesThresholdsProportionallyForLowerConfiguredCapAndRejectsNegativeExposure() {
         var budget = new AiBudgetProperties(
-                "mock", false, new BigDecimal("20.000000"),
-                "gpt-4o-mini", "text-embedding-3-small", 1536);
+            "mock",
+            false,
+            new BigDecimal("20.000000"),
+            "gpt-4o-mini",
+            "text-embedding-3-small",
+            1536
+        );
         assertThat(budget.evaluateAlertLevel(new BigDecimal("4.999999"))).isEqualTo(BudgetAlertLevel.NONE);
-        assertThat(budget.evaluateAlertLevel(new BigDecimal("5.000000"))).isEqualTo(BudgetAlertLevel.ALERT_25);
-        assertThat(budget.evaluateAlertLevel(new BigDecimal("18.000000"))).isEqualTo(BudgetAlertLevel.ALERT_90);
-        assertThat(budget.evaluateAlertLevel(new BigDecimal("20.000000"))).isEqualTo(BudgetAlertLevel.HARD_STOP_100);
-        assertThatThrownBy(() -> budget.evaluateAlertLevel(new BigDecimal("-0.000001")))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> budget.evaluateAlertLevel(null))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("5.000000"))).isEqualTo(
+            BudgetAlertLevel.ALERT_25
+        );
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("18.000000"))).isEqualTo(
+            BudgetAlertLevel.ALERT_90
+        );
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("20.000000"))).isEqualTo(
+            BudgetAlertLevel.HARD_STOP_100
+        );
+        assertThatThrownBy(() -> budget.evaluateAlertLevel(new BigDecimal("-0.000001"))).isInstanceOf(
+            IllegalArgumentException.class
+        );
+        assertThatThrownBy(() -> budget.evaluateAlertLevel(null)).isInstanceOf(
+            IllegalArgumentException.class
+        );
     }
 }

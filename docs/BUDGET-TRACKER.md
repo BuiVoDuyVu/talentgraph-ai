@@ -44,3 +44,5 @@ Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixture
 ## 2026-12-01 — TG-017 v0.1.0
 
 Local implementation and synthetic verification. Incremental and lifetime recorded spend USD 0.00. Remaining lifetime allowance USD 10.00.
+
+2026-12-03 - TG-026 v0.2.2 technically accepted (26/58, Phase 4 4/7). Incremental and cumulative spend USD 0.00, lifetime cap USD 100.00.

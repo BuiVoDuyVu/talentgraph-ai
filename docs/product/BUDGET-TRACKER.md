@@ -21,3 +21,5 @@
 2026-12-02 — TG-024 v0.3.0 delegated technical acceptance (Phase 4 2/7, 24/58). Local Apache 2.0 PDFBox/POI parsing, Stage 1 CV Quality Gate, and owner-scoped duplicate detection; mock AI only. Incremental USD 0.00, recorded lifetime spend USD 0.00, remaining allowance USD 100.00.
 
 2026-12-02 — TG-025 v0.2.0 delegated technical acceptance (Phase 4 3/7, M4.1 COMPLETE, 25/58). Persistent PostgreSQL processing worker, V2.0 screening/review APIs, and C3/R1-R2/A2 UI; mock AI only. Incremental USD 0.00, recorded lifetime spend USD 0.00, remaining allowance USD 100.00.
+
+2026-12-03 - TG-026 v0.2.2 technically accepted (26/58, Phase 4 4/7). Incremental and cumulative spend USD 0.00, lifetime cap USD 100.00.

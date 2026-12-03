@@ -79,6 +79,14 @@ app:
     extraction-model: ${AI_EXTRACTION_MODEL:gpt-4o-mini}
     embedding-model: ${AI_EMBEDDING_MODEL:text-embedding-3-small}
     embedding-dimensions: ${AI_EMBEDDING_DIMENSIONS:1536}
+    provider:
+      api-base-url: ${AI_OPENAI_BASE_URL:https://api.openai.com}
+      request-timeout-ms: ${AI_REQUEST_TIMEOUT_MS:25000}
+      max-response-bytes: ${AI_MAX_RESPONSE_BYTES:32768}
+      max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:2048}
+      level3-fallback-enabled: ${AI_LEVEL3_FALLBACK_ENABLED:false}
+      level3-model: ${AI_LEVEL3_MODEL:gpt-4o}
+      tax-fee-buffer-ratio: "${AI_TAX_FEE_BUFFER_RATIO:0.10}"
 logging:
   level:
     org.springframework.web.servlet.PageNotFound: "OFF"

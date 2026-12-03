@@ -5,6 +5,7 @@ from zipfile import ZipFile
 import json
 import os
 import re
+import sys
 import yaml
 
 root = Path(__file__).resolve().parents[4]
@@ -63,7 +64,10 @@ def workspace_files():
         for name in names:
             if name == ".env" or (name.startswith(".env.") and name not in {".env.example", ".env.docker.example"}):
                 continue
-            yield Path(directory) / name
+            path = Path(directory) / name
+            # Windows denies reads of the dispatcher's locked byte during a scheduler tick.
+            if path != root / "docs/coordination/automation/writer.lock":
+                yield path
 
 
 for path in sorted(p for p in workspace_files() if p.suffix.lower() == ".md"):
@@ -135,6 +139,11 @@ for path in workspace_files():
     else:
         scan(path.relative_to(root), path.read_bytes().decode("utf-8", errors="replace"))
 print("PASS workspace credential-pattern scan, zero matches")
+
+# Later milestones reuse the immutable baselines and repository scans above.
+# The default TG-025 invocation still checks the full historical acceptance snapshot.
+if sys.argv[1:] == ["--workspace-only"]:
+    sys.exit(0)
 
 events = [
     line.strip("|").split("|")

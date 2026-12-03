@@ -7,3 +7,10 @@ spring:
     url: ${TG_TEST_DB_URL}
     user: ${TG_TEST_MIGRATOR_USER}
     password: ${TG_TEST_MIGRATOR_PASSWORD}
+app:
+  processing:
+    scheduler-enabled: false
+  cleanup:
+    scheduler-enabled: false
+  storage:
+    reaper-enabled: false

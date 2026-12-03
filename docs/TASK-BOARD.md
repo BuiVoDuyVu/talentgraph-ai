@@ -1,8 +1,8 @@
 # Task board
 
-Snapshot on 2026-12-02. Full Autonomous Development — Final Acceptance Only. Accepted 23/58, Phase 4 1/7, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-03. Full Autonomous Development — Final Acceptance Only. Accepted 26/58, Phase 4 4/7, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
-TG-023 v0.2.0 ACCEPTED after Round 2 independent adversarial REVIEW_PASS (`23/58`, Phase 4 `1/7`, `USD 0.00`). **`CR-001` (Master Project Update V2.0)** upgraded the lifetime budget cap (`USD 10 -> USD 100`, forward-only Flyway `V7`, 25/50/75/90/100% alerts), added the orthogonal Two-Stage CV Screening Pipeline (`cv_screening_result`), and published V2.0 specs/diagrams while keeping all **58 task IDs (`TG-001`–`TG-058`)** unchanged. Next active task is `TG-024` (Safe Java PDF/DOCX Document Parsing + Stage 1 CV Quality Gate, Scan-Only Policy P2, Owner-Scoped Duplicate Detection, Unicode Normalization & PII/Secret Masking) under standing roadmap authority and Product Owner Option 2 temporary implementation delegation. See [CR-001](change-requests/CR-001-MASTER-UPDATE-V2.0.md), [TG-023 implementation report](coordination/tasks/TG-023/IMPLEMENTATION-REPORT.md), and [TG-023 review report](coordination/tasks/TG-023/REVIEW-REPORT.md).
+TG-026 v0.2.2 received delegated technical acceptance following the independent review and warning-free regression checks. TG-027 is next under its approved plan.
 
 ## TG-005 Database Design and ERD
 
@@ -90,7 +90,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M4.1 | TG-023 | Resume Upload & Storage | ACCEPTED |
 | M4.1 | TG-024 | Document Parsing | ACCEPTED |
 | M4.1 | TG-025 | Persistent Processing Jobs | ACCEPTED |
-| M4.2 | TG-026 | AI Provider Integration | PLANNED |
+| M4.2 | TG-026 | AI Provider Integration | ACCEPTED |
 | M4.2 | TG-027 | Structured Outputs & Validation | PLANNED |
 | M4.2 | TG-028 | Skill Normalization | PLANNED |
 | M4.2 | TG-029 | AI Usage Tracking | PLANNED |

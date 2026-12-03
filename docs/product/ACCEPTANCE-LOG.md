@@ -158,6 +158,10 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-02 | TG-025 | v0.2.0 | IN_REVIEW | Remediated all 11 Round 1 findings (`3 HIGH`, `6 MEDIUM`, `2 LOW`), added live PostgreSQL 18 2-thread concurrent Admin decision & confirmed-non-eligible summary regression tests, verified 78/78 Maven unit and 60/60 Vitest + Vite build (32-test live PostgreSQL 18 IT regression executing), and resubmitted for Round 2 verification. |
 | 2026-12-02 | TG-025 | v0.2.0 | REVIEW_PASS | Independent Round 2 audit (`b4c6a847`) verified all 11/11 Round 1 findings closed (`0` open CRITICAL/HIGH/MEDIUM/LOW, `0` regressions), with 78/78 Maven unit, 32/32 live PostgreSQL 18 IT, and 60/60 Vitest + Vite build passing. See [TG-025 review report](../coordination/tasks/TG-025/REVIEW-REPORT.md). |
 | 2026-12-02 | TG-025 | v0.2.0 | ACCEPTED | Recorded delegated technical acceptance under standing Product Owner roadmap authorization, CR-001 Master Project Update V2.0, and Option 2 temporary implementation delegation. Accepted 25/58, Phase 4 3/7 (M4.1 COMPLETE). Recorded lifetime spend USD 0.00. |
+| 2026-12-02 | TG-026 | v0.1.0 | AUTHORIZED | Standing M4.2 roadmap authority, CR-001 Master Project Update V2.0 (`fcd081c`), brief v1.0.0, and Product Owner Option 2 temporary implementation delegation at USD 0.00. |
+| 2026-12-02 | TG-026 | v0.2.0 | IMPLEMENTATION_COMPLETE | Backend owner cross-check and corrections submitted with 105 unit tests, 34 live PostgreSQL tests and 60 frontend tests passing. Independent verdict pending. |
+| 2026-12-03 | TG-026 | v0.2.2 | REVIEW_PASS | Independent tooling and provider delta review passed. See [review](../coordination/tasks/TG-026/REVIEW-REPORT.md). |
+| 2026-12-03 | TG-026 | v0.2.2 | ACCEPTED | Delegated technical acceptance, 26/58, Phase 4 4/7. USD 0.00 incremental spend. |
 
 Accepted task count: 25/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 5/5 COMPLETE, Phase 4: 3/7, M4.1 COMPLETE). Final product acceptance reserved for TG-058.
 

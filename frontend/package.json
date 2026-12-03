@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "format": "node scripts/format.mjs --write",
+    "format:check": "node scripts/format.mjs --check",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
@@ -11,26 +13,28 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "lucide-react": "0.468.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "react-router-dom": "7.9.6",
-    "lucide-react": "0.468.0"
+    "react-router-dom": "7.9.6"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.0",
+    "@testing-library/jest-dom": "6.6.3",
+    "@testing-library/react": "16.3.0",
+    "@testing-library/user-event": "14.6.1",
+    "@types/node": "22.15.30",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
-    "@types/node": "22.15.30",
     "@vitejs/plugin-react": "4.5.2",
-    "vite": "6.4.1",
-    "vitest": "3.2.4",
-    "typescript": "5.8.3",
-    "tailwindcss": "3.4.17",
-    "postcss": "8.5.6",
     "autoprefixer": "10.4.21",
-    "@testing-library/dom": "10.4.0",
-    "@testing-library/react": "16.3.0",
-    "@testing-library/jest-dom": "6.6.3",
-    "@testing-library/user-event": "14.6.1",
-    "jsdom": "26.1.0"
+    "jsdom": "26.1.0",
+    "postcss": "8.5.6",
+    "prettier": "3.6.2",
+    "prettier-plugin-java": "2.7.5",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3",
+    "vite": "6.4.1",
+    "vitest": "3.2.4"
   }
 }

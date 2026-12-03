@@ -1,5 +1,13 @@
 # TalentGraph AI working agreement
 
+## Project engineering standards
+
+- Apply SOLID, DRY, KISS and YAGNI. Keep each function single-purpose and under 30 lines, with at most two nesting levels. Prefer early returns, intention-revealing names and named constants for unexplained numbers. Comments explain rationale, trade-offs or edge cases. Remove dead code, unused imports, commented-out code and debug output from the work before handoff.
+- Keep HTTP controllers, business services and repositories/DAOs separate. Put business rules in services. Use dependency injection, explicit API DTOs and schemas, strict TypeScript without `any`, and complete Python type hints.
+- Validate and sanitize external inputs at system boundaries. Use domain errors and centralized HTTP error mapping. Handle every caught exception. Use structured application logging. Read credentials and runtime settings from the environment and keep placeholder configuration in `.env.example`.
+- Every feature and bug fix requires automated coverage. Exercise business rules with unit tests and API endpoints with integration tests. Include success, invalid input, access denial, empty states and failure paths as applicable. Before completion, run the project linter, formatter, type checker and test suite. Record actual results. The completion target is zero warnings and errors.
+- Keep changes atomic and confined to the feature or fix. Use Conventional Commits with `feat:`, `fix:`, `refactor:`, `test:`, `docs:` or `chore:`. Before writing code for a complex feature, present the architecture plan and affected files and wait for approval.
+
 Bùi Võ Duy Vũ owns scope, spending, exceptions and final product acceptance. Antigravity (Gemini 4 Hydrogen Extra) is Technical Lead and Independent Reviewer. Codex is Senior Software Engineer and Execution Agent. Coordinate directly through the shared workspace. Communicate in Vietnamese, write repository technical documents in English and maintain interview explanations in Vietnamese with English technical terms.
 
 Follow the [shared workspace protocol](docs/coordination/PROTOCOL.md) and [current handoff](docs/coordination/WORKFLOW-STATUS.md). Antigravity authors task briefs and review findings. Codex owns implementation, official records, testing, approved Git/DevOps operations, demos, knowledge transfer and verified Google Docs synchronization.
