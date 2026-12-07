@@ -46,6 +46,6 @@
 /docs/requirements/USE-CASES.md -text !eol
 /docs/requirements/USER-STORIES.md -text !eol
 /docs/security/SECURITY-PRIVACY-DESIGN.md -text !eol
-/TalentGraph-AI-TG-001-v0.2/docs/product/MVP-SCOPE.md -text !eol
-/TalentGraph-AI-TG-001-v0.2/docs/product/PRD.md -text !eol
-/TalentGraph-AI-TG-001-v0.2/docs/product/PRODUCT-ROADMAP.md -text !eol
+/archive/phase1-baseline/TalentGraph-AI-TG-001-v0.2/docs/product/MVP-SCOPE.md -text !eol
+/archive/phase1-baseline/TalentGraph-AI-TG-001-v0.2/docs/product/PRD.md -text !eol
+/archive/phase1-baseline/TalentGraph-AI-TG-001-v0.2/docs/product/PRODUCT-ROADMAP.md -text !eol

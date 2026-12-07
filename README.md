@@ -32,8 +32,7 @@ F:\talentgraph-ai\
 ├── CONTRIBUTING.md              Local branch, commit, and formatting conventions
 ├── .env.example                 Placeholder-only local environment template (real .env is Git-ignored)
 ├── .env.docker.example          Placeholder-only Docker Compose environment template
-└── [Pinned Phase 1 Archive]     TalentGraph-AI-Baseline-TG001-v0.3-TG002-v0.2.zip & TalentGraph-AI-TG-001-v0.2/
-                                 (kept at root — SHA-256 verified by TG-*/verify.py and CI)
+└── archive/phase1-baseline/     Pinned Phase 1 historical ZIP & TG-001 v0.2 snapshot (SHA-256 verified by CI)
 ```
 
 Start browsing specifications at the **[Documentation Portal](docs/README.md)** or inspect live progress in the **[Task Board](docs/TASK-BOARD.md)** and **[Current Handoff](docs/coordination/WORKFLOW-STATUS.md)**.
