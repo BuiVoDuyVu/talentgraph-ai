@@ -32,6 +32,7 @@ Central index for all specifications, architecture diagrams, security baselines,
 | [requirements/USER-STORIES.md](requirements/USER-STORIES.md) & [ACCEPTANCE-SCENARIOS.md](requirements/ACCEPTANCE-SCENARIOS.md) | User stories and testable acceptance scenarios |
 | [requirements/BUSINESS-RULES.md](requirements/BUSINESS-RULES.md), [USE-CASES.md](requirements/USE-CASES.md), [STATE-TRANSITIONS.md](requirements/STATE-TRANSITIONS.md), [PERMISSION-MATRIX.md](requirements/PERMISSION-MATRIX.md), [REQUIREMENTS-TRACEABILITY.md](requirements/REQUIREMENTS-TRACEABILITY.md) | Behavioral contracts, state machines, RBAC matrix, and RTM (`TG-003`) |
 | [change-requests/CR-001-MASTER-UPDATE-V2.0.md](change-requests/CR-001-MASTER-UPDATE-V2.0.md) | Master Project Update V2.0 (Enterprise MVP, Two-Stage CV Screening, Flyway `V7`) |
+| [change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md) | Enterprise InfoSec Coding Standard (`SEC-STD-001`), As-Is/To-Be sync (`TG-027`), forward-only `V8` tightening budget ceiling to **`USD 20.00`**, and `verify_cr002.py` transition |
 
 ---
 
@@ -46,7 +47,7 @@ Central index for all specifications, architecture diagrams, security baselines,
 | **Database & ERD** | [architecture/DATABASE-DESIGN.md](architecture/DATABASE-DESIGN.md) *(FROZEN)* | Forward-only Flyway migrations in `backend/src/main/resources/db/migration/` (`V1`–`V7+`) |
 | **AI Pipeline** | [architecture/AI-PIPELINE-DESIGN.md](architecture/AI-PIPELINE-DESIGN.md) *(FROZEN)* | Two-Stage CV Quality Gate & Tiered AI strategy (`ADR-014`, `ADR-015`) |
 | **API Contract** | [api/API-CONTRACT.md](api/API-CONTRACT.md) *(FROZEN)* | [api/API-CONTRACT-V2-ADDENDUM.md](api/API-CONTRACT-V2-ADDENDUM.md) |
-| **Security & Privacy** | [security/SECURITY-PRIVACY-DESIGN.md](security/SECURITY-PRIVACY-DESIGN.md) *(FROZEN)* | Enterprise InfoSec coding standard (`CR-002` upcoming) |
+| **Security & Privacy** | [security/SECURITY-PRIVACY-DESIGN.md](security/SECURITY-PRIVACY-DESIGN.md) *(FROZEN)* | [security/ENTERPRISE-INFOSEC-CODING-STANDARD.md](security/ENTERPRISE-INFOSEC-CODING-STANDARD.md) *(MANDATORY from `CR-002` — `SEC-STD-001`)* |
 | **UI/UX Design** | [design/UI-UX-SPEC.md](design/UI-UX-SPEC.md) *(FROZEN — Figma `v0.2.0`)* | [design/UI-UX-SPEC-V2-ADDENDUM.md](design/UI-UX-SPEC-V2-ADDENDUM.md) |
 
 ---

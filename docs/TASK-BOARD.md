@@ -4,6 +4,8 @@ Snapshot on 2026-12-07. Full Autonomous Development — Final Acceptance Only. A
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
+Active Change Control (`2026-12-07`): **[CR-002](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md)** specification package (`SEC-STD-001` [Enterprise InfoSec Coding Standard](security/ENTERPRISE-INFOSEC-CODING-STANDARD.md), refreshed `TG-027` As-Is/To-Be diagrams, `ADR-017`, and forward-only `V8__budget_cap_usd20.sql` tightening ceiling from `USD 100.00` to **`USD 20.00`**) is approved by the Product Owner on `feature/CR-002-enterprise-infosec-usd20` and handed to Codex for implementation (preceding `TG-028` and `TG-029`). All 58 task IDs (`TG-001`–`TG-058`) remain unchanged.
+
 ## TG-005 Database Design and ERD
 
 Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are approved. The owner confirmed D1 and D2. Antigravity issued REVIEW_PASS for v0.2.0 in round 2. The workflow is AWAITING_OWNER_ACCEPTANCE. The section below records the earlier approved plan. The [handoff status](coordination/WORKFLOW-STATUS.md) records the current independent-review handoff.

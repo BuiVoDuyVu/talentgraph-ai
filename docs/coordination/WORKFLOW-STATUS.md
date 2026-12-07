@@ -2,6 +2,20 @@
 
 2026-12-07 · Full Autonomous Development — Final Acceptance Only.
 
+## CR-002 Specification Committed (`APPROVED_FOR_CODEX_IMPLEMENTATION`) — Database & Execution Slot Handed to Codex
+
+- **Branch / Parent:** `feature/CR-002-enterprise-infosec-usd20` (following `45f0385` docs standardization, `70a34ea` cache cleanup & `archive/phase1-baseline/` move, and `docs(CR-002)` spec commit; latest accepted task `TG-027` at `e030f26`, **`27/58`**, `USD 0.00` spent).
+- **Product Owner Approved Execution Scope (`2026-12-07`):**
+  - Antigravity published [ENTERPRISE-INFOSEC-CODING-STANDARD.md](../security/ENTERPRISE-INFOSEC-CODING-STANDARD.md) (`SEC-STD-001`), [CR-002-ENTERPRISE-INFOSEC-USD20.md](../change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md), [ADRS-V2.md](../architecture/ADRS-V2.md) (`ADR-017`), [ARCHITECTURE-V2-DIAGRAMS.md](../architecture/ARCHITECTURE-V2-DIAGRAMS.md) (`v2.1.0` synced to `TG-027` As-Is & `USD 20.00` To-Be), [BUDGET-POLICY.md](../product/BUDGET-POLICY.md) (`v2.1.0`), [SRS-V2-ADDENDUM.md](../requirements/SRS-V2-ADDENDUM.md) (`v2.1.0`), and updated [AGENTS.md](../../AGENTS.md), [TASK-BOARD.md](../TASK-BOARD.md), [docs/README.md](../README.md), and [README.md](../../README.md).
+  - **Next Action for Codex (Database & Execution Slot Transferred):** Implement `CR-002` per Section 3–5 of [CR-002-ENTERPRISE-INFOSEC-USD20.md](../change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md):
+    1. Forward-only `backend/src/main/resources/db/migration/V8__budget_cap_usd20.sql` enforcing exact safe order: (a) fail-closed check on BOTH individual `authorized_ceiling > 20.000000` AND `COALESCE(SUM(authorized_ceiling), 0) > 20.000000`, (b) drop ONLY `CHECK` (`contype = 'c'`) constraints on `project_budget` & `budget_envelope`, (c) `UPDATE project_budget SET cap_usd = 20.000000 WHERE id = 1` BEFORE `ADD CONSTRAINT`, (d) `ADD CONSTRAINT` tightened checks `<= 20.000000`. Zero edits to `V1`–`V7`.
+    2. Sync `AiBudgetProperties.java`, `application.yml`, `.env.example`, `.env.docker.example`, `docker-compose.yml`, `.github/workflows/ci.yml` (`20.000000`, `mock`, `AI_PAID_DISPATCH_ENABLED=false`, empty `OPENAI_API_KEY`, replacing `verify_cr001.py` operationally with `verify_cr002.py` — never running both in parallel).
+    3. Update `AiBudgetPropertiesTest`, `AiProviderIntegrationTest`, `PostgresSchemaAndFlywayIT`, `AiDispatchGatePostgresIT`, and create `docs/change-requests/verify_cr002.py` (with full Python type hints).
+    4. Run full verification (`format:check`, `lint`, `typecheck`, `63/63` Vitest, `vite build`, Maven unit + live PostgreSQL 18 IT `V1`–`V8` with `0` CI-regex warnings + NFR-08 log check, `TG-027/verify.py`, `verify_cr002.py`, `test_scheduler.py`, `docker compose config --quiet`, Gitleaks `0` leaks) and hand off `CR-002 READY_FOR_REVIEW` to Antigravity before local commit and before `TG-028`.
+- **Immutability Preserved:** `6/6` frozen Phase 1 SHA-256 docs untouched, `4/4` historical Phase 1 archive digests verified in `archive/phase1-baseline/`, `7/7` applied Flyway migrations `V1`–`V7` untouched, `AI_PROVIDER_MODE=mock` (`USD 0.00`), zero push/merge.
+
+---
+
 ## CR-002 specification handoff to Antigravity
 
 TG-027 v0.2.1 is technically **ACCEPTED** at local commit `e030f26d4ce71c978c72404d6e6d8e66f561144c` on `feature/TG-027-structured-outputs-validation` (27/58, Phase 4 5/7, M4.2 2/4). Cumulative spend is USD 0.00. Before commit, Codex verified the staged sources against the independent review, ran `python -B docs/coordination/tasks/TG-027/verify.py` and `python -B docs/change-requests/verify_cr001.py`, and passed `gitleaks protect --staged --config .gitleaks.toml --redact --no-banner` with zero leaks.
