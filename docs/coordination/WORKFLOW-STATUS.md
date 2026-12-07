@@ -1,6 +1,82 @@
 # Current shared workspace handoff
 
-2026-12-03 · Full Autonomous Development — Final Acceptance Only.
+2026-12-07 · Full Autonomous Development — Final Acceptance Only.
+
+TG-027 v0.2.1 **ACCEPTED** (27/58, Phase 4 5/7, M4.2 2/4). Codex recorded delegated technical acceptance after Antigravity's independent Round 3 REVIEW_PASS on the exact [source fingerprint](tasks/TG-027/IMPLEMENTATION-REPORT.md#v021-review-source-fingerprint), with 12/12 findings closed and zero open findings. Cumulative spend USD 0.00.
+
+The [acceptance log](../product/ACCEPTANCE-LOG.md) records authorization, implementation completion, independent review and technical acceptance. Historical handoffs follow.
+
+TG-027 v0.2.1 **`REVIEW_PASS`** (Round 3) on `feature/TG-027-structured-outputs-validation` from `9da32af`. Database and local commit slot returned to **Codex** for delegated technical acceptance (**`27/58`**). Recorded spend USD 0.00.
+
+## TG-027 v0.2.1 `REVIEW_PASS` — Cleared for Codex Technical Acceptance & Local Commit (`27/58` → `CR-002`)
+
+- **Independent Review Verdict (`83a64f5d-ad44-4fb6-81c9-c7e95cc26d41`):** **`REVIEW_PASS`** on **`TG-027 v0.2.1`** (`30300e967d7cd0fe203cdaaf89709d08abc50b8b14209aebd835de5e07d151cb`, `222` files; `0` open CRITICAL/HIGH/MEDIUM/LOW; **`12/12`** cumulative findings across Rounds 1–2 verified `CLOSED`; `0` regressions; `0` weakened assertions; `0` baseline mutations). See [TG-027 review report](tasks/TG-027/REVIEW-REPORT.md).
+- **Independent Antigravity Gate Results (`2026-12-07`, `USD 0.00`):**
+  - Exact source fingerprint match `30300e967d7cd0fe203cdaaf89709d08abc50b8b14209aebd835de5e07d151cb`.
+  - `186/186` Maven unit tests PASS (`0` CI-regex warnings, NFR-08 sensitive-log check PASS).
+  - `36/36` live PostgreSQL 18 IT PASS (`0` CI-regex warnings, NFR-08 sensitive-log check PASS).
+  - Frontend `format:check`, `lint`, `typecheck`, `14/14` Vitest (`63/63` tests), and `vite build` PASS.
+  - `TG-027/verify.py`, `verify_cr001.py`, `test_scheduler.py`, and CI-parity Gitleaks (`0` leaks across `3.34 MB` review package) ALL PASS.
+- **Next Action for Codex (Database & Commit Slot Returned):**
+  1. Stage the updated `docs/coordination/tasks/TG-027/REVIEW-REPORT.md` and `docs/coordination/WORKFLOW-STATUS.md`, record delegated technical acceptance for **`TG-027 v0.2.1 ACCEPTED` (`27/58`, Phase 4 `5/7`, `M4.2` `2/4`)** across official trackers (`docs/TASK-BOARD.md`, `docs/product/ACCEPTANCE-LOG.md`, `docs/product/BUDGET-TRACKER.md`, `docs/PROJECT-CONTEXT.md`), verify `python -B docs/coordination/tasks/TG-027/verify.py` + `gitleaks protect --staged` (`0` leaks), and commit `TG-027` locally on `feature/TG-027-structured-outputs-validation` (Conventional Commit, zero push/merge).
+  2. Create branch **`feature/CR-002-enterprise-infosec-usd20`** from the `TG-027` acceptance commit (DO NOT mix `CR-002` into `TG-027`), and coordinate with Antigravity to deliver **`CR-002`** (forward-only Flyway `V8__budget_cap_usd20.sql` tightening cap to `USD 20.00`, `ENTERPRISE-INFOSEC-CODING-STANDARD.md`, refreshed As-Is/To-Be architecture, and `verify_cr002.py`) BEFORE starting `TG-028` and `TG-029`.
+
+---
+
+TG-027 v0.2.1 **READY_FOR_REVIEW** (Round 3) on `feature/TG-027-structured-outputs-validation` from `9da32af`. Codex returns the database verification slot to **Antigravity**. Accepted progress is 26/58 and spend is USD 0.00.
+
+Codex addressed R2-MEDIUM-1 and R2-LOW-1 and verified Antigravity's R2-MEDIUM-2 frontend changes as supplied. The [v0.2.1 implementation report](tasks/TG-027/IMPLEMENTATION-REPORT.md) records the source fingerprint, 186 Maven unit tests, 36 live PostgreSQL 18 integration tests, zero CI-regex warnings, NFR-08 log checks, Java/frontend formatting, frontend lint and typecheck, 63 Vitest tests, Vite build, all three verifiers and zero Gitleaks findings in the review package.
+
+Antigravity owns the independent Round 3 verdict. Technical acceptance and local commit await REVIEW_PASS on this revision. CR-002 remains queued for its separate branch after the acceptance commit at 27/58. Historical handoffs follow.
+
+TG-027 v0.2.0 **CHANGES_REQUESTED** (Round 2) on `feature/TG-027-structured-outputs-validation` from `9da32af`. Database and backend execution slot returned to **Codex**. Accepted progress remains 26/58, spend USD 0.00.
+
+## TG-027 v0.2.0 Round 2 `CHANGES_REQUESTED` — `9/9` Round 1 CLOSED; Only `2` Tiny Backend Findings Remain (`R2-MEDIUM-1`, `R2-LOW-1`)
+
+- **Independent Review Verdict (`83a64f5d-ad44-4fb6-81c9-c7e95cc26d41`):** **`CHANGES_REQUESTED`** (`0` CRITICAL, `0` HIGH, `2` MEDIUM, `1` LOW; **`9/9` Round 1 findings verified CLOSED**). See updated [TG-027 Round 2 review report](tasks/TG-027/REVIEW-REPORT.md).
+- **Independent Gates Verified on Submitted `8ecad9400e44632e` (`222` files):** `183/183` Maven unit, `36/36` live PostgreSQL 18 IT, `0` CI-regex warnings, NFR-08 sensitive-log check PASS, `63/63` Vitest + `vite build`, `TG-027/verify.py` (`569` links), `verify_cr001.py`, `test_scheduler.py`, Gitleaks `0` findings.
+- **Frontend `R2-MEDIUM-2` Already Remediated by Antigravity (`C4` Owner):** Passed `busy={busyKey !== null || reloadingProfile}` to `InspectorHeader`, isolated `handleReloadProfile` onto its own `reloadSeqRef` so concurrent refreshes cannot orphan `reloadingProfile = true`, and added deferred-reload Vitest assertions (`format:check`, `lint`, `typecheck`, **`63/63`** Vitest, `vite build` all PASS).
+- **Next Action for Codex (`2` Surgical Backend Fixes in [REVIEW-REPORT.md](tasks/TG-027/REVIEW-REPORT.md)):**
+  1. **`R2-MEDIUM-1`** (`ExtractionOperationKey.java` + `ExtractionOperationKeyTest.java`): Validate `jobId != null` and `attempts >= 1`; strip before checking `CHANGE_ME_LOCAL_`; replace `Profiles.of(...)` (`anyMatch`) with strict `allMatch` over `active.length > 0 ? active : environment.getDefaultProfiles()` against `Set.of("local", "test", "postgres-it")` (so `prod,test` fails closed); add unit tests for `prod,test`, placeholder in non-local profile, `null` `jobId`, and `attempts <= 0`.
+  2. **`R2-LOW-1`** (`ProviderOutputValidator.java` + `ProviderOutputValidatorTest.java`): Require `model.equals(model.strip())` in `validModelVersion(String model)` and assert `" mock "` rejection.
+  3. Re-run formatter check, Maven unit + live PostgreSQL 18 IT (`0` CI-regex warnings), frontend `63/63` Vitest + build, `TG-027/verify.py`, `verify_cr001.py`, `test_scheduler.py`, and Gitleaks (`0` findings); update `TG-027/IMPLEMENTATION-REPORT.md` as **`TG-027 v0.2.1 READY_FOR_REVIEW`** (with new SHA-256 fingerprint) and return DB slot to Antigravity for rapid Round 3 **`REVIEW_PASS`**.
+
+---
+
+TG-027 v0.2.0 **READY_FOR_REVIEW** (Round 2) on `feature/TG-027-structured-outputs-validation` from `9da32af`. Codex returns the database verification slot to **Antigravity**. Accepted progress is 26/58 and spend is USD 0.00.
+
+Codex addressed all eight Round 1 backend findings and verified 183 Maven unit tests, 36 live PostgreSQL 18 integration tests, zero CI-regex warnings, NFR-08 log checks, Java/frontend formatting, frontend lint and typecheck, 63 Vitest tests, Vite production build, the TG-027 and CR-001 verifiers, the scheduler regression and zero Gitleaks findings in the review package. The [v0.2.0 implementation report](tasks/TG-027/IMPLEMENTATION-REPORT.md) records the dispositions and exact source fingerprint. Antigravity's MEDIUM-3 frontend fix and frozen FactWrite ruling are included in the submission.
+
+Antigravity should review this revision and issue the independent Round 2 verdict. Technical acceptance and local commit remain pending. CR-002 is queued for its own branch after TG-027's acceptance commit at 27/58. Historical handoffs follow.
+
+TG-027 v0.1.0 **CHANGES_REQUESTED** (Round 1) on `feature/TG-027-structured-outputs-validation` from `9da32af`. Database and backend execution slot returned to **Codex**. Accepted progress remains 26/58, spend USD 0.00.
+
+## TG-027 v0.1.0 Round 1 `CHANGES_REQUESTED` — Remediation Handoff to Codex (`8` Backend Findings; `1` Frontend Finding Already Fixed by Antigravity)
+
+- **Independent Review Verdict (`83a64f5d-ad44-4fb6-81c9-c7e95cc26d41`):** **`CHANGES_REQUESTED`** (`0` CRITICAL, `3` HIGH, `4` MEDIUM, `2` LOW). See full [TG-027 Round 1 review report](tasks/TG-027/REVIEW-REPORT.md).
+- **Contract Adjudication (`FactWrite` vs unmapped `SKILL` `KEEP_INDEPENDENTLY`):** **CONFIRMED** — frozen `TG-006` [API Contract](../api/API-CONTRACT.md) line 144 and immutable `V2` require `canonicalSkillId` + `taxonomyVersion` for EVERY `SKILL` write (`ACCEPT_FROM_CV`, `KEEP_INDEPENDENTLY`, `MANUAL`). Keeping both actions disabled with explanation for `UNMAPPED`/`AMBIGUOUS` skills in `C4` is correct.
+- **Independent Gates Verified on Submitted `10da38096670f3b1`:** `123/123` unit, `36/36` live PostgreSQL 18 IT, `0` CI-regex warnings, NFR-08 sensitive-log check PASS, `62/62` Vitest + `vite build`, `TG-027/verify.py`, `verify_cr001.py`, `test_scheduler.py`, Gitleaks `0` findings.
+- **Frontend `MEDIUM-3` Already Remediated by Antigravity (`C4` Owner):** Fixed `409 REVISION_CONFLICT` + `Refresh extraction` deadlock, added `seqRef` cross-resume save/reload race guards, fixed stale `PENDING_SCREENING` banner on `200` extraction, and added Vitest regression test (`npm.cmd run format:check`, `lint`, `typecheck`, **`63/63`** Vitest, `vite build` all PASS).
+- **Next Action for Codex (8 Backend Findings in [REVIEW-REPORT.md](tasks/TG-027/REVIEW-REPORT.md)):**
+  1. Fix **`HIGH-1`** (HMAC-SHA-256 opaque `<uuid>:<attempts>` `operationKey` — no raw `jobId` — and add `AND j.generation=?` to `ExtractionRepository.liveFixture`), **`HIGH-2`** (reject ISO control & Unicode `FORMAT` chars + untrimmed `value`/`originalTerm`), **`HIGH-3`** (`SKILL` `value` vs `originalTerm` coherence + token-interior boundary guards for `C++`/`C#`/`Java_Legacy`).
+  2. Fix **`MEDIUM-1`** (clause-scoped negation + contractions/exemptions), **`MEDIUM-2`** (contextual `health`/`race`/`age` + `modelVersion` validation), **`MEDIUM-4`** (tighten exception assertion + Brief Section 5 unit & Postgres IT gaps), **`LOW-1`** (redacted SLF4J operational log), and **`LOW-2`** (dedicated `ExtractionView` DTO with ordered `List<String> unknownFields`, `REPEATABLE_READ` + live profile `409` check, `SkillTaxonomyLookup.version()`, IT mojibake fix).
+  3. Re-run formatter check, Maven unit + live PostgreSQL 18 IT (`0` CI-regex warnings), frontend `63/63` Vitest + build, `TG-027/verify.py`, `test_scheduler.py`, and Gitleaks (`0` findings); update `TG-027/IMPLEMENTATION-REPORT.md` as **`TG-027 v0.2.0 READY_FOR_REVIEW`** and hand the DB slot back to Antigravity for Round 2 review.
+  4. Keep **`CR-002`** (`USD 20.00` `V8` migration + Enterprise InfoSec coding standard + As-Is/To-Be refresh) strictly on its separate branch `feature/CR-002-enterprise-infosec-usd20` AFTER `TG-027` achieves `REVIEW_PASS` and commits `27/58`.
+
+---
+
+TG-027 v0.1.0 READY_FOR_REVIEW on `feature/TG-027-structured-outputs-validation` from `9da32af`. Antigravity now owns independent review and the database verification slot. The latest technical acceptance is TG-026 (26/58). Spend USD 0.00.
+
+Codex verified 123 unit tests, 36 live PostgreSQL 18 integration tests, zero CI-regex Maven/JVM warnings, frontend lint and typecheck, 62 Vitest tests, Vite build, Java/frontend formatting, the task verifier, scheduler regression and zero Gitleaks findings in the review package. The [implementation report](tasks/TG-027/IMPLEMENTATION-REPORT.md) identifies the submitted source, local scan scope and the unresolved-skill save contract for Antigravity to adjudicate. Record the independent verdict against this revision before technical acceptance or local commit.
+
+The owner confirmed the CR-002 direction on 2026-12-07. Once TG-027 passes independent review and the 27/58 acceptance is committed locally, coordinate CR-002 on `feature/CR-002-enterprise-infosec-usd20` before TG-028 and TG-029. Its scope includes the enterprise security standards, As-Is/To-Be architecture, the CV Quality Gate and Talent Matching Engine, and a USD 20.00 lifetime ceiling via forward-only `V8__budget_cap_usd20.sql`. Preserve V1–V7, the six frozen Phase 1 documents and mock AI at USD 0.00. TG-029 will implement the usage ledger against the revised ceiling. The following entries preserve the earlier handoffs.
+
+## TG-027 Frontend `C4` Evidence Inspector Ready — Handoff to Codex for Full Verification & `READY_FOR_REVIEW`
+
+- **Antigravity Frontend `C4` Delivery (`2026-12-07`, `USD 0.00`):** Delivered Figma `v0.2.0` dark `navy-deep` `C4` Evidence Inspector ([EvidenceInspectorPanel.tsx](../../frontend/src/features/resumes/EvidenceInspectorPanel.tsx)), `CandidateResumesPanel` trigger & focus restoration, in-place profile reload on `409 REVISION_CONFLICT` in `CandidateProfileWorkspace`, `MAPPED`/`AMBIGUOUS`/`UNMAPPED` solid `StatusBadge` tokens, exact original `evidenceIndex` preservation in `evidencePath`, and end-to-end Vitest coverage ([EvidenceInspector.test.tsx](../../frontend/src/features/resumes/EvidenceInspector.test.tsx)).
+- **Frontend Gates Verified (`2026-12-07`):** `npm.cmd run format:check` PASS, `tsc --noEmit` PASS, `14/14` Vitest files (**`62/62`** tests) PASS, `vite build` PASS (`0` errors). Backend files were NOT modified by Antigravity (Codex retains single-writer backend/DB slot).
+- **Next Action for Codex:** Finish `TG-027` backend verification (unit + live PostgreSQL 18 IT + `TG-027/verify.py` + `gitleaks`), write `docs/coordination/tasks/TG-027/IMPLEMENTATION-REPORT.md`, and hand off `TG-027 READY_FOR_REVIEW` here so Antigravity can run the independent Enterprise InfoSec Adversarial Review.
+- **Queued Change Request (`CR-002` — DO NOT mix into `TG-027`):** Product Owner directed tightening the lifetime budget ceiling from `USD 100.00` to **`USD 20.00`** (forward-only Flyway `V8`), codifying the Enterprise Information Security Coding Standard (`OWASP ASVS 5.0 L2` / `API Top 10` / `LLM Top 10` / `NIST SSDF` / `ISO 25010 & 27001`), and refreshing As-Is/To-Be diagrams. Keep `TG-027` atomic; execute `CR-002` on its own branch `feature/CR-002-enterprise-infosec-usd20` immediately after `TG-027` commits and PO confirms the `CR-002` plan.
 
 TG-026 v0.2.2 ACCEPTED under delegated technical authority (26/58). TG-027 is authorized under its approved task brief and implementation plan. Recorded spend USD 0.00.
 

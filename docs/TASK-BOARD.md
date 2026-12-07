@@ -1,8 +1,8 @@
 # Task board
 
-Snapshot on 2026-12-03. Full Autonomous Development — Final Acceptance Only. Accepted 26/58, Phase 4 4/7, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-07. Full Autonomous Development — Final Acceptance Only. Accepted 27/58, Phase 4 5/7, M4.2 2/4, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
-TG-026 v0.2.2 received delegated technical acceptance following the independent review and warning-free regression checks. TG-027 is next under its approved plan.
+TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
 ## TG-005 Database Design and ERD
 
@@ -91,7 +91,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M4.1 | TG-024 | Document Parsing | ACCEPTED |
 | M4.1 | TG-025 | Persistent Processing Jobs | ACCEPTED |
 | M4.2 | TG-026 | AI Provider Integration | ACCEPTED |
-| M4.2 | TG-027 | Structured Outputs & Validation | PLANNED |
+| M4.2 | TG-027 | Structured Outputs & Validation | ACCEPTED |
 | M4.2 | TG-028 | Skill Normalization | PLANNED |
 | M4.2 | TG-029 | AI Usage Tracking | PLANNED |
 

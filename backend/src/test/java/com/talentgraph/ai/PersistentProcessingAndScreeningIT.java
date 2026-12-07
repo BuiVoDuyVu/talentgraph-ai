@@ -27,6 +27,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -38,6 +40,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -46,19 +49,27 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 @Tag("postgres-it")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("postgres-it")
 @ContextConfiguration(initializers = PostgresSchemaAndFlywayIT.TestDatabaseOnly.class)
 class PersistentProcessingAndScreeningIT {
+
     @TempDir
     static Path tempRoot;
 
     @DynamicPropertySource
     static void isolatedProps(DynamicPropertyRegistry registry) {
         registry.add("app.storage.local-root", () -> tempRoot.resolve("storage").toAbsolutePath().toString());
-        registry.add("spring.servlet.multipart.location", () -> tempRoot.resolve("storage/multipart-tmp").toAbsolutePath().toString());
-        registry.add("app.revocation.journal-path", () -> tempRoot.resolve("journal/revocations.log").toAbsolutePath().toString());
-        registry.add("app.revocation.checkpoint-path", () -> tempRoot.resolve("journal/checkpoint.json").toAbsolutePath().toString());
+        registry.add("spring.servlet.multipart.location", () ->
+            tempRoot.resolve("storage/multipart-tmp").toAbsolutePath().toString()
+        );
+        registry.add("app.revocation.journal-path", () ->
+            tempRoot.resolve("journal/revocations.log").toAbsolutePath().toString()
+        );
+        registry.add("app.revocation.checkpoint-path", () ->
+            tempRoot.resolve("journal/checkpoint.json").toAbsolutePath().toString()
+        );
         registry.add("app.cleanup.auto-execute-async", () -> "false");
         registry.add("app.cleanup.scheduler-enabled", () -> "false");
         registry.add("app.storage.reaper-enabled", () -> "false");
@@ -66,14 +77,35 @@ class PersistentProcessingAndScreeningIT {
         registry.add("app.rate-limits.upload-per-minute", () -> "20");
     }
 
-    @Autowired TestRestTemplate http;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired ProcessingJobWorker worker;
-    @Autowired LocalPrivateObjectStore objectStore;
-    @Autowired LocalRevocationJournal journal;
-    @Autowired CleanupProcessor cleanupProcessor;
-    @Autowired AdminPopulationGuard adminGuard;
-    @Autowired AuditEventRecorder auditRecorder;
+    @Autowired
+    TestRestTemplate http;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ProcessingJobWorker worker;
+
+    @Autowired
+    Stage2ExtractionHook stage2;
+
+    @Autowired
+    SafeDocumentParser parser;
+
+    @Autowired
+    LocalPrivateObjectStore objectStore;
+
+    @Autowired
+    LocalRevocationJournal journal;
+
+    @Autowired
+    CleanupProcessor cleanupProcessor;
+
+    @Autowired
+    AdminPopulationGuard adminGuard;
+
+    @Autowired
+    AuditEventRecorder auditRecorder;
 
     private byte[] curatedPdf;
     private byte[] curatedDocx;
@@ -81,9 +113,15 @@ class PersistentProcessingAndScreeningIT {
 
     @BeforeEach
     void setUp() throws Exception {
-        curatedPdf = new ClassPathResource("fixtures/synthetic/synthetic-candidate-backend-intern.pdf").getContentAsByteArray();
-        curatedDocx = new ClassPathResource("fixtures/synthetic/synthetic-candidate-fullstack-intern.docx").getContentAsByteArray();
-        curatedScanOnlyPdf = new ClassPathResource("fixtures/synthetic/synthetic-candidate-scan-only.pdf").getContentAsByteArray();
+        curatedPdf = new ClassPathResource(
+            "fixtures/synthetic/synthetic-candidate-backend-intern.pdf"
+        ).getContentAsByteArray();
+        curatedDocx = new ClassPathResource(
+            "fixtures/synthetic/synthetic-candidate-fullstack-intern.docx"
+        ).getContentAsByteArray();
+        curatedScanOnlyPdf = new ClassPathResource(
+            "fixtures/synthetic/synthetic-candidate-scan-only.pdf"
+        ).getContentAsByteArray();
         resetTestState();
     }
 
@@ -124,8 +162,12 @@ class PersistentProcessingAndScreeningIT {
         UUID accountId = adminGuard.provision(login, pw, role);
         HttpHeaders h = new HttpHeaders();
         h.set("Origin", "http://localhost:5173");
-        var res = http.exchange("/api/v1/auth/sessions", HttpMethod.POST,
-                new HttpEntity<>(Map.of("login", login, "password", pw), h), JsonNode.class);
+        var res = http.exchange(
+            "/api/v1/auth/sessions",
+            HttpMethod.POST,
+            new HttpEntity<>(Map.of("login", login, "password", pw), h),
+            JsonNode.class
+        );
         assertThat(res.getStatusCode().value()).isEqualTo(200);
         return new SignedInUser(accountId, res.getBody().get("accessToken").asText());
     }
@@ -138,9 +180,12 @@ class PersistentProcessingAndScreeningIT {
     }
 
     private UUID createProfile(SignedInUser user, String headline) {
-        var res = http.exchange("/api/v1/profile", HttpMethod.POST,
-                new HttpEntity<>(Map.of("headline", headline, "syntheticFixture", true), bearer(user.token())),
-                JsonNode.class);
+        var res = http.exchange(
+            "/api/v1/profile",
+            HttpMethod.POST,
+            new HttpEntity<>(Map.of("headline", headline, "syntheticFixture", true), bearer(user.token())),
+            JsonNode.class
+        );
         assertThat(res.getStatusCode().value()).isEqualTo(201);
         return UUID.fromString(res.getBody().get("profileId").asText());
     }
@@ -161,7 +206,149 @@ class PersistentProcessingAndScreeningIT {
             }
         };
         body.add("file", new HttpEntity<>(resource, partHeaders));
-        return http.exchange("/api/v1/resumes", HttpMethod.POST, new HttpEntity<>(body, headers), JsonNode.class);
+        return http.exchange(
+            "/api/v1/resumes",
+            HttpMethod.POST,
+            new HttpEntity<>(body, headers),
+            JsonNode.class
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void publishesEvidenceAndPreservesIndependentFactsAfterRevocation(boolean docx) {
+        var owner = signIn("evidence", "CANDIDATE");
+        createProfile(owner, "Synthetic evidence profile");
+        var uploaded = upload(
+            owner.token(),
+            docx ? curatedDocx : curatedPdf,
+            docx ? "evidence.docx" : "evidence.pdf",
+            docx
+                ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                : "application/pdf"
+        ).getBody();
+        String route = "/api/v1/resumes/" + uploaded.get("resumeId").asText();
+        String extractionRoute = route + "/extraction";
+        HttpEntity<Void> request = new HttpEntity<>(bearer(owner.token()));
+        var extraction = processAndReadExtraction(extractionRoute, request);
+        assertOtherRolesDenied(extractionRoute);
+        var indexes = writableSuggestions(extraction.path("suggestions"));
+        saveSuggestion(extraction, indexes.getFirst(), "ACCEPT_FROM_CV", request);
+        saveSuggestion(extraction, indexes.get(1), "KEEP_INDEPENDENTLY", request);
+        assertCleanup(route, request);
+    }
+
+    private JsonNode processAndReadExtraction(String extractionRoute, HttpEntity<Void> request) {
+        assertThat(http.getForEntity(extractionRoute, JsonNode.class).getStatusCode().value()).isEqualTo(401);
+        assertExtractionError(extractionRoute, request, 409, "EXTRACTION_PENDING");
+        assertExtractionError(extractionRoute + "?extra=true", request, 400, "INVALID_REQUEST");
+        var claim = worker.claimNextDueJob();
+        assertThat(claim).isNotNull();
+        assertExtractionError(extractionRoute, request, 409, "EXTRACTION_PENDING");
+        assertThat(worker.executeClaimedJob(claim)).isEqualTo(ProcessingJobWorker.PublishStatus.PUBLISHED);
+        var response = http.exchange(extractionRoute, HttpMethod.GET, request, JsonNode.class);
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
+        return response.getBody();
+    }
+
+    private void assertExtractionError(
+        String extractionRoute,
+        HttpEntity<Void> request,
+        int status,
+        String errorCode
+    ) {
+        var response = http.exchange(extractionRoute, HttpMethod.GET, request, JsonNode.class);
+        assertThat(response.getStatusCode().value()).isEqualTo(status);
+        assertThat(response.getBody().path("errorCode").asText()).isEqualTo(errorCode);
+    }
+
+    private List<Integer> writableSuggestions(JsonNode suggestions) {
+        var writable = java.util.stream.IntStream.range(0, suggestions.size())
+            .filter(
+                i ->
+                    !suggestions.get(i).path("factType").asText().equals("SKILL") ||
+                    suggestions.get(i).hasNonNull("canonicalSkillId")
+            )
+            .boxed()
+            .toList();
+        assertThat(writable).hasSizeGreaterThanOrEqualTo(2);
+        var suggestion = suggestions.get(writable.getFirst());
+        assertThat(suggestion.at("/evidence/0/path").asText()).isEqualTo("/text");
+        assertThat(suggestion.at("/evidence/0/end").asInt()).isGreaterThan(
+            suggestion.at("/evidence/0/start").asInt()
+        );
+        return writable;
+    }
+
+    private void assertOtherRolesDenied(String extractionRoute) {
+        for (String role : java.util.List.of("ADMIN", "RECRUITER", "CANDIDATE")) {
+            var other = signIn("other", role);
+            var request = new HttpEntity<Void>(bearer(other.token()));
+            if (role.equals("CANDIDATE")) {
+                assertExtractionError(extractionRoute, request, 409, "INVALID_STATE");
+                createProfile(other, "Other synthetic profile");
+            }
+            assertThat(
+                http
+                    .exchange(extractionRoute, HttpMethod.GET, request, JsonNode.class)
+                    .getStatusCode()
+                    .value()
+            ).isEqualTo(role.equals("CANDIDATE") ? 404 : 403);
+        }
+    }
+
+    private void saveSuggestion(JsonNode extraction, int index, String action, HttpEntity<Void> request) {
+        var profile = http.exchange("/api/v1/profile", HttpMethod.GET, request, JsonNode.class).getBody();
+        var body = new java.util.HashMap<String, Object>();
+        body.put("expectedRevision", profile.path("revision").asLong());
+        body.put("action", action);
+        body.put("assertionStatus", "SUPPORTED");
+        var selected = extraction.path("suggestions").get(index);
+        for (String key : java.util.List.of("factType", "value", "canonicalSkillId", "taxonomyVersion"))
+            if (selected.hasNonNull(key)) body.put(key, selected.get(key).asText());
+        if (action.equals("ACCEPT_FROM_CV")) {
+            body.put("extractionId", extraction.get("extractionId").asText());
+            body.put("evidencePath", "/suggestions/" + index + "/evidence/0");
+        }
+        var result = http.exchange(
+            "/api/v1/profile/facts",
+            HttpMethod.POST,
+            new HttpEntity<>(body, request.getHeaders()),
+            JsonNode.class
+        );
+        assertThat(result.getStatusCode().is2xxSuccessful())
+            .as("%s returned %s", action, result.getBody().path("errorCode").asText())
+            .isTrue();
+        assertThat(result.getBody().at("/fact/provenanceKind").asText()).isEqualTo(
+            action.equals("ACCEPT_FROM_CV") ? "EXTRACTION_ACCEPTED" : "OWNER_AUTHORED"
+        );
+    }
+
+    private void assertCleanup(String route, HttpEntity<Void> request) {
+        var deletion = http.exchange(route, HttpMethod.DELETE, request, JsonNode.class);
+        assertThat(deletion.getStatusCode().value()).isEqualTo(202);
+        assertThat(
+            http
+                .exchange(route + "/extraction", HttpMethod.GET, request, JsonNode.class)
+                .getStatusCode()
+                .value()
+        ).isEqualTo(404);
+        var cleanupId = UUID.fromString(deletion.getBody().path("cleanupId").asText());
+        assertThat(cleanupProcessor.processCleanup(cleanupId, true)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM extraction", Integer.class)).isZero();
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM profile_fact WHERE provenance_kind='EXTRACTION_ACCEPTED'",
+                Integer.class
+            )
+        ).isZero();
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM profile_fact WHERE provenance_kind='OWNER_AUTHORED'",
+                Integer.class
+            )
+        ).isOne();
     }
 
     @Test
@@ -180,14 +367,22 @@ class PersistentProcessingAndScreeningIT {
 
         assertThat(worker.pollOnce()).isEqualTo(1);
 
-        var r1Get = http.exchange("/api/v1/resumes/" + resumeA1, HttpMethod.GET,
-                new HttpEntity<>(bearer(candA.token())), JsonNode.class);
+        var r1Get = http.exchange(
+            "/api/v1/resumes/" + resumeA1,
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(candA.token())),
+            JsonNode.class
+        );
         assertThat(r1Get.getStatusCode().value()).isEqualTo(200);
         assertThat(r1Get.getBody().get("state").asText()).isEqualTo("COMPLETED");
         assertThat(r1Get.getBody().get("screeningStatus").asText()).isEqualTo("VALID");
 
-        var s1Get = http.exchange("/api/v1/resumes/" + resumeA1 + "/screening", HttpMethod.GET,
-                new HttpEntity<>(bearer(candA.token())), JsonNode.class);
+        var s1Get = http.exchange(
+            "/api/v1/resumes/" + resumeA1 + "/screening",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(candA.token())),
+            JsonNode.class
+        );
         assertThat(s1Get.getStatusCode().value()).isEqualTo(200);
         assertThat(s1Get.getBody().get("screeningStatus").asText()).isEqualTo("VALID");
         assertThat(s1Get.getBody().get("stage2Eligible").asBoolean()).isTrue();
@@ -195,8 +390,12 @@ class PersistentProcessingAndScreeningIT {
         assertThat(s1Get.getBody().get("duplicateOfResumeId").isNull()).isTrue();
 
         // Candidate B cannot inspect Candidate A's screening result (404).
-        var crossGet = http.exchange("/api/v1/resumes/" + resumeA1 + "/screening", HttpMethod.GET,
-                new HttpEntity<>(bearer(candB.token())), JsonNode.class);
+        var crossGet = http.exchange(
+            "/api/v1/resumes/" + resumeA1 + "/screening",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(candB.token())),
+            JsonNode.class
+        );
         assertThat(crossGet.getStatusCode().value()).isEqualTo(404);
 
         // 2. Candidate A uploads identical PDF again -> COMPLETED + DUPLICATE pointing to resumeA1.
@@ -204,8 +403,12 @@ class PersistentProcessingAndScreeningIT {
         UUID resumeA2 = UUID.fromString(up2.getBody().get("resumeId").asText());
         assertThat(worker.pollOnce()).isEqualTo(1);
 
-        var s2Get = http.exchange("/api/v1/resumes/" + resumeA2 + "/screening", HttpMethod.GET,
-                new HttpEntity<>(bearer(candA.token())), JsonNode.class);
+        var s2Get = http.exchange(
+            "/api/v1/resumes/" + resumeA2 + "/screening",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(candA.token())),
+            JsonNode.class
+        );
         assertThat(s2Get.getStatusCode().value()).isEqualTo(200);
         assertThat(s2Get.getBody().get("screeningStatus").asText()).isEqualTo("DUPLICATE");
         assertThat(s2Get.getBody().get("stage2Eligible").asBoolean()).isFalse();
@@ -216,8 +419,12 @@ class PersistentProcessingAndScreeningIT {
         UUID resumeB1 = UUID.fromString(upB1.getBody().get("resumeId").asText());
         assertThat(worker.pollOnce()).isEqualTo(1);
 
-        var sB1 = http.exchange("/api/v1/resumes/" + resumeB1 + "/screening", HttpMethod.GET,
-                new HttpEntity<>(bearer(candB.token())), JsonNode.class);
+        var sB1 = http.exchange(
+            "/api/v1/resumes/" + resumeB1 + "/screening",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(candB.token())),
+            JsonNode.class
+        );
         assertThat(sB1.getStatusCode().value()).isEqualTo(200);
         assertThat(sB1.getBody().get("screeningStatus").asText()).isEqualTo("VALID");
         assertThat(sB1.getBody().get("stage2Eligible").asBoolean()).isTrue();
@@ -229,13 +436,27 @@ class PersistentProcessingAndScreeningIT {
         UUID scanJobId = UUID.fromString(upScan.getBody().get("processingJobId").asText());
         assertThat(worker.pollOnce()).isEqualTo(1);
 
-        var jobScan = http.exchange("/api/v1/processing-jobs/" + scanJobId, HttpMethod.GET,
-                new HttpEntity<>(bearer(candA.token())), JsonNode.class);
+        var jobScan = http.exchange(
+            "/api/v1/processing-jobs/" + scanJobId,
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(candA.token())),
+            JsonNode.class
+        );
         assertThat(jobScan.getBody().get("state").asText()).isEqualTo("FAILED");
         assertThat(jobScan.getBody().get("failureCode").asText()).isEqualTo("SCAN_ONLY_UNSUPPORTED");
+        assertExtractionError(
+            "/api/v1/resumes/" + resumeScan + "/extraction",
+            new HttpEntity<>(bearer(candA.token())),
+            409,
+            "INVALID_STATE"
+        );
 
-        var sScan = http.exchange("/api/v1/resumes/" + resumeScan + "/screening", HttpMethod.GET,
-                new HttpEntity<>(bearer(candA.token())), JsonNode.class);
+        var sScan = http.exchange(
+            "/api/v1/resumes/" + resumeScan + "/screening",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(candA.token())),
+            JsonNode.class
+        );
         assertThat(sScan.getBody().get("screeningStatus").asText()).isEqualTo("INVALID_FILE");
         assertThat(sScan.getBody().get("stage2Eligible").asBoolean()).isFalse();
         assertThat(sScan.getBody().get("reasonCodes").get(0).asText()).isEqualTo("SCAN_ONLY_UNSUPPORTED");
@@ -257,43 +478,74 @@ class PersistentProcessingAndScreeningIT {
         assertThat(claim1.attempts()).isEqualTo(1);
 
         // Expire lease in PostgreSQL and reclaim -> state returns PENDING, generation=2, next_attempt_at > now.
-        jdbc.update("UPDATE processing_job SET lease_until = clock_timestamp() - INTERVAL '5 seconds' WHERE id = ?", jobId);
+        jdbc.update(
+            "UPDATE processing_job SET lease_until = clock_timestamp() - INTERVAL '5 seconds' WHERE id = ?",
+            jobId
+        );
         assertThat(worker.reclaimExpiredLeases()).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, jobId))
-                .isEqualTo("PENDING");
-        assertThat(jdbc.queryForObject("SELECT generation FROM processing_job WHERE id = ?", Long.class, jobId))
-                .isEqualTo(2L);
+        assertThat(
+            jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, jobId)
+        ).isEqualTo("PENDING");
+        assertThat(
+            jdbc.queryForObject("SELECT generation FROM processing_job WHERE id = ?", Long.class, jobId)
+        ).isEqualTo(2L);
 
         // Stale worker with generation=1 finishes parsing and attempts to publish -> MUST be fenced and aborted with zero writes!
-        assertThat(worker.executeClaimedJob(claim1))
-                .isEqualTo(ProcessingJobWorker.PublishStatus.FENCED_ABORTED);
-        assertThat(jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, jobId))
-                .isEqualTo("PENDING");
+        assertThat(worker.executeClaimedJob(claim1)).isEqualTo(
+            ProcessingJobWorker.PublishStatus.FENCED_ABORTED
+        );
+        assertThat(
+            jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, jobId)
+        ).isEqualTo("PENDING");
+        assertNoExtraction(jobId);
 
         // Force due for attempt 2 -> expire -> reclaim -> force due for attempt 3 -> expire -> ATTEMPTS_EXHAUSTED.
-        jdbc.update("UPDATE processing_job SET next_attempt_at = clock_timestamp() - INTERVAL '1 second' WHERE id = ?", jobId);
+        jdbc.update(
+            "UPDATE processing_job SET next_attempt_at = clock_timestamp() - INTERVAL '1 second' WHERE id = ?",
+            jobId
+        );
         ProcessingJobWorker.ClaimedJob claim2 = worker.claimNextDueJob();
         assertThat(claim2.attempts()).isEqualTo(2);
-        jdbc.update("UPDATE processing_job SET lease_until = clock_timestamp() - INTERVAL '5 seconds' WHERE id = ?", jobId);
+        assertStaleDispatchDenied(claim1, claim2);
+        jdbc.update(
+            "UPDATE processing_job SET lease_until = clock_timestamp() - INTERVAL '5 seconds' WHERE id = ?",
+            jobId
+        );
         assertThat(worker.reclaimExpiredLeases()).isEqualTo(1);
 
-        jdbc.update("UPDATE processing_job SET next_attempt_at = clock_timestamp() - INTERVAL '1 second' WHERE id = ?", jobId);
+        jdbc.update(
+            "UPDATE processing_job SET next_attempt_at = clock_timestamp() - INTERVAL '1 second' WHERE id = ?",
+            jobId
+        );
         ProcessingJobWorker.ClaimedJob claim3 = worker.claimNextDueJob();
         assertThat(claim3.attempts()).isEqualTo(3);
-        jdbc.update("UPDATE processing_job SET lease_until = clock_timestamp() - INTERVAL '5 seconds' WHERE id = ?", jobId);
+        jdbc.update(
+            "UPDATE processing_job SET lease_until = clock_timestamp() - INTERVAL '5 seconds' WHERE id = ?",
+            jobId
+        );
         assertThat(worker.reclaimExpiredLeases()).isEqualTo(1);
 
-        assertThat(jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, jobId))
-                .isEqualTo("FAILED");
-        assertThat(jdbc.queryForObject("SELECT safe_reason FROM processing_job WHERE id = ?", String.class, jobId))
-                .isEqualTo("ATTEMPTS_EXHAUSTED");
-        assertThat(jdbc.queryForObject(
-                "SELECT retry_eligible FROM cv_screening_result WHERE processing_job_id = ?", Boolean.class, jobId))
-                .isFalse();
+        assertThat(
+            jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, jobId)
+        ).isEqualTo("FAILED");
+        assertThat(
+            jdbc.queryForObject("SELECT safe_reason FROM processing_job WHERE id = ?", String.class, jobId)
+        ).isEqualTo("ATTEMPTS_EXHAUSTED");
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT retry_eligible FROM cv_screening_result WHERE processing_job_id = ?",
+                Boolean.class,
+                jobId
+            )
+        ).isFalse();
 
-        // Case B: Deletion cancellation fence — worker claims job, candidate deletes resume while in flight -> FENCED_ABORTED.
-        var up2 = upload(cand.token(), curatedDocx, "cancel.docx",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        // Case B: Deletion cancellation fence — a claimed job cannot publish after the candidate deletes its resume.
+        var up2 = upload(
+            cand.token(),
+            curatedDocx,
+            "cancel.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        );
         UUID resume2 = UUID.fromString(up2.getBody().get("resumeId").asText());
         UUID job2 = UUID.fromString(up2.getBody().get("processingJobId").asText());
 
@@ -301,18 +553,66 @@ class PersistentProcessingAndScreeningIT {
         assertThat(inFlight).isNotNull();
         assertThat(inFlight.jobId()).isEqualTo(job2);
 
-        var delRes = http.exchange("/api/v1/resumes/" + resume2, HttpMethod.DELETE,
-                new HttpEntity<>(bearer(cand.token())), JsonNode.class);
+        var delRes = http.exchange(
+            "/api/v1/resumes/" + resume2,
+            HttpMethod.DELETE,
+            new HttpEntity<>(bearer(cand.token())),
+            JsonNode.class
+        );
         assertThat(delRes.getStatusCode().value()).isIn(200, 202);
 
-        assertThat(worker.executeClaimedJob(inFlight))
-                .isEqualTo(ProcessingJobWorker.PublishStatus.FENCED_ABORTED);
-        assertThat(jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, job2))
-                .isEqualTo("CANCELLED");
+        assertThat(worker.executeClaimedJob(inFlight)).isEqualTo(
+            ProcessingJobWorker.PublishStatus.FENCED_ABORTED
+        );
+        assertThat(
+            jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, job2)
+        ).isEqualTo("CANCELLED");
+        assertNoExtraction(job2);
+    }
+
+    private void assertNoExtraction(UUID jobId) {
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM extraction WHERE processing_job_id = ?",
+                Integer.class,
+                jobId
+            )
+        ).isZero();
+    }
+
+    private void assertStaleDispatchDenied(
+        ProcessingJobWorker.ClaimedJob stale,
+        ProcessingJobWorker.ClaimedJob current
+    ) {
+        var parsed = parser.parseBytes(curatedPdf, "application/pdf");
+        assertThat(parsed.success()).isTrue();
+        var denied = stage2.execute(stage2Input(stale, parsed));
+        assertThat(denied.success()).isFalse();
+        assertThat(denied.retryEligible()).isFalse();
+        assertThat(denied.safeFailureReason()).isEqualTo("ATTEMPTS_EXHAUSTED");
+        assertThat(stage2.execute(stage2Input(current, parsed)).success()).isTrue();
+        assertNoExtraction(stale.jobId());
+    }
+
+    private Stage2ExtractionHook.Stage2Input stage2Input(
+        ProcessingJobWorker.ClaimedJob claim,
+        SafeDocumentParser.ParseResult parsed
+    ) {
+        return new Stage2ExtractionHook.Stage2Input(
+            claim.jobId(),
+            claim.profileId(),
+            claim.resumeId(),
+            claim.sourceRevision(),
+            claim.processingVersion(),
+            claim.generation(),
+            claim.attempts(),
+            parsed
+        );
     }
 
     @Test
-    void enforcesAdminReviewQueueSecurityFailClosedReenqueueAtomicAuditAndRecruiterJobSummary() throws Exception {
+    void enforcesAdminReviewQueueSecurityFailClosedReenqueueAtomicAuditAndRecruiterJobSummary()
+        throws Exception {
         SignedInUser admin = signIn("tg25-adm", "ADMIN");
         SignedInUser rec1 = signIn("tg25-rec1", "RECRUITER");
         SignedInUser rec2 = signIn("tg25-rec2", "RECRUITER");
@@ -327,36 +627,69 @@ class PersistentProcessingAndScreeningIT {
         UUID pDetach = createProfile(cDetach, "Detached Cand");
 
         // Recruiter 1 creates company + published cleared job; all 4 candidates apply.
-        var coRes = http.exchange("/api/v1/companies", HttpMethod.POST,
-                new HttpEntity<>(Map.of("name", "Screening Co", "description", "Synthetic Co"), bearer(rec1.token())),
-                JsonNode.class);
+        var coRes = http.exchange(
+            "/api/v1/companies",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of("name", "Screening Co", "description", "Synthetic Co"),
+                bearer(rec1.token())
+            ),
+            JsonNode.class
+        );
         UUID companyId = UUID.fromString(coRes.getBody().get("companyId").asText());
 
-        var jobRes = http.exchange("/api/v1/companies/" + companyId + "/jobs", HttpMethod.POST,
-                new HttpEntity<>(Map.of(
-                        "title", "Backend Intern",
-                        "description", "Synthetic backend role",
-                        "requirementsText", "Java Spring PostgreSQL",
-                        "requirements", List.of(),
-                        "location", "HCMC",
-                        "employmentType", "INTERN",
-                        "experienceBand", "ENTRY"), bearer(rec1.token())),
-                JsonNode.class);
+        var jobRes = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of(
+                    "title",
+                    "Backend Intern",
+                    "description",
+                    "Synthetic backend role",
+                    "requirementsText",
+                    "Java Spring PostgreSQL",
+                    "requirements",
+                    List.of(),
+                    "location",
+                    "HCMC",
+                    "employmentType",
+                    "INTERN",
+                    "experienceBand",
+                    "ENTRY"
+                ),
+                bearer(rec1.token())
+            ),
+            JsonNode.class
+        );
         UUID jobId = UUID.fromString(jobRes.getBody().get("jobId").asText());
         long jobRev = jobRes.getBody().get("rowRevision").asLong();
         long contentRev = jobRes.getBody().get("contentRevision").asLong();
 
-        var clearRes = http.exchange("/api/v1/admin/jobs/" + jobId + "/clearance", HttpMethod.POST,
-                new HttpEntity<>(Map.of(
-                        "expectedRevision", jobRev,
-                        "contentRevision", contentRev,
-                        "reasonCode", "CONTENT_REVIEW_CLEARED"), bearer(admin.token())),
-                JsonNode.class);
+        var clearRes = http.exchange(
+            "/api/v1/admin/jobs/" + jobId + "/clearance",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of(
+                    "expectedRevision",
+                    jobRev,
+                    "contentRevision",
+                    contentRev,
+                    "reasonCode",
+                    "CONTENT_REVIEW_CLEARED"
+                ),
+                bearer(admin.token())
+            ),
+            JsonNode.class
+        );
         long clearedRev = clearRes.getBody().get("rowRevision").asLong();
 
-        var pubRes = http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/publish", HttpMethod.POST,
-                new HttpEntity<>(Map.of("expectedRevision", clearedRev), bearer(rec1.token())),
-                JsonNode.class);
+        var pubRes = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/publish",
+            HttpMethod.POST,
+            new HttpEntity<>(Map.of("expectedRevision", clearedRev), bearer(rec1.token())),
+            JsonNode.class
+        );
         assertThat(pubRes.getStatusCode().value()).isEqualTo(200);
 
         // All 4 candidates apply.
@@ -364,8 +697,12 @@ class PersistentProcessingAndScreeningIT {
         for (SignedInUser cand : List.of(cValid, cReview, cScan, cDetach)) {
             HttpHeaders ah = bearer(cand.token());
             ah.set("Idempotency-Key", UUID.randomUUID().toString());
-            var appRes = http.exchange("/api/v1/jobs/" + jobId + "/applications", HttpMethod.POST,
-                    new HttpEntity<>(Map.of("contentRevision", contentRev), ah), JsonNode.class);
+            var appRes = http.exchange(
+                "/api/v1/jobs/" + jobId + "/applications",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of("contentRevision", contentRev), ah),
+                JsonNode.class
+            );
             assertThat(appRes.getStatusCode().value()).isEqualTo(201);
             if (cand == cReview) {
                 reviewAppId = UUID.fromString(appRes.getBody().get("applicationId").asText());
@@ -375,8 +712,12 @@ class PersistentProcessingAndScreeningIT {
         // Upload & process: cValid (VALID), cScan (INVALID_FILE), cReview (simulates parsed NEEDS_REVIEW + QUARANTINED), cDetach deletes profile (D1).
         upload(cValid.token(), curatedPdf, "valid.pdf", "application/pdf");
         upload(cScan.token(), curatedScanOnlyPdf, "scan.pdf", "application/pdf");
-        var upReview = upload(cReview.token(), curatedDocx, "review.docx",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        var upReview = upload(
+            cReview.token(),
+            curatedDocx,
+            "review.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        );
         UUID reviewResumeId = UUID.fromString(upReview.getBody().get("resumeId").asText());
         UUID reviewJobId = UUID.fromString(upReview.getBody().get("processingJobId").asText());
 
@@ -389,47 +730,86 @@ class PersistentProcessingAndScreeningIT {
         }
 
         // Place reviewResumeId in parsed NEEDS_REVIEW (normalized_text_sha256 non-null) and quarResumeId in QUARANTINED (normalized_text_sha256 null).
-        jdbc.update("UPDATE processing_job SET state = 'FAILED', safe_reason = 'INVALID_EXTRACTION' WHERE id = ?", reviewJobId);
-        jdbc.update("""
-                UPDATE cv_screening_result
-                SET screening_status = 'NEEDS_REVIEW',
-                    reason_codes = ARRAY['SHORT_OR_JUNIOR_REVIEW'],
-                    evidence_summary = 'Brief resume routed for human review.',
-                    human_review_required = TRUE,
-                    stage2_eligible = FALSE,
-                    updated_at = clock_timestamp() - INTERVAL '2 seconds'
-                WHERE processing_job_id = ?
-                """, reviewJobId);
+        jdbc.update(
+            "UPDATE processing_job SET state = 'FAILED', safe_reason = 'INVALID_EXTRACTION' WHERE id = ?",
+            reviewJobId
+        );
+        jdbc.update(
+            """
+            UPDATE cv_screening_result
+            SET screening_status = 'NEEDS_REVIEW',
+                reason_codes = ARRAY['SHORT_OR_JUNIOR_REVIEW'],
+                evidence_summary = 'Brief resume routed for human review.',
+                human_review_required = TRUE,
+                stage2_eligible = FALSE,
+                updated_at = clock_timestamp() - INTERVAL '2 seconds'
+            WHERE processing_job_id = ?
+            """,
+            reviewJobId
+        );
 
-        jdbc.update("UPDATE processing_job SET state = 'FAILED', safe_reason = 'UNSAFE_CONTENT' WHERE id = ?", quarJobId);
-        jdbc.update("""
-                UPDATE cv_screening_result
-                SET screening_status = 'QUARANTINED',
-                    reason_codes = ARRAY['ACTIVE_CONTENT_BLOCKED'],
-                    evidence_summary = 'Blocked active content quarantined.',
-                    human_review_required = TRUE,
-                    stage2_eligible = FALSE,
-                    normalized_text_sha256 = NULL,
-                    simhash64 = NULL,
-                    updated_at = clock_timestamp()
-                WHERE processing_job_id = ?
-                """, quarJobId);
+        jdbc.update(
+            "UPDATE processing_job SET state = 'FAILED', safe_reason = 'UNSAFE_CONTENT' WHERE id = ?",
+            quarJobId
+        );
+        jdbc.update(
+            """
+            UPDATE cv_screening_result
+            SET screening_status = 'QUARANTINED',
+                reason_codes = ARRAY['ACTIVE_CONTENT_BLOCKED'],
+                evidence_summary = 'Blocked active content quarantined.',
+                human_review_required = TRUE,
+                stage2_eligible = FALSE,
+                normalized_text_sha256 = NULL,
+                simhash64 = NULL,
+                updated_at = clock_timestamp()
+            WHERE processing_job_id = ?
+            """,
+            quarJobId
+        );
 
         // Detach cDetach via D1 profile delete.
         HttpHeaders delHeaders = bearer(cDetach.token());
         delHeaders.set("X-Profile-Id", pDetach.toString());
-        var delProf = http.exchange("/api/v1/profile", HttpMethod.DELETE, new HttpEntity<>(delHeaders), JsonNode.class);
+        var delProf = http.exchange(
+            "/api/v1/profile",
+            HttpMethod.DELETE,
+            new HttpEntity<>(delHeaders),
+            JsonNode.class
+        );
         assertThat(delProf.getStatusCode().value()).isIn(200, 202);
 
         // RBAC isolation checks: Candidate & Recruiter denied on admin screening routes.
-        assertThat(http.exchange("/api/v1/admin/screening/summary", HttpMethod.GET,
-                new HttpEntity<>(bearer(cValid.token())), JsonNode.class).getStatusCode().value()).isEqualTo(403);
-        assertThat(http.exchange("/api/v1/admin/screening/review-queue", HttpMethod.GET,
-                new HttpEntity<>(bearer(rec1.token())), JsonNode.class).getStatusCode().value()).isEqualTo(403);
+        assertThat(
+            http
+                .exchange(
+                    "/api/v1/admin/screening/summary",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearer(cValid.token())),
+                    JsonNode.class
+                )
+                .getStatusCode()
+                .value()
+        ).isEqualTo(403);
+        assertThat(
+            http
+                .exchange(
+                    "/api/v1/admin/screening/review-queue",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearer(rec1.token())),
+                    JsonNode.class
+                )
+                .getStatusCode()
+                .value()
+        ).isEqualTo(403);
 
         // Recruiter 1 sees exact JobScreeningSummary (1 valid, 1 pending/review, 2 non-eligible/detached).
-        var jobSummary = http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                HttpMethod.GET, new HttpEntity<>(bearer(rec1.token())), JsonNode.class);
+        var jobSummary = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(rec1.token())),
+            JsonNode.class
+        );
         assertThat(jobSummary.getStatusCode().value()).isEqualTo(200);
         assertThat(jobSummary.getBody().get("totalApplications").asInt()).isEqualTo(4);
         assertThat(jobSummary.getBody().get("validEligibleApplicantCount").asInt()).isEqualTo(1);
@@ -437,14 +817,36 @@ class PersistentProcessingAndScreeningIT {
         assertThat(jobSummary.getBody().get("nonEligibleOrDetachedCount").asInt()).isEqualTo(2);
 
         // Unrelated Recruiter 2 & Candidate are denied on Recruiter 1's job screening summary.
-        assertThat(http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                HttpMethod.GET, new HttpEntity<>(bearer(rec2.token())), JsonNode.class).getStatusCode().value()).isIn(403, 404);
-        assertThat(http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                HttpMethod.GET, new HttpEntity<>(bearer(cValid.token())), JsonNode.class).getStatusCode().value()).isEqualTo(403);
+        assertThat(
+            http
+                .exchange(
+                    "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearer(rec2.token())),
+                    JsonNode.class
+                )
+                .getStatusCode()
+                .value()
+        ).isIn(403, 404);
+        assertThat(
+            http
+                .exchange(
+                    "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearer(cValid.token())),
+                    JsonNode.class
+                )
+                .getStatusCode()
+                .value()
+        ).isEqualTo(403);
 
         // Admin summary & paginated review queue (limit=1 -> 2 pages; pseudonymized profileRef never equals raw profile UUID!).
-        var admSummary = http.exchange("/api/v1/admin/screening/summary", HttpMethod.GET,
-                new HttpEntity<>(bearer(admin.token())), JsonNode.class);
+        var admSummary = http.exchange(
+            "/api/v1/admin/screening/summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(admin.token())),
+            JsonNode.class
+        );
         assertThat(admSummary.getStatusCode().value()).isEqualTo(200);
         assertThat(admSummary.getBody().get("pendingHumanReviewCount").asInt()).isEqualTo(2);
         assertThat(admSummary.getBody().get("stage2EligibleCount").asInt()).isEqualTo(1);
@@ -453,39 +855,67 @@ class PersistentProcessingAndScreeningIT {
         assertThat(admSummary.getBody().get("countsByStatus").get("NEEDS_REVIEW").asInt()).isEqualTo(1);
         assertThat(admSummary.getBody().get("countsByStatus").get("QUARANTINED").asInt()).isEqualTo(1);
 
-        var qPage1 = http.exchange("/api/v1/admin/screening/review-queue?limit=1", HttpMethod.GET,
-                new HttpEntity<>(bearer(admin.token())), JsonNode.class);
+        var qPage1 = http.exchange(
+            "/api/v1/admin/screening/review-queue?limit=1",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(admin.token())),
+            JsonNode.class
+        );
         assertThat(qPage1.getStatusCode().value()).isEqualTo(200);
         assertThat(qPage1.getBody().get("items").size()).isEqualTo(1);
         assertThat(qPage1.getBody().get("items").get(0).get("profileRef").asText())
-                .startsWith("profile_")
-                .doesNotContain(pReview.toString());
+            .startsWith("profile_")
+            .doesNotContain(pReview.toString());
         assertThat(qPage1.getBody().get("page").get("hasMore").asBoolean()).isTrue();
         String nextCursor = qPage1.getBody().get("page").get("nextCursor").asText();
 
-        var qPage2 = http.exchange("/api/v1/admin/screening/review-queue?limit=1&cursor=" + nextCursor, HttpMethod.GET,
-                new HttpEntity<>(bearer(admin.token())), JsonNode.class);
+        var qPage2 = http.exchange(
+            "/api/v1/admin/screening/review-queue?limit=1&cursor=" + nextCursor,
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(admin.token())),
+            JsonNode.class
+        );
         assertThat(qPage2.getStatusCode().value()).isEqualTo(200);
         assertThat(qPage2.getBody().get("items").size()).isEqualTo(1);
         assertThat(qPage2.getBody().get("page").get("hasMore").asBoolean()).isFalse();
 
         // Fail-closed security guard: APPROVE_FOR_STAGE2 on QUARANTINED MUST fail 409 INVALID_STATE!
-        var badApprove = http.exchange("/api/v1/admin/screening/" + quarResumeId + "/decision", HttpMethod.POST,
-                new HttpEntity<>(Map.of(
-                        "expectedProcessingJobId", quarJobId.toString(),
-                        "decision", "APPROVE_FOR_STAGE2",
-                        "reasonCode", "HUMAN_VERIFIED_VALID"), bearer(admin.token())),
-                JsonNode.class);
+        var badApprove = http.exchange(
+            "/api/v1/admin/screening/" + quarResumeId + "/decision",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of(
+                    "expectedProcessingJobId",
+                    quarJobId.toString(),
+                    "decision",
+                    "APPROVE_FOR_STAGE2",
+                    "reasonCode",
+                    "HUMAN_VERIFIED_VALID"
+                ),
+                bearer(admin.token())
+            ),
+            JsonNode.class
+        );
         assertThat(badApprove.getStatusCode().value()).isEqualTo(409);
         assertThat(badApprove.getBody().get("errorCode").asText()).isEqualTo("INVALID_STATE");
 
         // CONFIRM_NON_ELIGIBLE on QUARANTINED succeeds & records atomic audit_event.
-        var confirmQuar = http.exchange("/api/v1/admin/screening/" + quarResumeId + "/decision", HttpMethod.POST,
-                new HttpEntity<>(Map.of(
-                        "expectedProcessingJobId", quarJobId.toString(),
-                        "decision", "CONFIRM_NON_ELIGIBLE",
-                        "reasonCode", "CONFIRMED_UNSAFE"), bearer(admin.token())),
-                JsonNode.class);
+        var confirmQuar = http.exchange(
+            "/api/v1/admin/screening/" + quarResumeId + "/decision",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of(
+                    "expectedProcessingJobId",
+                    quarJobId.toString(),
+                    "decision",
+                    "CONFIRM_NON_ELIGIBLE",
+                    "reasonCode",
+                    "CONFIRMED_UNSAFE"
+                ),
+                bearer(admin.token())
+            ),
+            JsonNode.class
+        );
         assertThat(confirmQuar.getStatusCode().value()).isEqualTo(200);
         assertThat(confirmQuar.getBody().get("screeningStatus").asText()).isEqualTo("QUARANTINED");
         assertThat(confirmQuar.getBody().get("stage2Eligible").asBoolean()).isFalse();
@@ -493,22 +923,42 @@ class PersistentProcessingAndScreeningIT {
         assertThat(confirmQuar.getBody().get("reviewDecision").asText()).isEqualTo("CONFIRM_NON_ELIGIBLE");
 
         // Stale expectedProcessingJobId on NEEDS_REVIEW returns 409 REVISION_CONFLICT.
-        var staleDec = http.exchange("/api/v1/admin/screening/" + reviewResumeId + "/decision", HttpMethod.POST,
-                new HttpEntity<>(Map.of(
-                        "expectedProcessingJobId", UUID.randomUUID().toString(),
-                        "decision", "APPROVE_FOR_STAGE2",
-                        "reasonCode", "HUMAN_VERIFIED_VALID"), bearer(admin.token())),
-                JsonNode.class);
+        var staleDec = http.exchange(
+            "/api/v1/admin/screening/" + reviewResumeId + "/decision",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of(
+                    "expectedProcessingJobId",
+                    UUID.randomUUID().toString(),
+                    "decision",
+                    "APPROVE_FOR_STAGE2",
+                    "reasonCode",
+                    "HUMAN_VERIFIED_VALID"
+                ),
+                bearer(admin.token())
+            ),
+            JsonNode.class
+        );
         assertThat(staleDec.getStatusCode().value()).isEqualTo(409);
         assertThat(staleDec.getBody().get("errorCode").asText()).isEqualTo("REVISION_CONFLICT");
 
         // Valid APPROVE_FOR_STAGE2 on NEEDS_REVIEW re-enqueues v2 PENDING job, preserves application.stage, and records audit.
-        var approveRes = http.exchange("/api/v1/admin/screening/" + reviewResumeId + "/decision", HttpMethod.POST,
-                new HttpEntity<>(Map.of(
-                        "expectedProcessingJobId", reviewJobId.toString(),
-                        "decision", "APPROVE_FOR_STAGE2",
-                        "reasonCode", "HUMAN_VERIFIED_VALID"), bearer(admin.token())),
-                JsonNode.class);
+        var approveRes = http.exchange(
+            "/api/v1/admin/screening/" + reviewResumeId + "/decision",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of(
+                    "expectedProcessingJobId",
+                    reviewJobId.toString(),
+                    "decision",
+                    "APPROVE_FOR_STAGE2",
+                    "reasonCode",
+                    "HUMAN_VERIFIED_VALID"
+                ),
+                bearer(admin.token())
+            ),
+            JsonNode.class
+        );
         assertThat(approveRes.getStatusCode().value()).isEqualTo(200);
         assertThat(approveRes.getBody().get("screeningStatus").asText()).isEqualTo("VALID");
         assertThat(approveRes.getBody().get("stage2Eligible").asBoolean()).isTrue();
@@ -516,38 +966,70 @@ class PersistentProcessingAndScreeningIT {
         assertThat(v2JobId).isNotEqualTo(reviewJobId);
 
         // Application stage MUST remain SUBMITTED (zero automatic stage mutation).
-        assertThat(jdbc.queryForObject("SELECT stage FROM application WHERE id = ?", String.class, reviewAppId))
-                .isEqualTo("SUBMITTED");
+        assertThat(
+            jdbc.queryForObject("SELECT stage FROM application WHERE id = ?", String.class, reviewAppId)
+        ).isEqualTo("SUBMITTED");
 
         // Worker processes v2 -> COMPLETED while preserving Admin's VALID override!
         assertThat(worker.pollOnce()).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, v2JobId))
-                .isEqualTo("COMPLETED");
-        var reviewAfter = http.exchange("/api/v1/resumes/" + reviewResumeId + "/screening", HttpMethod.GET,
-                new HttpEntity<>(bearer(cReview.token())), JsonNode.class);
+        assertThat(
+            jdbc.queryForObject("SELECT state FROM processing_job WHERE id = ?", String.class, v2JobId)
+        ).isEqualTo("COMPLETED");
+        var reviewAfter = http.exchange(
+            "/api/v1/resumes/" + reviewResumeId + "/screening",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(cReview.token())),
+            JsonNode.class
+        );
         assertThat(reviewAfter.getBody().get("screeningStatus").asText()).isEqualTo("VALID");
         assertThat(reviewAfter.getBody().get("stage2Eligible").asBoolean()).isTrue();
+        assertThat(
+            http
+                .exchange(
+                    "/api/v1/resumes/" + reviewResumeId + "/extraction",
+                    HttpMethod.GET,
+                    new HttpEntity<>(bearer(cReview.token())),
+                    JsonNode.class
+                )
+                .getBody()
+                .path("extractionId")
+                .asText()
+        ).isEqualTo(v2JobId.toString());
 
         // Atomic audit_event recorded for both screening decisions (scoped by opaque targetToken for repeat-run idempotence!).
         String quarToken = auditRecorder.opaqueToken("RESUME", quarResumeId);
         String reviewToken = auditRecorder.opaqueToken("RESUME", reviewResumeId);
         var quarAudit = http.exchange(
-                "/api/v1/admin/audit-events?action=SCREENING_REVIEW_DECISION&targetToken=" + quarToken,
-                HttpMethod.GET, new HttpEntity<>(bearer(admin.token())), JsonNode.class);
+            "/api/v1/admin/audit-events?action=SCREENING_REVIEW_DECISION&targetToken=" + quarToken,
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(admin.token())),
+            JsonNode.class
+        );
         assertThat(quarAudit.getStatusCode().value()).isEqualTo(200);
         assertThat(quarAudit.getBody().get("items").size()).isEqualTo(1);
-        assertThat(quarAudit.getBody().get("items").get(0).get("reasonCode").asText()).isEqualTo("CONFIRMED_UNSAFE");
+        assertThat(quarAudit.getBody().get("items").get(0).get("reasonCode").asText()).isEqualTo(
+            "CONFIRMED_UNSAFE"
+        );
 
         var reviewAudit = http.exchange(
-                "/api/v1/admin/audit-events?action=SCREENING_REVIEW_DECISION&targetToken=" + reviewToken,
-                HttpMethod.GET, new HttpEntity<>(bearer(admin.token())), JsonNode.class);
+            "/api/v1/admin/audit-events?action=SCREENING_REVIEW_DECISION&targetToken=" + reviewToken,
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(admin.token())),
+            JsonNode.class
+        );
         assertThat(reviewAudit.getStatusCode().value()).isEqualTo(200);
         assertThat(reviewAudit.getBody().get("items").size()).isEqualTo(1);
-        assertThat(reviewAudit.getBody().get("items").get(0).get("reasonCode").asText()).isEqualTo("HUMAN_VERIFIED_VALID");
+        assertThat(reviewAudit.getBody().get("items").get(0).get("reasonCode").asText()).isEqualTo(
+            "HUMAN_VERIFIED_VALID"
+        );
 
         // Recruiter job summary now reflects 2 valid applicants (cValid + cReview), 0 pending, 2 non-eligible/detached!
-        var jobSummaryAfter = http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                HttpMethod.GET, new HttpEntity<>(bearer(rec1.token())), JsonNode.class);
+        var jobSummaryAfter = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(rec1.token())),
+            JsonNode.class
+        );
         assertThat(jobSummaryAfter.getBody().get("validEligibleApplicantCount").asInt()).isEqualTo(2);
         assertThat(jobSummaryAfter.getBody().get("pendingOrReviewCount").asInt()).isEqualTo(0);
         assertThat(jobSummaryAfter.getBody().get("nonEligibleOrDetachedCount").asInt()).isEqualTo(2);
@@ -560,27 +1042,41 @@ class PersistentProcessingAndScreeningIT {
         //     Admin CONFIRM_NON_ELIGIBLE shifts it immediately to nonEligibleOrDetachedCount!
         // (2) Two concurrent Admin APPROVE_FOR_STAGE2 requests on the same resume under FOR NO KEY UPDATE
         //     serialize cleanly into exactly one 200 and one 409 REVISION_CONFLICT (zero 500/INVALID_STATE).
-        var upRace = upload(cScan.token(), curatedDocx, "race-review.docx",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        var upRace = upload(
+            cScan.token(),
+            curatedDocx,
+            "race-review.docx",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        );
         UUID raceResumeId = UUID.fromString(upRace.getBody().get("resumeId").asText());
         UUID raceJobId = UUID.fromString(upRace.getBody().get("processingJobId").asText());
         assertThat(worker.pollOnce()).isEqualTo(1);
-        jdbc.update("UPDATE processing_job SET state = 'FAILED', safe_reason = 'INVALID_EXTRACTION' WHERE id = ?", raceJobId);
-        jdbc.update("""
-                UPDATE cv_screening_result
-                SET screening_status = 'NEEDS_REVIEW',
-                    reason_codes = ARRAY['SHORT_OR_JUNIOR_REVIEW'],
-                    human_review_required = TRUE,
-                    stage2_eligible = FALSE,
-                    review_decision = NULL,
-                    review_reason_code = NULL,
-                    reviewed_by_account_id = NULL,
-                    reviewed_at = NULL
-                WHERE processing_job_id = ?
-                """, raceJobId);
+        jdbc.update(
+            "UPDATE processing_job SET state = 'FAILED', safe_reason = 'INVALID_EXTRACTION' WHERE id = ?",
+            raceJobId
+        );
+        jdbc.update(
+            """
+            UPDATE cv_screening_result
+            SET screening_status = 'NEEDS_REVIEW',
+                reason_codes = ARRAY['SHORT_OR_JUNIOR_REVIEW'],
+                human_review_required = TRUE,
+                stage2_eligible = FALSE,
+                review_decision = NULL,
+                review_reason_code = NULL,
+                reviewed_by_account_id = NULL,
+                reviewed_at = NULL
+            WHERE processing_job_id = ?
+            """,
+            raceJobId
+        );
 
-        var summaryWhilePending = http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                HttpMethod.GET, new HttpEntity<>(bearer(rec1.token())), JsonNode.class);
+        var summaryWhilePending = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(rec1.token())),
+            JsonNode.class
+        );
         assertThat(summaryWhilePending.getBody().get("pendingOrReviewCount").asInt()).isEqualTo(1);
         assertThat(summaryWhilePending.getBody().get("nonEligibleOrDetachedCount").asInt()).isEqualTo(1);
 
@@ -590,20 +1086,32 @@ class PersistentProcessingAndScreeningIT {
             CountDownLatch ready = new CountDownLatch(2);
             CountDownLatch go = new CountDownLatch(1);
             var reqBody = Map.of(
-                    "expectedProcessingJobId", raceJobId.toString(),
-                    "decision", "APPROVE_FOR_STAGE2",
-                    "reasonCode", "HUMAN_VERIFIED_VALID");
+                "expectedProcessingJobId",
+                raceJobId.toString(),
+                "decision",
+                "APPROVE_FOR_STAGE2",
+                "reasonCode",
+                "HUMAN_VERIFIED_VALID"
+            );
             Future<ResponseEntity<JsonNode>> f1 = pool.submit(() -> {
                 ready.countDown();
                 go.await(5, TimeUnit.SECONDS);
-                return http.exchange("/api/v1/admin/screening/" + raceResumeId + "/decision", HttpMethod.POST,
-                        new HttpEntity<>(reqBody, bearer(admin.token())), JsonNode.class);
+                return http.exchange(
+                    "/api/v1/admin/screening/" + raceResumeId + "/decision",
+                    HttpMethod.POST,
+                    new HttpEntity<>(reqBody, bearer(admin.token())),
+                    JsonNode.class
+                );
             });
             Future<ResponseEntity<JsonNode>> f2 = pool.submit(() -> {
                 ready.countDown();
                 go.await(5, TimeUnit.SECONDS);
-                return http.exchange("/api/v1/admin/screening/" + raceResumeId + "/decision", HttpMethod.POST,
-                        new HttpEntity<>(reqBody, bearer(admin.token())), JsonNode.class);
+                return http.exchange(
+                    "/api/v1/admin/screening/" + raceResumeId + "/decision",
+                    HttpMethod.POST,
+                    new HttpEntity<>(reqBody, bearer(admin.token())),
+                    JsonNode.class
+                );
             });
             assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
             go.countDown();
@@ -626,34 +1134,58 @@ class PersistentProcessingAndScreeningIT {
         while (worker.pollOnce() > 0) {
             // Drain pending jobs.
         }
-        jdbc.update("UPDATE processing_job SET state = 'FAILED', safe_reason = 'INVALID_EXTRACTION' WHERE id = ?", confJobId);
-        jdbc.update("""
-                UPDATE cv_screening_result
-                SET screening_status = 'NEEDS_REVIEW',
-                    reason_codes = ARRAY['NON_RESUME_DOCUMENT'],
-                    human_review_required = TRUE,
-                    stage2_eligible = FALSE,
-                    review_decision = NULL,
-                    review_reason_code = NULL,
-                    reviewed_by_account_id = NULL,
-                    reviewed_at = NULL
-                WHERE processing_job_id = ?
-                """, confJobId);
-        var beforeConfirm = http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                HttpMethod.GET, new HttpEntity<>(bearer(rec1.token())), JsonNode.class);
+        jdbc.update(
+            "UPDATE processing_job SET state = 'FAILED', safe_reason = 'INVALID_EXTRACTION' WHERE id = ?",
+            confJobId
+        );
+        jdbc.update(
+            """
+            UPDATE cv_screening_result
+            SET screening_status = 'NEEDS_REVIEW',
+                reason_codes = ARRAY['NON_RESUME_DOCUMENT'],
+                human_review_required = TRUE,
+                stage2_eligible = FALSE,
+                review_decision = NULL,
+                review_reason_code = NULL,
+                reviewed_by_account_id = NULL,
+                reviewed_at = NULL
+            WHERE processing_job_id = ?
+            """,
+            confJobId
+        );
+        var beforeConfirm = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(rec1.token())),
+            JsonNode.class
+        );
         assertThat(beforeConfirm.getBody().get("pendingOrReviewCount").asInt()).isEqualTo(1);
         assertThat(beforeConfirm.getBody().get("nonEligibleOrDetachedCount").asInt()).isEqualTo(1);
 
-        var confirmNonElig = http.exchange("/api/v1/admin/screening/" + confResumeId + "/decision", HttpMethod.POST,
-                new HttpEntity<>(Map.of(
-                        "expectedProcessingJobId", confJobId.toString(),
-                        "decision", "CONFIRM_NON_ELIGIBLE",
-                        "reasonCode", "CONFIRMED_NON_RESUME"), bearer(admin.token())),
-                JsonNode.class);
+        var confirmNonElig = http.exchange(
+            "/api/v1/admin/screening/" + confResumeId + "/decision",
+            HttpMethod.POST,
+            new HttpEntity<>(
+                Map.of(
+                    "expectedProcessingJobId",
+                    confJobId.toString(),
+                    "decision",
+                    "CONFIRM_NON_ELIGIBLE",
+                    "reasonCode",
+                    "CONFIRMED_NON_RESUME"
+                ),
+                bearer(admin.token())
+            ),
+            JsonNode.class
+        );
         assertThat(confirmNonElig.getStatusCode().value()).isEqualTo(200);
 
-        var afterConfirm = http.exchange("/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                HttpMethod.GET, new HttpEntity<>(bearer(rec1.token())), JsonNode.class);
+        var afterConfirm = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(rec1.token())),
+            JsonNode.class
+        );
         assertThat(afterConfirm.getBody().get("pendingOrReviewCount").asInt()).isEqualTo(0);
         assertThat(afterConfirm.getBody().get("nonEligibleOrDetachedCount").asInt()).isEqualTo(2);
     }

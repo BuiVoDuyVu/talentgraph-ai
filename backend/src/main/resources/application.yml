@@ -73,6 +73,7 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   ai:
+    operation-key-hmac-key: ${AI_OPERATION_KEY_HMAC_KEY:}
     provider-mode: ${AI_PROVIDER_MODE:mock}
     paid-dispatch-enabled: ${AI_PAID_DISPATCH_ENABLED:false}
     lifetime-cap-usd: "${AI_LIFETIME_CAP_USD:100.000000}"

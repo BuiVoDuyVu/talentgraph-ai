@@ -162,8 +162,12 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-02 | TG-026 | v0.2.0 | IMPLEMENTATION_COMPLETE | Backend owner cross-check and corrections submitted with 105 unit tests, 34 live PostgreSQL tests and 60 frontend tests passing. Independent verdict pending. |
 | 2026-12-03 | TG-026 | v0.2.2 | REVIEW_PASS | Independent tooling and provider delta review passed. See [review](../coordination/tasks/TG-026/REVIEW-REPORT.md). |
 | 2026-12-03 | TG-026 | v0.2.2 | ACCEPTED | Delegated technical acceptance, 26/58, Phase 4 4/7. USD 0.00 incremental spend. |
+| 2026-12-03 | TG-027 | brief v1.0.0 | AUTHORIZED | Standing M4.2 roadmap authority and Product Owner approval of the [implementation plan](../coordination/tasks/TG-027/IMPLEMENTATION-PLAN.md). Mock AI and USD 0.00 incremental spend. |
+| 2026-12-07 | TG-027 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex submitted validated Stage 2 extraction and committed-evidence read API with Antigravity's C4 Evidence Inspector. Round 1 and Round 2 returned changes, which were addressed in v0.2.0 and v0.2.1. See the [implementation report](../coordination/tasks/TG-027/IMPLEMENTATION-REPORT.md). |
+| 2026-12-07 | TG-027 | v0.2.1 | REVIEW_PASS | Antigravity Round 3 matched the source fingerprint, verified closure of all 12 findings and passed 186 Maven unit tests, 36 live PostgreSQL 18 integration tests and 63 Vitest tests. See the [independent verdict](../coordination/tasks/TG-027/REVIEW-REPORT.md). |
+| 2026-12-07 | TG-027 | v0.2.1 | ACCEPTED | Delegated technical acceptance following independent REVIEW_PASS and the task quality gates. Accepted 27/58, Phase 4 5/7, M4.2 2/4. Incremental and cumulative spend USD 0.00. |
 
-Accepted task count: 25/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 5/5 COMPLETE, Phase 4: 3/7, M4.1 COMPLETE). Final product acceptance reserved for TG-058.
+Accepted task count: 27/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 5/5 COMPLETE, Phase 4: 5/7, M4.1 COMPLETE, M4.2: 2/4). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

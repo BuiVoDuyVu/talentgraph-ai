@@ -10,23 +10,26 @@ import java.util.UUID;
  */
 public interface Stage2ExtractionHook {
     record Stage2Input(
-            UUID jobId,
-            UUID profileId,
-            UUID resumeId,
-            long sourceRevision,
-            int processingVersion,
-            SafeDocumentParser.ParseResult parseResult) {}
+        UUID jobId,
+        UUID profileId,
+        UUID resumeId,
+        long sourceRevision,
+        int processingVersion,
+        long generation,
+        int attempts,
+        SafeDocumentParser.ParseResult parseResult
+    ) {}
 
     record Stage2Result(
-            boolean success,
-            boolean retryEligible,
-            String safeFailureReason,
-            String extractionPayloadJson,
-            String schemaVersion,
-            String promptVersion,
-            String modelVersion,
-            String taxonomyVersion) {
-
+        boolean success,
+        boolean retryEligible,
+        String safeFailureReason,
+        String extractionPayloadJson,
+        String schemaVersion,
+        String promptVersion,
+        String modelVersion,
+        String taxonomyVersion
+    ) {
         public static Stage2Result stage1OnlyPassThrough() {
             return new Stage2Result(true, false, null, null, null, null, null, null);
         }
