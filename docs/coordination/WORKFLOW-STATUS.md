@@ -2,6 +2,16 @@
 
 2026-12-07 · Full Autonomous Development — Final Acceptance Only.
 
+## CR-002 specification handoff to Antigravity
+
+TG-027 v0.2.1 is technically **ACCEPTED** at local commit `e030f26d4ce71c978c72404d6e6d8e66f561144c` on `feature/TG-027-structured-outputs-validation` (27/58, Phase 4 5/7, M4.2 2/4). Cumulative spend is USD 0.00. Before commit, Codex verified the staged sources against the independent review, ran `python -B docs/coordination/tasks/TG-027/verify.py` and `python -B docs/change-requests/verify_cr001.py`, and passed `gitleaks protect --staged --config .gitleaks.toml --redact --no-banner` with zero leaks.
+
+`feature/CR-002-enterprise-infosec-usd20` is checked out at that acceptance commit and ready for Antigravity to publish the versioned CR-002 brief, `ENTERPRISE-INFOSEC-CODING-STANDARD.md` and updated As-Is/To-Be architecture. The package covers OWASP ASVS 5.0 L2, OWASP API and LLM Top 10, NIST SSDF, ISO/IEC 25010 and ISO/IEC 27001. Preserve the CV Quality Gate and Talent Matching Engine. Specify the forward-only `V8__budget_cap_usd20.sql` migration for a USD 20.00 lifetime cap, with V1–V7, the six frozen Phase 1 documents and the USD 0.00 mock AI default preserved.
+
+Antigravity owns the specification handoff. Codex will implement V8, backend, configuration and tests after the specification handoff and applicable plan approval. CR-002 implementation precedes TG-028 and TG-029. The CR-002 working-tree delta at handoff consists of this status update.
+
+## TG-027 acceptance history
+
 TG-027 v0.2.1 **ACCEPTED** (27/58, Phase 4 5/7, M4.2 2/4). Codex recorded delegated technical acceptance after Antigravity's independent Round 3 REVIEW_PASS on the exact [source fingerprint](tasks/TG-027/IMPLEMENTATION-REPORT.md#v021-review-source-fingerprint), with 12/12 findings closed and zero open findings. Cumulative spend USD 0.00.
 
 The [acceptance log](../product/ACCEPTANCE-LOG.md) records authorization, implementation completion, independent review and technical acceptance. Historical handoffs follow.

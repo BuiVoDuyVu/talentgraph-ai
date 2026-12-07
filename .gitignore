@@ -42,3 +42,6 @@ tmp/
 /docs/coordination/automation/*.lock
 /docs/coordination/automation/*.flag
 /docs/coordination/automation/*.log
+
+# Local quarantine folder for old runtime artifacts awaiting manual review.
+_to_review/
