@@ -45,7 +45,7 @@ services:
       REVOCATION_JOURNAL_CHECKPOINT_PATH: /var/lib/talentgraph/journal/checkpoint.json
       AI_PROVIDER_MODE: mock
       AI_PAID_DISPATCH_ENABLED: "false"
-      AI_LIFETIME_CAP_USD: "100.000000"
+      AI_LIFETIME_CAP_USD: "20.000000"
       OPENAI_API_KEY: ""
     volumes:
       - private_storage:/var/lib/talentgraph/storage

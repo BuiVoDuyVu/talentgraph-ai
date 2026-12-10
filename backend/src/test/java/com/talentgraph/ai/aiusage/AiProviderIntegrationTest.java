@@ -609,7 +609,7 @@ class AiProviderIntegrationTest {
         AiBudgetProperties paidBudget = new AiBudgetProperties(
             "openai",
             true,
-            new BigDecimal("100.000000"),
+            new BigDecimal("20.000000"),
             "gpt-4o-mini",
             "text-embedding-3-small",
             1536
@@ -620,7 +620,7 @@ class AiProviderIntegrationTest {
             paidBudget,
             ratedProps,
             costEstimator,
-            () -> Optional.of(new BudgetSnapshot(new BigDecimal("100.000000"), true, true, BigDecimal.ZERO)),
+            () -> Optional.of(new BudgetSnapshot(new BigDecimal("20.000000"), true, true, BigDecimal.ZERO)),
             testEnv
         );
         assertThat(directGate.isEndpointTransportAllowed(null)).isFalse();
@@ -657,9 +657,7 @@ class AiProviderIntegrationTest {
                 noTariffProps,
                 costEstimator,
                 () ->
-                    Optional.of(
-                        new BudgetSnapshot(new BigDecimal("100.000000"), true, true, BigDecimal.ZERO)
-                    ),
+                    Optional.of(new BudgetSnapshot(new BigDecimal("20.000000"), true, true, BigDecimal.ZERO)),
                 testEnv,
                 objectMapper
             )
@@ -711,7 +709,7 @@ class AiProviderIntegrationTest {
                 false,
                 true,
                 true,
-                new BigDecimal("100.000000"),
+                new BigDecimal("20.000000"),
                 new String[] { "test" },
                 "sk-dummy-not-sent",
                 25_000
@@ -728,7 +726,7 @@ class AiProviderIntegrationTest {
                 false,
                 true,
                 true,
-                new BigDecimal("99.999999"),
+                new BigDecimal("19.999999"),
                 new String[] { "test" },
                 "sk-dummy-not-sent",
                 25_000
@@ -745,7 +743,7 @@ class AiProviderIntegrationTest {
                 costEstimator,
                 () ->
                     Optional.of(
-                        new BudgetSnapshot(new BigDecimal("50.0000001"), true, true, BigDecimal.ZERO)
+                        new BudgetSnapshot(new BigDecimal("19.0000001"), true, true, BigDecimal.ZERO)
                     ),
                 testEnv,
                 objectMapper
@@ -1188,7 +1186,7 @@ class AiProviderIntegrationTest {
         AiBudgetProperties budget = new AiBudgetProperties(
             "mock",
             false,
-            new BigDecimal("100.000000"),
+            new BigDecimal("20.000000"),
             "gpt-4o-mini",
             "text-embedding-3-small",
             1536
@@ -1234,7 +1232,7 @@ class AiProviderIntegrationTest {
         AiBudgetProperties budget = new AiBudgetProperties(
             "openai",
             paidDispatchEnabled,
-            new BigDecimal("100.000000"),
+            new BigDecimal("20.000000"),
             "gpt-4o-mini",
             "text-embedding-3-small",
             1536
@@ -1247,7 +1245,7 @@ class AiProviderIntegrationTest {
         }
         BudgetGateSnapshotReader reader = () ->
             Optional.of(
-                new BudgetSnapshot(new BigDecimal("100.000000"), reconciled, gateEnabled, currentExposure)
+                new BudgetSnapshot(new BigDecimal("20.000000"), reconciled, gateEnabled, currentExposure)
             );
         return TieredAiProviderGateway.createIsolated(
             budget,

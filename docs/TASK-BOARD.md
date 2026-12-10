@@ -1,10 +1,10 @@
 # Task board
 
-Snapshot on 2026-12-07. Full Autonomous Development — Final Acceptance Only. Accepted 27/58, Phase 4 5/7, M4.2 2/4, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-10. Full Autonomous Development — Final Acceptance Only. Accepted 27/58, Phase 4 5/7, M4.2 2/4, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
-Active Change Control (`2026-12-07`): **[CR-002](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md)** specification package (`SEC-STD-001` [Enterprise InfoSec Coding Standard](security/ENTERPRISE-INFOSEC-CODING-STANDARD.md), refreshed `TG-027` As-Is/To-Be diagrams, `ADR-017`, and forward-only `V8__budget_cap_usd20.sql` tightening ceiling from `USD 100.00` to **`USD 20.00`**) is approved by the Product Owner on `feature/CR-002-enterprise-infosec-usd20` and handed to Codex for implementation (preceding `TG-028` and `TG-029`). All 58 task IDs (`TG-001`–`TG-058`) remain unchanged.
+CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Baseline V2.1.0 applies the USD 20.00 lifetime ceiling through Flyway V8 and SEC-STD-001. Cumulative spend is USD 0.00. TG-028 awaits Antigravity's brief. TG-029 follows under the USD 20.00 ledger policy. [CR-002 specification](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md) · [Independent review](change-requests/CR-002-REVIEW-REPORT.md)
 
 ## TG-005 Database Design and ERD
 

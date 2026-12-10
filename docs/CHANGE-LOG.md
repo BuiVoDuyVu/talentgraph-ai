@@ -228,3 +228,7 @@ Under Product Owner Option 2 temporary implementation delegation during Codex we
 Antigravity issued Round 2 `REVIEW_PASS` at commit `5e887a0da9dc0a874f98e4c4b6e8d87c81a8e01e` and recorded delegated technical acceptance (`17/58`, Phase 2 `7/7 COMPLETE`, `USD 0.00`). Phase 3 (`M3.1 Core Domain` / `TG-018`) is now active.
 
 Added four CI jobs, the scoped Gitleaks policy and a MockMvc log redaction check. Aligned auth integration tests with PostgreSQL 16+. Antigravity owns Demo #1 execution. [Implementation report](coordination/tasks/TG-017/IMPLEMENTATION-REPORT.md).
+
+## 2026-12-10 — CR-002 v0.2.0 ACCEPTED (V2.1.0)
+
+Applied SEC-STD-001, synchronized V2.1.0 architecture and configuration, and added forward-only Flyway V8 for the USD 20.00 lifetime ceiling. CI runs the latest task verifier and the CR-002 verifier. Antigravity issued Round 2 REVIEW_PASS, with all five findings closed and all eight SEC-STD-001 dimensions passed. Codex recorded delegated technical acceptance at 27/58 with USD 0.00 cumulative spend. [Implementation report](change-requests/CR-002-IMPLEMENTATION-REPORT.md) · [Independent review](change-requests/CR-002-REVIEW-REPORT.md)

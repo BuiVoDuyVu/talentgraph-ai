@@ -94,7 +94,7 @@ class AiDispatchGatePostgresIT {
     void resetBudgetState() {
         jdbc.update("DELETE FROM cost_entry");
         jdbc.update(
-            "UPDATE project_budget SET cap_usd = 100.000000, reconciled = FALSE, execution_gate_enabled = FALSE WHERE id = 1"
+            "UPDATE project_budget SET cap_usd = 20.000000, reconciled = FALSE, execution_gate_enabled = FALSE WHERE id = 1"
         );
     }
 
@@ -102,7 +102,7 @@ class AiDispatchGatePostgresIT {
     void restoreBudgetState() {
         jdbc.update("DELETE FROM cost_entry");
         jdbc.update(
-            "UPDATE project_budget SET cap_usd = 100.000000, reconciled = FALSE, execution_gate_enabled = FALSE WHERE id = 1"
+            "UPDATE project_budget SET cap_usd = 20.000000, reconciled = FALSE, execution_gate_enabled = FALSE WHERE id = 1"
         );
     }
 
@@ -178,7 +178,7 @@ class AiDispatchGatePostgresIT {
             AiBudgetProperties paidBudget = new AiBudgetProperties(
                 "openai",
                 true,
-                new BigDecimal("100.000000"),
+                new BigDecimal("20.000000"),
                 "gpt-4o-mini",
                 "text-embedding-3-small",
                 1536
@@ -226,7 +226,7 @@ class AiDispatchGatePostgresIT {
                     "pg-it-op-1"
                 );
 
-                // 1. Default V7 row has reconciled=FALSE, execution_gate_enabled=FALSE -> BUDGET_NOT_RECONCILED
+                // 1. The migrated budget keeps both gates disabled until reconciliation.
                 ExtractionResponse r1 = paidGateway.extract(req);
                 assertThat(r1.gateDenied()).isTrue();
                 assertThat(r1.retryEligible()).isFalse();
@@ -242,32 +242,32 @@ class AiDispatchGatePostgresIT {
                 assertThat(r2.safeErrorCode()).isEqualTo("BUDGET_EXECUTION_GATE_DISABLED");
                 assertThat(stubHits.get()).isZero();
 
-                // 3. Reconciled=TRUE, execution_gate_enabled=TRUE + 100.000000 exposure -> HARD_STOP_100
+                // 3. Settled, uncertain and held exposure reaches the exact USD 20 cap.
                 jdbc.update(
                     "UPDATE project_budget SET reconciled = TRUE, execution_gate_enabled = TRUE WHERE id = 1"
                 );
-                insertCostEntry("SETTLED", new BigDecimal("65.000000"), new BigDecimal("60.000000"));
-                insertCostEntry("UNCERTAIN", new BigDecimal("25.000000"), null);
-                insertCostEntry("HELD", new BigDecimal("15.000000"), null);
-                insertCostEntry("RELEASED", new BigDecimal("50.000000"), null);
+                insertCostEntry("SETTLED", new BigDecimal("13.000000"), new BigDecimal("12.000000"));
+                insertCostEntry("UNCERTAIN", new BigDecimal("5.000000"), null);
+                insertCostEntry("HELD", new BigDecimal("3.000000"), null);
+                insertCostEntry("RELEASED", new BigDecimal("10.000000"), null);
 
                 ExtractionResponse r3 = paidGateway.extract(req);
                 assertThat(r3.gateDenied()).isTrue();
                 assertThat(r3.safeErrorCode()).isEqualTo("BUDGET_HARD_STOP_100");
                 assertThat(stubHits.get()).isZero();
 
-                // 4. Exposure = 99.999900 (headroom 0.000100 < worst-case cost) -> INSUFFICIENT_BUDGET_HEADROOM
+                // 4. USD 0.000100 in headroom cannot cover the worst-case call cost.
                 jdbc.update("DELETE FROM cost_entry");
-                insertCostEntry("SETTLED", new BigDecimal("99.999900"), new BigDecimal("99.999900"));
+                insertCostEntry("SETTLED", new BigDecimal("19.999900"), new BigDecimal("19.999900"));
                 ExtractionResponse r4 = paidGateway.extract(req);
                 assertThat(r4.gateDenied()).isTrue();
                 assertThat(r4.safeErrorCode()).isEqualTo("INSUFFICIENT_BUDGET_HEADROOM");
                 assertThat(stubHits.get()).isZero();
 
-                // 5. Exposure = 25.000000 (ALERT_25, 75.000000 headroom) -> allowed & succeeds against loopback stub!
+                // 5. USD 5 of exposure reaches ALERT_25 and leaves sufficient headroom.
                 jdbc.update("DELETE FROM cost_entry");
-                insertCostEntry("SETTLED", new BigDecimal("30.000000"), new BigDecimal("25.000000"));
-                insertCostEntry("RELEASED", new BigDecimal("40.000000"), null);
+                insertCostEntry("SETTLED", new BigDecimal("6.000000"), new BigDecimal("5.000000"));
+                insertCostEntry("RELEASED", new BigDecimal("8.000000"), null);
 
                 AiDispatchGate.GateDecision decision = paidGateway.previewExtractionGate(req);
                 assertThat(decision.allowed()).isTrue();

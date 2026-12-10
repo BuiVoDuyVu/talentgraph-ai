@@ -166,14 +166,20 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-07 | TG-027 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex submitted validated Stage 2 extraction and committed-evidence read API with Antigravity's C4 Evidence Inspector. Round 1 and Round 2 returned changes, which were addressed in v0.2.0 and v0.2.1. See the [implementation report](../coordination/tasks/TG-027/IMPLEMENTATION-REPORT.md). |
 | 2026-12-07 | TG-027 | v0.2.1 | REVIEW_PASS | Antigravity Round 3 matched the source fingerprint, verified closure of all 12 findings and passed 186 Maven unit tests, 36 live PostgreSQL 18 integration tests and 63 Vitest tests. See the [independent verdict](../coordination/tasks/TG-027/REVIEW-REPORT.md). |
 | 2026-12-07 | TG-027 | v0.2.1 | ACCEPTED | Delegated technical acceptance following independent REVIEW_PASS and the task quality gates. Accepted 27/58, Phase 4 5/7, M4.2 2/4. Incremental and cumulative spend USD 0.00. |
+| 2026-12-07 | CR-002 | V2.1.0 specification | AUTHORIZED | Product Owner approved the SEC-STD-001 baseline and the USD 20.00 lifetime ceiling through Flyway V8. See the [change request](../change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md). |
+| 2026-12-07 | CR-002 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex submitted the V8 migration, synchronized budget configuration, CI verifier and regression coverage. Round 1 requested five changes. See the [implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md). |
+| 2026-12-10 | CR-002 | v0.2.0 | REVIEW_PASS | Antigravity matched the 13-file fingerprint, verified all five findings closed and passed all eight SEC-STD-001 review dimensions. See the [independent review](../change-requests/CR-002-REVIEW-REPORT.md). |
+| 2026-12-10 | CR-002 | v0.2.0 | ACCEPTED | Delegated technical acceptance for V2.1.0. Effective lifetime ceiling USD 20.00, progress 27/58, incremental and cumulative spend USD 0.00. |
 
 Accepted task count: 27/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 5/5 COMPLETE, Phase 4: 5/7, M4.1 COMPLETE, M4.2: 2/4). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 
-## Budget decision
+## Initial budget decision on 2026-11-29
 
 The Product Owner set a USD 10 lifetime ceiling for total incremental project spending, including taxes and fees. The proposed envelopes are USD 5 for AI development, USD 2 for evaluation and USD 3 in reserve. Each paid use requires separate approval.
+
+The effective ceiling following CR-002 technical acceptance is USD 20.00. See the [current budget policy](BUDGET-POLICY.md).
 
 ## Local verification on 2026-11-29
 

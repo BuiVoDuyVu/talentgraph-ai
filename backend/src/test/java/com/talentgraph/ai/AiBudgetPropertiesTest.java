@@ -28,12 +28,12 @@ class AiBudgetPropertiesTest {
         .withPropertyValues("app.cors.allowed-origins=http://localhost:5173");
 
     @Test
-    void startsWithMockAndBoundedUsd100Budget() {
+    void startsWithMockAndBoundedUsd20Budget() {
         runner.run(context -> {
             var budget = context.getBean(AiBudgetProperties.class);
             assertThat(budget.providerMode()).isEqualTo("mock");
             assertThat(budget.paidDispatchEnabled()).isFalse();
-            assertThat(budget.lifetimeCapUsd().toPlainString()).isEqualTo("100.000000");
+            assertThat(budget.lifetimeCapUsd().toPlainString()).isEqualTo("20.000000");
             assertThat(budget.extractionModel()).isEqualTo("gpt-4o-mini");
             assertThat(budget.embeddingModel()).isEqualTo("text-embedding-3-small");
             assertThat(budget.embeddingDimensions()).isEqualTo(1536);
@@ -44,11 +44,11 @@ class AiBudgetPropertiesTest {
     @ValueSource(
         strings = {
             "app.ai.lifetime-cap-usd=10.000000",
-            "app.ai.lifetime-cap-usd=50.000000",
-            "app.ai.lifetime-cap-usd=100.000000",
+            "app.ai.lifetime-cap-usd=15.000000",
+            "app.ai.lifetime-cap-usd=20.000000",
         }
     )
-    void acceptsValidCapsUpToUsd100(String property) {
+    void acceptsValidCapsUpToUsd20(String property) {
         runner
             .withPropertyValues(property)
             .run(context -> {
@@ -64,8 +64,8 @@ class AiBudgetPropertiesTest {
     @ParameterizedTest
     @ValueSource(
         strings = {
-            "app.ai.lifetime-cap-usd=100.000001",
-            "app.ai.lifetime-cap-usd=100.0000001",
+            "app.ai.lifetime-cap-usd=20.000001",
+            "app.ai.lifetime-cap-usd=19.0000001",
             "app.ai.lifetime-cap-usd=0",
             "app.ai.lifetime-cap-usd=-1",
             "app.ai.provider-mode=unknown",
@@ -87,17 +87,17 @@ class AiBudgetPropertiesTest {
     @CsvSource(
         {
             "0.000000,NONE,false",
-            "24.999999,NONE,false",
-            "25.000000,ALERT_25,false",
-            "49.999999,ALERT_25,false",
-            "50.000000,ALERT_50,false",
-            "74.999999,ALERT_50,false",
-            "75.000000,ALERT_75,false",
-            "89.999999,ALERT_75,false",
-            "90.000000,ALERT_90,false",
-            "99.999999,ALERT_90,false",
-            "100.000000,HARD_STOP_100,true",
-            "100.000001,HARD_STOP_100,true",
+            "4.999999,NONE,false",
+            "5.000000,ALERT_25,false",
+            "9.999999,ALERT_25,false",
+            "10.000000,ALERT_50,false",
+            "14.999999,ALERT_50,false",
+            "15.000000,ALERT_75,false",
+            "17.999999,ALERT_75,false",
+            "18.000000,ALERT_90,false",
+            "19.999999,ALERT_90,false",
+            "20.000000,HARD_STOP_100,true",
+            "20.000001,HARD_STOP_100,true",
         }
     )
     void evaluatesDeterministicAlertThresholdsAndHardStop(
@@ -108,7 +108,7 @@ class AiBudgetPropertiesTest {
         var budget = new AiBudgetProperties(
             "mock",
             false,
-            new BigDecimal("100.000000"),
+            new BigDecimal("20.000000"),
             "gpt-4o-mini",
             "text-embedding-3-small",
             1536
@@ -123,19 +123,19 @@ class AiBudgetPropertiesTest {
         var budget = new AiBudgetProperties(
             "mock",
             false,
-            new BigDecimal("20.000000"),
+            new BigDecimal("10.000000"),
             "gpt-4o-mini",
             "text-embedding-3-small",
             1536
         );
-        assertThat(budget.evaluateAlertLevel(new BigDecimal("4.999999"))).isEqualTo(BudgetAlertLevel.NONE);
-        assertThat(budget.evaluateAlertLevel(new BigDecimal("5.000000"))).isEqualTo(
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("2.499999"))).isEqualTo(BudgetAlertLevel.NONE);
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("2.500000"))).isEqualTo(
             BudgetAlertLevel.ALERT_25
         );
-        assertThat(budget.evaluateAlertLevel(new BigDecimal("18.000000"))).isEqualTo(
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("9.000000"))).isEqualTo(
             BudgetAlertLevel.ALERT_90
         );
-        assertThat(budget.evaluateAlertLevel(new BigDecimal("20.000000"))).isEqualTo(
+        assertThat(budget.evaluateAlertLevel(new BigDecimal("10.000000"))).isEqualTo(
             BudgetAlertLevel.HARD_STOP_100
         );
         assertThatThrownBy(() -> budget.evaluateAlertLevel(new BigDecimal("-0.000001"))).isInstanceOf(

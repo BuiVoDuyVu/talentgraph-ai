@@ -8,12 +8,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record AiBudgetProperties(
     @DefaultValue("mock") String providerMode,
     @DefaultValue("false") boolean paidDispatchEnabled,
-    @DefaultValue("100.000000") BigDecimal lifetimeCapUsd,
+    @DefaultValue("20.000000") BigDecimal lifetimeCapUsd,
     @DefaultValue("gpt-4o-mini") String extractionModel,
     @DefaultValue("text-embedding-3-small") String embeddingModel,
     @DefaultValue("1536") int embeddingDimensions
 ) {
-    public static final BigDecimal MAX_LIFETIME_CAP_USD = new BigDecimal("100.000000");
+    public static final BigDecimal MAX_LIFETIME_CAP_USD = new BigDecimal("20.000000");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     public enum BudgetAlertLevel {
@@ -69,7 +69,8 @@ public record AiBudgetProperties(
             lifetimeCapUsd.compareTo(MAX_LIFETIME_CAP_USD) > 0
         ) {
             throw new IllegalArgumentException(
-                "Lifetime cap must be positive, at most 6 decimal places, and at most USD 100.000000"
+                "Lifetime cap must be positive, at most 6 decimal places, and at most USD " +
+                    MAX_LIFETIME_CAP_USD
             );
         }
     }

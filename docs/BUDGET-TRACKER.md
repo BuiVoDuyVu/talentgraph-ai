@@ -35,7 +35,11 @@
 | 2026-12-02 | TG-024 v0.3.0 delegated technical acceptance (Phase 4 2/7 — Document Parsing, Stage 1 CV Quality Gate & Owner-Scoped Duplicate Detection) | USD 0.00 | USD 0 recorded | Round 3 independent adversarial review passed (14/14 findings closed, 75/75 Maven unit, 29/29 live PostgreSQL 18 IT, 57/57 Vitest, Apache 2.0 PDFBox 3.0.8 & POI 5.5.1, Gitleaks 0 leaks). Accepted 24/58. Recorded lifetime spend USD 0.00 / USD 100.00. |
 | 2026-12-02 | TG-025 v0.2.0 delegated technical acceptance (Phase 4 3/7, M4.1 COMPLETE — Persistent Processing Jobs, Stage 1 Worker, Human Review Queue & Resubmission UI) | USD 0.00 | USD 0 recorded | Round 2 independent adversarial review passed (11/11 findings closed, 78/78 Maven unit, 32/32 live PostgreSQL 18 IT, 60/60 Vitest + Vite build, Gitleaks 0 leaks). Accepted 25/58. Recorded lifetime spend USD 0.00 / USD 100.00. |
 
-Lifetime ceiling **USD 100.00** (upgraded from USD 10.00 on 2026-12-02 under Master Project Update V2.0 / `CR-001`; maximum cap, not a spending target). Recorded lifetime spend: **USD 0.00** (`0.00%`, alert level `NONE`). Recorded remaining allowance: **USD 100.00**. External billing has not been independently reconciled; mock mode remains default and approved spend for current local work is USD 0.00. Before any paid use, reconcile billing and outstanding reservations, present the cost plan, evaluation objective, maximum exposure and remaining allowance, and obtain explicit Product Owner approval. The [budget policy](product/BUDGET-POLICY.md) defines proposed envelopes (`25/15/10/10/5/35`), alert tiers (`25/50/75/90/100%`), taxes/fees and ambiguous charges.
+## Current budget after CR-002
+
+CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 at 27/58 after independent Round 2 REVIEW_PASS under SEC-STD-001. V2.1.0 and Flyway V8 set the lifetime ceiling to **USD 20.00**. Incremental spend, cumulative spend and recorded outstanding reservations are **USD 0.00**. Recorded remaining allowance is **USD 20.00**, with alert level `NONE`. [Independent review](change-requests/CR-002-REVIEW-REPORT.md)
+
+Mock AI is the default, and paid dispatch is disabled. The proposed envelope ceilings are USD 6/4/2/2/1/5. Each paid use requires separate Product Owner approval after reconciliation of external billing and outstanding reservations. Alerts remain at 25%, 50%, 75% and 90%, with a hard stop at 100%. [Budget policy](product/BUDGET-POLICY.md)
 
 ## 2026-12-01 — TG-016 v0.1.0
 

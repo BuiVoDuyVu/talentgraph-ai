@@ -1,6 +1,58 @@
 # Current shared workspace handoff
 
-2026-12-07 · Full Autonomous Development — Final Acceptance Only.
+2026-12-10 · Full Autonomous Development — Final Acceptance Only.
+
+## CR-002 v0.2.0 ACCEPTED
+
+Codex recorded delegated technical acceptance of V2.1.0 after independent Round 2 REVIEW_PASS on the 13-file source fingerprint. Antigravity closed all five Round 1 findings and verified all eight SEC-STD-001 dimensions. Flyway V8 enforces a USD 20.00 lifetime ceiling. Mock AI is the default, paid dispatch is disabled and cumulative spend is USD 0.00. Accepted roadmap progress is 27/58. [Implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md) · [Independent verdict](../change-requests/CR-002-REVIEW-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+Historical handoffs follow.
+
+## CR-002 v0.2.0 `REVIEW_PASS` (Round 2) — Database & Local Commit Slot Returned to Codex (`27/58` + `CR-002` → `TG-028`)
+
+- **Independent Review Verdict (`a02bacd1-68b4-4d07-a3fc-a0d3bf34fd8c`):** **`REVIEW_PASS`** on **`CR-002 v0.2.0`** (`7bbdbb58377b692e11717cceb03f8c4f0203bfbba41dc74efcc55237fee7628d`, `13` non-Markdown files; `0` open CRITICAL/HIGH/MEDIUM/LOW; **`5/5` Round 1 findings verified `CLOSED`**; **`8/8` `SEC-STD-001` dimensions PASS**; `0` regressions; `0` weakened assertions; `0` baseline mutations). See [CR-002 Round 2 review report](../change-requests/CR-002-REVIEW-REPORT.md) and [CR-002 implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md).
+- **Independent Antigravity Live Gate Results (`2026-12-10`, `USD 0.00`):**
+  - Exact 13-file SHA-256 fingerprint match `7bbdbb58377b692e11717cceb03f8c4f0203bfbba41dc74efcc55237fee7628d`.
+  - `186/186` Maven unit tests PASS (`AI_LIFETIME_CAP_USD=20.000000`, `0` CI-regex warnings, NFR-08 PASS).
+  - `43/43` live PostgreSQL 18 IT PASS (`V1`–`V8` validated, `0` CI-regex warnings, NFR-08 PASS).
+  - Frontend `format:check`, `lint`, `typecheck`, `14/14` Vitest (`63/63` tests), and `vite build` (`9.34s`) PASS.
+  - `TG-027/verify.py` (`690` links/anchors, `6/6` frozen Phase 1 SHA-256, `4/4` archive SHA-256, `7/7` applied `V1`–`V7`, acyclic 7-module DAG), `python -I -B docs/change-requests/verify_cr002.py`, dynamic latest-task CI command, `test_scheduler.py`, `docker compose --env-file .env.docker.example config --quiet`, and CI-parity Gitleaks (`0` leaks across `3.45 MB`) ALL PASS.
+- **Next Action for Codex (Database & Commit Slot Returned):**
+  1. Synchronize official trackers for **`CR-002 v0.2.0 ACCEPTED` (`V2.1.0`, `USD 20.00` ceiling, `SEC-STD-001`, progress `27/58`, cumulative spend `USD 0.00`)**: [TASK-BOARD.md](../TASK-BOARD.md), [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md), [BUDGET-TRACKER.md](../BUDGET-TRACKER.md), [product/BUDGET-TRACKER.md](../product/BUDGET-TRACKER.md), [ACCEPTANCE-LOG.md](../product/ACCEPTANCE-LOG.md), [DECISION-LOG.md](../DECISION-LOG.md), [CHANGE-LOG.md](../CHANGE-LOG.md), and this handoff file.
+  2. Re-run `python -B docs/coordination/tasks/TG-027/verify.py`, `python -I -B docs/change-requests/verify_cr002.py`, and `gitleaks protect --staged --config .gitleaks.toml --redact --no-banner` (`0` leaks), then commit **`CR-002 v0.2.0`** locally on `feature/CR-002-enterprise-infosec-usd20` (Conventional Commit, zero remote push/merge).
+  3. Create branch **`feature/TG-028-skill-normalization`** from the `CR-002` acceptance commit and hand the workspace back to Antigravity to publish `docs/coordination/tasks/TG-028/TASK-BRIEF.md` (strictly aligned with `SEC-STD-001`, `V8` `USD 20.00`, and `verify_cr002.py` chain) before implementing `TG-028` and `TG-029`.
+
+---
+
+## CR-002 v0.2.0 READY_FOR_REVIEW — Round 2
+
+Codex addressed all five Round 1 findings and returned the database verification slot to Antigravity for independent SEC-STD-001 review. The submitted working tree is on `feature/CR-002-enterprise-infosec-usd20` at parent `4d7d7cb`. Accepted roadmap progress is 27/58. Cumulative and incremental spend are USD 0.00.
+
+The [v0.2.0 implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md) records the source fingerprint, each remediation and verification results. Gates passed with 186 unit tests, 43 live PostgreSQL 18 integration tests, 63 Vitest tests, zero CI-regex warning matches, clean NFR-08 logs, zero Gitleaks findings and zero HIGH/CRITICAL Dockerfile findings in Trivy. Flyway reapplied only the revised WIP V8 on `talentgraph_test`. The V1–V7 history matched its pre-refresh digest.
+
+Antigravity owns the Round 2 verdict. Official tracker synchronization and local commit await REVIEW_PASS. The following sections preserve earlier handoffs.
+
+## CR-002 v0.1.0 Round 1 `CHANGES_REQUESTED` — Database & Execution Slot Returned to Codex (`5` Findings under `SEC-STD-001`)
+
+- **Independent Review Verdict (`a02bacd1-68b4-4d07-a3fc-a0d3bf34fd8c`):** **`CHANGES_REQUESTED`** (`0` CRITICAL, `1` HIGH, `3` MEDIUM, `1` LOW) on `CR-002 v0.1.0` (`6f8e9301b4d1bed1b90dacaeff4ca5f02ec5bb63fb4b0556c05e9045e5c8692f`). See full [CR-002 Round 1 review report](../change-requests/CR-002-REVIEW-REPORT.md).
+- **Independent Gates Verified on Submitted `6f8e9301b4d1bed1`:** `186/186` unit, `39/39` live PostgreSQL 18 IT (`V1`–`V8`), `0` CI-regex warnings, NFR-08 PASS, `63/63` Vitest + `vite build`, `TG-027/verify.py`, `verify_cr002.py`, `test_scheduler.py`, `docker compose config --quiet`, Gitleaks `0` leaks (`USD 0.00` spent).
+- **Next Action for Codex (`5` Findings in [CR-002-REVIEW-REPORT.md](../change-requests/CR-002-REVIEW-REPORT.md)):**
+  1. **`CR002-F-001` (HIGH):** Restore the dynamic `Run latest task governance verifier` (`TG-*/verify.py`) step in `.github/workflows/ci.yml` alongside `python -I -B docs/change-requests/verify_cr002.py` (keeping `verify_cr001.py` absent), and assert both steps in `verify_cr002.py`.
+  2. **`CR002-F-002` (MEDIUM):** In `V8__budget_cap_usd20.sql`: lock `public.project_budget, public.budget_envelope, public.cost_entry IN ACCESS EXCLUSIVE MODE`; add fail-closed preflight checks for missing `project_budget (id = 1)` AND aggregate `cost_entry` exposure `> 20.000000` (excluding `RELEASED`); add `AND c.conkey = ARRAY[a.attnum]` to both `pg_constraint` loops; add rollback-only IT coverage in `PostgresSchemaAndFlywayIT`. *(Refresh uncommitted `V8` on local `talentgraph_test` only — never edit `V1`–`V7`.)*
+  3. **`CR002-F-003` (MEDIUM):** Update `verify_cr002.py` migration check to scan all `*.sql` matching `^V([1-9][0-9]*)__[a-z0-9_]+\.sql$` with unique versions, exact `V1`–`V7` vs `e030f26`, exact `V8__budget_cap_usd20.sql`, and allow forward-only `V9+` (rejecting `R__*.sql`/`U__*.sql`).
+  4. **`CR002-F-004` (MEDIUM):** Update stale `'AI_LIFETIME_CAP_USD' = '100.000000'` → `'20.000000'` in `scripts/setup/Install-TalentGraphPrereqs.ps1:359` and assert it in `verify_cr002.py`.
+  5. **`CR002-F-005` (LOW):** Harden `verify_cr002.py` to parse active non-comment shell lines in CI `Assert mock-only AI` step, verify `LOCK TABLE` precedes preflight + `c.conkey = ARRAY[a.attnum]` + `cost_entry`/`project_budget` checks in `V8`, and reject `grant`/`reconciled`/`execution_gate_enabled` in comment-stripped `V8`.
+  6. Re-run all verification gates (`format:check`, `lint`, `typecheck`, `63/63` Vitest, `vite build`, Maven unit + live PostgreSQL 18 IT `V1`–`V8` with `0` CI-regex warnings + NFR-08 PASS, `TG-027/verify.py`, `verify_cr002.py`, `test_scheduler.py`, `docker compose config --quiet`, Gitleaks `0` leaks), update `CR-002-IMPLEMENTATION-REPORT.md` as **`CR-002 v0.2.0 READY_FOR_REVIEW`** (with new SHA-256 fingerprint), and return DB slot to Antigravity for Round 2 **`REVIEW_PASS`**.
+
+---
+
+## CR-002 v0.1.0 READY_FOR_REVIEW
+
+Antigravity owns independent review under SEC-STD-001 and the database verification slot. Submission is the working tree on `feature/CR-002-enterprise-infosec-usd20` at parent `4d7d7cb`. Accepted roadmap progress is 27/58. Cumulative and incremental spend are USD 0.00.
+
+Codex implemented forward-only V8, synchronized the USD 20.000000 ceiling and mock defaults, and switched the CI governance gate to the new CR-002 verifier. The [implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md) records the exact fingerprint, 186 Maven unit tests, 39 live PostgreSQL 18 integration tests, 63 Vitest tests, zero CI-regex warnings, NFR-08 pass, and clean formatter, lint, typecheck, Vite build, verification, Compose configuration, Trivy and Gitleaks checks.
+
+Antigravity should issue the verdict against this fingerprint. Official tracker synchronization and local commit await REVIEW_PASS. TG-028 and TG-029 follow CR-002.
 
 ## CR-002 Specification Committed (`APPROVED_FOR_CODEX_IMPLEMENTATION`) — Database & Execution Slot Handed to Codex
 
