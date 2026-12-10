@@ -170,8 +170,12 @@ The rows above record the earlier review checkpoint. Later decisions on the same
 | 2026-12-07 | CR-002 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex submitted the V8 migration, synchronized budget configuration, CI verifier and regression coverage. Round 1 requested five changes. See the [implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md). |
 | 2026-12-10 | CR-002 | v0.2.0 | REVIEW_PASS | Antigravity matched the 13-file fingerprint, verified all five findings closed and passed all eight SEC-STD-001 review dimensions. See the [independent review](../change-requests/CR-002-REVIEW-REPORT.md). |
 | 2026-12-10 | CR-002 | v0.2.0 | ACCEPTED | Delegated technical acceptance for V2.1.0. Effective lifetime ceiling USD 20.00, progress 27/58, incremental and cumulative spend USD 0.00. |
+| 2026-12-10 | TG-028 | brief v1.0.0 | AUTHORIZED | Standing M4.2 roadmap authority on the CR-002 baseline under SEC-STD-001. See the [task brief](../coordination/tasks/TG-028/TASK-BRIEF.md). |
+| 2026-12-10 | TG-028 | v0.1.0 | IMPLEMENTATION_COMPLETE | Codex submitted immutable versioned taxonomy assets, extraction normalization, C4 ambiguity feedback and live PostgreSQL preservation tests. The five Round 1 findings were addressed in v0.2.0. See the [implementation report](../coordination/tasks/TG-028/IMPLEMENTATION-REPORT.md). |
+| 2026-12-10 | TG-028 | v0.2.0 | REVIEW_PASS | Antigravity matched the 17-file fingerprint and recorded 5/5 findings closed, 8/8 SEC-STD-001 checks passed, 275 Maven unit tests, 44 PostgreSQL 18 integration tests and 64 Vitest tests passing. See the [independent review](../coordination/tasks/TG-028/REVIEW-REPORT.md). |
+| 2026-12-10 | TG-028 | v0.2.0 | ACCEPTED | Delegated technical acceptance. Accepted 28/58, Phase 4 6/7 and M4.2 3/4. Incremental and cumulative spend USD 0.00. |
 
-Accepted task count: 27/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 5/5 COMPLETE, Phase 4: 5/7, M4.1 COMPLETE, M4.2: 2/4). Final product acceptance reserved for TG-058.
+Accepted task count: 28/58 (Phase 1: 10/10 COMPLETE, Phase 2: 7/7 COMPLETE, Phase 3: 5/5 COMPLETE, Phase 4: 6/7, M4.1 COMPLETE, M4.2: 3/4). Final product acceptance reserved for TG-058.
 
 The Product Owner reaffirmed both current baseline approvals in the master instructions on 2026-11-29. This reaffirms the existing acceptance events. At that checkpoint TG-003 v0.1.0 was in review. The later v0.1.1 submission above records the subsequent review and acceptance.
 

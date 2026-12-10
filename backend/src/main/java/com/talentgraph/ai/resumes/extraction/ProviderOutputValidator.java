@@ -118,25 +118,25 @@ final class ProviderOutputValidator {
             index.isNull() ? null : index.intValue()
         );
         if (span.isEmpty()) return Optional.empty();
-        var mapping = type.equals("SKILL")
-            ? taxonomy.lookup(term)
-            : new SkillTaxonomyLookup.Mapping(null, null, null);
-        if (type.equals("SKILL") && !sameSkill(value, term, mapping)) return Optional.empty();
-        return Optional.of(suggestion(type, value, term, span.get(), mapping));
+        if (!"SKILL".equals(type)) {
+            return Optional.of(new Suggestion(type, value, term, null, null, null, List.of(span.get())));
+        }
+        var mapping = checkedMapping(term);
+        if (!sameSkill(value, term, mapping)) return Optional.empty();
+        return Optional.of(skillSuggestion(term, span.get(), mapping));
     }
 
-    private static Suggestion suggestion(
-        String type,
-        String value,
+    private static Suggestion skillSuggestion(
         String term,
         EvidenceOffsetResolver.Span span,
         SkillTaxonomyLookup.Mapping mapping
     ) {
+        UUID id = mappedId(mapping);
         return new Suggestion(
-            type,
-            value,
+            "SKILL",
+            id == null ? term : mapping.displayName(),
             term,
-            mappedId(mapping),
+            id,
             mapping.taxonomyVersion(),
             mapping.ambiguityStatus(),
             List.of(span)
@@ -146,7 +146,15 @@ final class ProviderOutputValidator {
     private boolean sameSkill(String value, String term, SkillTaxonomyLookup.Mapping mapping) {
         if (SkillTaxonomyLookup.normalize(value).equals(SkillTaxonomyLookup.normalize(term))) return true;
         UUID id = mappedId(mapping);
-        return id != null && id.equals(mappedId(taxonomy.lookup(value)));
+        return id != null && id.equals(mappedId(checkedMapping(value)));
+    }
+
+    private SkillTaxonomyLookup.Mapping checkedMapping(String term) {
+        var mapping = taxonomy.lookup(term);
+        require(
+            mapping != null && SkillTaxonomyLookup.areCompatible(taxonomyVersion(), mapping.taxonomyVersion())
+        );
+        return mapping;
     }
 
     private static UUID mappedId(SkillTaxonomyLookup.Mapping mapping) {

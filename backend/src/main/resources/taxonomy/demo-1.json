@@ -1,0 +1,11 @@
+{
+  "taxonomyVersion": "demo-1",
+  "entries": [
+    {"canonicalSkillId":"00000000-0000-0000-0000-000000000001","displayName":"Spring Framework","aliases":["spring framework"]},
+    {"canonicalSkillId":"00000000-0000-0000-0000-000000000002","displayName":"Spring Boot","aliases":["springboot"]},
+    {"canonicalSkillId":"00000000-0000-0000-0000-000000000003","displayName":"Java","aliases":["java"]},
+    {"canonicalSkillId":"00000000-0000-0000-0000-000000000004","displayName":"JavaScript","aliases":["js"]},
+    {"canonicalSkillId":"00000000-0000-0000-0000-000000000005","displayName":"PostgreSQL","aliases":["postgres"]},
+    {"canonicalSkillId":"00000000-0000-0000-0000-000000000006","displayName":"SQL","aliases":["sql"]}
+  ]
+}

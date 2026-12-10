@@ -92,10 +92,17 @@ function hasMappedSkillIdentity(suggestion: ExtractionSuggestion): boolean {
 }
 
 function disabledSaveReason(suggestion: ExtractionSuggestion): string | null {
-  if (suggestion.factType === "SKILL" && !hasMappedSkillIdentity(suggestion)) {
-    return "Unmapped or ambiguous skill requires a canonical taxonomy mapping before saving as a SKILL assertion.";
+  if (hasMappedSkillIdentity(suggestion)) return null;
+  const taxonomy = suggestion.taxonomyVersion
+    ? `taxonomy ${suggestion.taxonomyVersion}`
+    : "the extraction taxonomy";
+  if (suggestion.ambiguityStatus === "AMBIGUOUS") {
+    return `This term matches multiple canonical skills in ${taxonomy}. A single match is required to save.`;
   }
-  return null;
+  if (suggestion.ambiguityStatus === "UNMAPPED") {
+    return `This term has no match in ${taxonomy}. The original wording is preserved.`;
+  }
+  return "A canonical skill and its taxonomy version are required to save.";
 }
 
 function buildFactBody(

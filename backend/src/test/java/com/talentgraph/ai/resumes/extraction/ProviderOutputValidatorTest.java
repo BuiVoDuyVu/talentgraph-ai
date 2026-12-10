@@ -1,6 +1,8 @@
 package com.talentgraph.ai.resumes.extraction;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,13 +13,14 @@ import java.util.Collections;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ProviderOutputValidatorTest {
 
     private final PiiRedactor pii = new PiiRedactor();
     private final ProviderOutputValidator validator = new ProviderOutputValidator(
-        new DemoSkillTaxonomy(),
+        new VersionedSkillTaxonomyRegistry(new SkillTaxonomyProperties("mvp-1")),
         pii
     );
     private static final String SOURCE = "🧪 uses SQL\nNo Java experience\nababa";
@@ -30,6 +33,11 @@ class ProviderOutputValidatorTest {
     }
 
     private String validate(String json, String source, String model) throws JsonProcessingException {
+        return validateWith(validator, json, source, model);
+    }
+
+    private String validateWith(ProviderOutputValidator candidate, String json, String source, String model)
+        throws JsonProcessingException {
         var parsed = new ParseResult(
             true,
             source,
@@ -48,7 +56,7 @@ class ProviderOutputValidatorTest {
             false,
             0
         );
-        return validator.validate(
+        return candidate.validate(
             json,
             new Stage2Input(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1, 1, 1, 1, parsed),
             model
@@ -224,6 +232,48 @@ class ProviderOutputValidatorTest {
         assertThat(result.at("/unknownFields/0").asText()).isEqualTo("SKILL");
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        {
+            "Spring, Spring Boot, Spring Boot",
+            "Spring Boot, Spring, Spring Boot",
+            "Spring Boot, springboot, springboot",
+        }
+    )
+    void rejectsAmbiguityCoercionAndCanonicalLabelsWithoutLiteralSupport(
+        String value,
+        String original,
+        String quote
+    ) {
+        assertInvalid(envelope(skillItem(value, original, quote)), quote, "mock");
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "postgres, false", "postgres, true", "PostgreSQL, false", "PostgreSQL, true" })
+    void rejectsNullOrInconsistentMappingForEitherProviderTerm(String faultyTerm, boolean wrongVersion) {
+        var lookup = mock(SkillTaxonomyLookup.class);
+        when(lookup.version()).thenReturn("mvp-1");
+        UUID id = new UUID(0, 5);
+        var valid = new SkillTaxonomyLookup.Mapping(id, "PostgreSQL", "mvp-1", "MAPPED");
+        var fault = wrongVersion
+            ? new SkillTaxonomyLookup.Mapping(id, "PostgreSQL", "demo-1", "MAPPED")
+            : null;
+        when(lookup.lookup("postgres")).thenReturn(faultyTerm.equals("postgres") ? fault : valid);
+        when(lookup.lookup("PostgreSQL")).thenReturn(faultyTerm.equals("PostgreSQL") ? fault : valid);
+        var candidate = new ProviderOutputValidator(lookup, pii);
+        String quote = "postgres or PostgreSQL";
+        String item = skillItem("PostgreSQL", "postgres", quote);
+        assertThatThrownBy(() -> validateWith(candidate, envelope(item), quote, "mock")).isInstanceOf(
+            ProviderOutputValidator.InvalidExtraction.class
+        );
+    }
+
+    private static String skillItem(String value, String original, String quote) {
+        return ITEM.replace("\"value\":\"SQL\"", "\"value\":\"" + value + "\"")
+            .replace("\"originalTerm\":\"SQL\"", "\"originalTerm\":\"" + original + "\"")
+            .replace("\"quote\":\"SQL\"", "\"quote\":\"" + quote + "\"");
+    }
+
     @Test
     void acceptsTwoAliasesForTheSameSkill() throws Exception {
         String source = "Postgres or PostgreSQL";
@@ -233,6 +283,43 @@ class ProviderOutputValidatorTest {
         var result = new ObjectMapper().readTree(validate(envelope(item), source, "mock"));
         assertThat(result.at("/suggestions/0/canonicalSkillId").asText()).isEqualTo(
             "00000000-0000-0000-0000-000000000005"
+        );
+        assertThat(result.at("/suggestions/0/value").asText()).isEqualTo("PostgreSQL");
+        assertThat(result.at("/suggestions/0/originalTerm").asText()).isEqualTo("PostgreSQL");
+    }
+
+    @Test
+    void emitsTrustedCanonicalNameAfterValidatingVerbatimAlias() throws Exception {
+        String alias = "springboot";
+        var result = new ObjectMapper().readTree(
+            validate(envelope(ITEM.replace("SQL", alias)), alias, "mock")
+        );
+        var suggestion = result.at("/suggestions/0");
+        assertThat(result.path("taxonomyVersion").asText()).isEqualTo("mvp-1");
+        assertThat(suggestion.path("value").asText()).isEqualTo("Spring Boot");
+        assertThat(suggestion.path("originalTerm").asText()).isEqualTo(alias);
+        assertThat(suggestion.path("taxonomyVersion").asText()).isEqualTo("mvp-1");
+        assertThat(suggestion.path("canonicalSkillId").asText()).endsWith("000000000002");
+        assertThat(suggestion.at("/evidence/0/end").asInt()).isEqualTo(alias.length());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "Spring", "Unlisted Tool" })
+    void retainsOriginalTermWithoutInventingAMapping(String term) throws Exception {
+        String value = term.toUpperCase(java.util.Locale.ROOT);
+        String source = term + " or " + value;
+        String item = ITEM.replace("\"value\":\"SQL\"", "\"value\":\"" + value + "\"")
+            .replace("\"originalTerm\":\"SQL\"", "\"originalTerm\":\"" + term + "\"")
+            .replace("\"quote\":\"SQL\"", "\"quote\":\"" + source + "\"");
+        var suggestion = new ObjectMapper()
+            .readTree(validate(envelope(item), source, "mock"))
+            .at("/suggestions/0");
+        assertThat(suggestion.path("value").asText()).isEqualTo(term);
+        assertThat(suggestion.path("originalTerm").asText()).isEqualTo(term);
+        assertThat(suggestion.path("taxonomyVersion").asText()).isEqualTo("mvp-1");
+        assertThat(suggestion.path("canonicalSkillId").isNull()).isTrue();
+        assertThat(suggestion.path("ambiguityStatus").asText()).isEqualTo(
+            term.equals("Spring") ? "AMBIGUOUS" : "UNMAPPED"
         );
     }
 
@@ -251,7 +338,7 @@ class ProviderOutputValidatorTest {
 
     @Test
     void keepsDistinctSkillIdentitiesAndClearsMappingForProfessionalFacts() throws Exception {
-        var taxonomy = new DemoSkillTaxonomy();
+        var taxonomy = new VersionedSkillTaxonomyRegistry(new SkillTaxonomyProperties("mvp-1"));
         assertThat(
             java.util.stream.Stream.of(
                 "Spring Framework",

@@ -232,3 +232,7 @@ Added four CI jobs, the scoped Gitleaks policy and a MockMvc log redaction check
 ## 2026-12-10 — CR-002 v0.2.0 ACCEPTED (V2.1.0)
 
 Applied SEC-STD-001, synchronized V2.1.0 architecture and configuration, and added forward-only Flyway V8 for the USD 20.00 lifetime ceiling. CI runs the latest task verifier and the CR-002 verifier. Antigravity issued Round 2 REVIEW_PASS, with all five findings closed and all eight SEC-STD-001 dimensions passed. Codex recorded delegated technical acceptance at 27/58 with USD 0.00 cumulative spend. [Implementation report](change-requests/CR-002-IMPLEMENTATION-REPORT.md) · [Independent review](change-requests/CR-002-REVIEW-REPORT.md)
+
+## 2026-12-10 — TG-028 v0.2.0 ACCEPTED (28/58)
+
+Added immutable demo-1 and mvp-1 skill taxonomies, strict versioned lookup and canonical skill labels with verbatim evidence. C4 distinguishes ambiguous and unmapped terms. Live PostgreSQL tests verified preservation of existing demo-1 records. Antigravity issued Round 2 REVIEW_PASS with five findings closed and all eight SEC-STD-001 checks passed. Codex recorded delegated technical acceptance at 28/58, Phase 4 6/7 and M4.2 3/4, with USD 0.00 cumulative spend. [Implementation report](coordination/tasks/TG-028/IMPLEMENTATION-REPORT.md) · [Independent review](coordination/tasks/TG-028/REVIEW-REPORT.md)

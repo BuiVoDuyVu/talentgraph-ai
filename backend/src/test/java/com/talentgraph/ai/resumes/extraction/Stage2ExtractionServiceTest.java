@@ -34,7 +34,10 @@ class Stage2ExtractionServiceTest {
     private final Stage2ExtractionService service = new Stage2ExtractionService(
         repository,
         mock(SyntheticFixtureAdmissionVerifier.class),
-        new ProviderOutputValidator(new DemoSkillTaxonomy(), pii),
+        new ProviderOutputValidator(
+            new VersionedSkillTaxonomyRegistry(new SkillTaxonomyProperties("mvp-1")),
+            pii
+        ),
         provider,
         router,
         operationKeys

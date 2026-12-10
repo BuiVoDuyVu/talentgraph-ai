@@ -55,6 +55,8 @@ import org.springframework.util.MultiValueMap;
 @ContextConfiguration(initializers = PostgresSchemaAndFlywayIT.TestDatabaseOnly.class)
 class PersistentProcessingAndScreeningIT {
 
+    private static final UUID LEGACY_JAVA_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
+
     @TempDir
     static Path tempRoot;
 
@@ -219,23 +221,195 @@ class PersistentProcessingAndScreeningIT {
     void publishesEvidenceAndPreservesIndependentFactsAfterRevocation(boolean docx) {
         var owner = signIn("evidence", "CANDIDATE");
         createProfile(owner, "Synthetic evidence profile");
-        var uploaded = upload(
-            owner.token(),
-            docx ? curatedDocx : curatedPdf,
-            docx ? "evidence.docx" : "evidence.pdf",
-            docx
-                ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                : "application/pdf"
-        ).getBody();
-        String route = "/api/v1/resumes/" + uploaded.get("resumeId").asText();
-        String extractionRoute = route + "/extraction";
+        var submitted = uploadEvidence(owner, docx);
         HttpEntity<Void> request = new HttpEntity<>(bearer(owner.token()));
-        var extraction = processAndReadExtraction(extractionRoute, request);
-        assertOtherRolesDenied(extractionRoute);
+        var extraction = processAndReadExtraction(submitted.extractionRoute(), request);
+        assertMvpExtraction(extraction, submitted.jobId());
+        assertOtherRolesDenied(submitted.extractionRoute());
         var indexes = writableSuggestions(extraction.path("suggestions"));
-        saveSuggestion(extraction, indexes.getFirst(), "ACCEPT_FROM_CV", request);
-        saveSuggestion(extraction, indexes.get(1), "KEEP_INDEPENDENTLY", request);
-        assertCleanup(route, request);
+        int aliasIndex = assertCanonicalAlias(extraction.path("suggestions"), indexes, submitted);
+        var accepted = saveSuggestion(extraction, aliasIndex, "ACCEPT_FROM_CV", request);
+        assertThat(accepted.path("value").asText()).isEqualTo("REST API");
+        assertThat(accepted.path("taxonomyVersion").asText()).isEqualTo("mvp-1");
+        assertThat(accepted.path("canonicalSkillId").asText()).isEqualTo(
+            extraction.path("suggestions").get(aliasIndex).path("canonicalSkillId").asText()
+        );
+        int independentIndex = indexes
+            .stream()
+            .filter(index -> index != aliasIndex)
+            .findFirst()
+            .orElseThrow();
+        saveSuggestion(extraction, independentIndex, "KEEP_INDEPENDENTLY", request);
+        assertCleanup(submitted.resumeRoute(), request);
+    }
+
+    @Test
+    void leavesLegacyFactsJobRequirementsAndExtractionsIntactAfterNewExtraction() {
+        var owner = signIn("taxonomy-upgrade", "CANDIDATE");
+        UUID profileId = createProfile(owner, "Synthetic taxonomy upgrade profile");
+        var legacy = uploadEvidence(owner, true);
+        seedLegacyExtraction(legacy.jobId());
+        UUID factId = seedLegacyFact(profileId);
+        UUID jobId = seedLegacyRequirement();
+        var before = legacySnapshot(legacy.jobId(), factId, jobId);
+
+        var submitted = uploadEvidence(owner, false);
+        var request = new HttpEntity<Void>(bearer(owner.token()));
+        var extraction = processAndReadExtraction(submitted.extractionRoute(), request);
+
+        assertMvpExtraction(extraction, submitted.jobId());
+        assertThat(legacySnapshot(legacy.jobId(), factId, jobId)).isEqualTo(before);
+        var prior = http.exchange(legacy.extractionRoute(), HttpMethod.GET, request, JsonNode.class);
+        assertThat(prior.getStatusCode().value()).isEqualTo(200);
+        assertThat(prior.getBody().path("taxonomyVersion").asText()).isEqualTo("demo-1");
+    }
+
+    private record UploadedEvidence(byte[] bytes, String mediaType, String resumeRoute, UUID jobId) {
+        String extractionRoute() {
+            return resumeRoute + "/extraction";
+        }
+    }
+
+    private UploadedEvidence uploadEvidence(SignedInUser owner, boolean docx) {
+        byte[] bytes = docx ? curatedDocx : curatedPdf;
+        String mediaType = docx
+            ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            : "application/pdf";
+        var response = upload(owner.token(), bytes, docx ? "evidence.docx" : "evidence.pdf", mediaType);
+        assertThat(response.getStatusCode().value()).isEqualTo(202);
+        var body = response.getBody();
+        return new UploadedEvidence(
+            bytes,
+            mediaType,
+            "/api/v1/resumes/" + body.path("resumeId").asText(),
+            UUID.fromString(body.path("processingJobId").asText())
+        );
+    }
+
+    private void assertMvpExtraction(JsonNode extraction, UUID jobId) {
+        assertThat(extraction.path("taxonomyVersion").asText()).isEqualTo("mvp-1");
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT taxonomy_version FROM extraction WHERE processing_job_id = ?",
+                String.class,
+                jobId
+            )
+        ).isEqualTo("mvp-1");
+    }
+
+    private int assertCanonicalAlias(JsonNode suggestions, List<Integer> indexes, UploadedEvidence upload) {
+        int index = indexes
+            .stream()
+            .filter(i -> "REST APIs".equals(suggestions.get(i).path("originalTerm").asText()))
+            .findFirst()
+            .orElseThrow();
+        var suggestion = suggestions.get(index);
+        assertThat(suggestion.path("factType").asText()).isEqualTo("SKILL");
+        assertThat(suggestion.path("ambiguityStatus").asText()).isEqualTo("MAPPED");
+        assertThat(suggestion.path("taxonomyVersion").asText()).isEqualTo("mvp-1");
+        assertThat(suggestion.path("value").asText()).isEqualTo("REST API");
+        assertThat(suggestion.path("canonicalSkillId").asText()).isNotBlank();
+        assertOriginalTermAtSpan(suggestion, upload);
+        return index;
+    }
+
+    private void assertOriginalTermAtSpan(JsonNode suggestion, UploadedEvidence upload) {
+        var parsed = parser.parseBytes(upload.bytes(), upload.mediaType());
+        assertThat(parsed.success()).isTrue();
+        var span = suggestion.at("/evidence/0");
+        int start = span.path("start").asInt(-1);
+        int end = span.path("end").asInt(-1);
+        assertThat(span.path("path").asText()).isEqualTo("/text");
+        assertThat(start).isNotNegative();
+        assertThat(end).isGreaterThan(start).isLessThanOrEqualTo(parsed.codePointCount());
+        assertThat(parsed.redactedWindow().intersectsMask(start, end)).isFalse();
+        String source = parsed.normalizedText();
+        String quote = source.substring(
+            source.offsetByCodePoints(0, start),
+            source.offsetByCodePoints(0, end)
+        );
+        assertThat(quote).contains(suggestion.path("originalTerm").asText());
+    }
+
+    private void seedLegacyExtraction(UUID jobId) {
+        jdbc.update(
+            "UPDATE processing_job SET state = 'COMPLETED', next_attempt_at = NULL WHERE id = ?",
+            jobId
+        );
+        jdbc.update(
+            """
+            INSERT INTO extraction(processing_job_id, source_revision, schema_version, prompt_version,
+                                   model_version, taxonomy_version, payload_json)
+            SELECT pj.id, r.source_revision, 'extract-1', 'extract-prompt-1', 'mock', 'demo-1',
+                jsonb_build_object(
+                    'extractionId', pj.id, 'sourceRevision', r.source_revision, 'schemaVersion', 'extract-1',
+                    'promptVersion', 'extract-prompt-1', 'modelVersion', 'mock', 'taxonomyVersion', 'demo-1',
+                    'suggestions', '[]'::jsonb, 'unknownFields', '[]'::jsonb
+                )
+            FROM processing_job pj JOIN resume r ON r.id = pj.resume_id
+            WHERE pj.id = ?
+            """,
+            jobId
+        );
+    }
+
+    private UUID seedLegacyFact(UUID profileId) {
+        UUID factId = UUID.randomUUID();
+        jdbc.update(
+            """
+            INSERT INTO profile_fact(id, profile_id, fact_type, canonical_skill_id, taxonomy_version,
+                                     assertion_status, value, provenance_kind)
+            VALUES (?, ?, 'SKILL', ?, 'demo-1', 'SUPPORTED', 'java', 'OWNER_AUTHORED')
+            """,
+            factId,
+            profileId,
+            LEGACY_JAVA_ID
+        );
+        return factId;
+    }
+
+    private UUID seedLegacyRequirement() {
+        UUID companyId = UUID.randomUUID();
+        UUID jobId = UUID.randomUUID();
+        jdbc.update(
+            "INSERT INTO company(id, name, description) VALUES (?, 'Synthetic employer', 'Fixture')",
+            companyId
+        );
+        jdbc.update(
+            """
+            INSERT INTO job(id, company_id, title, description, requirements_text,
+                            requirements, location, employment_type, experience_band, state)
+            VALUES (?, ?, 'Synthetic intern', 'Fixture', 'java',
+                jsonb_build_array(jsonb_build_object(
+                    'canonicalSkillId', ?::uuid, 'taxonomyVersion', 'demo-1', 'priority', 'REQUIRED'
+                )), 'Remote', 'INTERN', 'ENTRY', 'DRAFT')
+            """,
+            jobId,
+            companyId,
+            LEGACY_JAVA_ID
+        );
+        return jobId;
+    }
+
+    private record LegacySnapshot(String extraction, String fact, String job) {}
+
+    private LegacySnapshot legacySnapshot(UUID extractionId, UUID factId, UUID jobId) {
+        String extraction = jdbc.queryForObject(
+            "SELECT to_jsonb(e)::text FROM extraction e WHERE processing_job_id = ?",
+            String.class,
+            extractionId
+        );
+        String fact = jdbc.queryForObject(
+            "SELECT to_jsonb(f)::text FROM profile_fact f WHERE id = ?",
+            String.class,
+            factId
+        );
+        String job = jdbc.queryForObject(
+            "SELECT to_jsonb(j)::text FROM job j WHERE id = ?",
+            String.class,
+            jobId
+        );
+        return new LegacySnapshot(extraction, fact, job);
     }
 
     private JsonNode processAndReadExtraction(String extractionRoute, HttpEntity<Void> request) {
@@ -298,19 +472,9 @@ class PersistentProcessingAndScreeningIT {
         }
     }
 
-    private void saveSuggestion(JsonNode extraction, int index, String action, HttpEntity<Void> request) {
+    private JsonNode saveSuggestion(JsonNode extraction, int index, String action, HttpEntity<Void> request) {
         var profile = http.exchange("/api/v1/profile", HttpMethod.GET, request, JsonNode.class).getBody();
-        var body = new java.util.HashMap<String, Object>();
-        body.put("expectedRevision", profile.path("revision").asLong());
-        body.put("action", action);
-        body.put("assertionStatus", "SUPPORTED");
-        var selected = extraction.path("suggestions").get(index);
-        for (String key : java.util.List.of("factType", "value", "canonicalSkillId", "taxonomyVersion"))
-            if (selected.hasNonNull(key)) body.put(key, selected.get(key).asText());
-        if (action.equals("ACCEPT_FROM_CV")) {
-            body.put("extractionId", extraction.get("extractionId").asText());
-            body.put("evidencePath", "/suggestions/" + index + "/evidence/0");
-        }
+        var body = suggestionBody(extraction, index, action, profile.path("revision").asLong());
         var result = http.exchange(
             "/api/v1/profile/facts",
             HttpMethod.POST,
@@ -323,6 +487,27 @@ class PersistentProcessingAndScreeningIT {
         assertThat(result.getBody().at("/fact/provenanceKind").asText()).isEqualTo(
             action.equals("ACCEPT_FROM_CV") ? "EXTRACTION_ACCEPTED" : "OWNER_AUTHORED"
         );
+        return result.getBody().path("fact");
+    }
+
+    private static Map<String, Object> suggestionBody(
+        JsonNode extraction,
+        int index,
+        String action,
+        long expectedRevision
+    ) {
+        var body = new java.util.HashMap<String, Object>();
+        body.put("expectedRevision", expectedRevision);
+        body.put("action", action);
+        body.put("assertionStatus", "SUPPORTED");
+        var selected = extraction.path("suggestions").get(index);
+        for (String key : List.of("factType", "value", "canonicalSkillId", "taxonomyVersion"))
+            if (selected.hasNonNull(key)) body.put(key, selected.get(key).asText());
+        if (action.equals("ACCEPT_FROM_CV")) {
+            body.put("extractionId", extraction.get("extractionId").asText());
+            body.put("evidencePath", "/suggestions/" + index + "/evidence/0");
+        }
+        return body;
     }
 
     private void assertCleanup(String route, HttpEntity<Void> request) {

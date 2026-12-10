@@ -41,6 +41,8 @@ CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 at 27/58 aft
 
 Mock AI is the default, and paid dispatch is disabled. The proposed envelope ceilings are USD 6/4/2/2/1/5. Each paid use requires separate Product Owner approval after reconciliation of external billing and outstanding reservations. Alerts remain at 25%, 50%, 75% and 90%, with a hard stop at 100%. [Budget policy](product/BUDGET-POLICY.md)
 
+TG-028 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Accepted progress is 28/58, Phase 4 6/7 and M4.2 3/4. Local mock-only verification incurred USD 0.00 incremental spend. Cumulative spend and recorded outstanding reservations are USD 0.00, with USD 20.00 recorded remaining allowance. [TG-028 review](coordination/tasks/TG-028/REVIEW-REPORT.md)
+
 ## 2026-12-01 — TG-016 v0.1.0
 
 Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.

@@ -4,7 +4,9 @@ TalentGraph AI is a synthetic recruitment and explainable search portfolio for B
 
 ## Delivery snapshot on 2026-12-10
 
-CR-002 v0.2.0 received delegated technical acceptance after Antigravity's Round 2 REVIEW_PASS against SEC-STD-001. V2.1.0 uses Flyway V8 to enforce the USD 20.00 lifetime ceiling. Mock AI remains the default with paid dispatch disabled and USD 0.00 cumulative spend. Roadmap progress is 27/58, Phase 4 5/7 and M4.2 2/4. TG-028 Skill Normalization is next. [CR-002 review](change-requests/CR-002-REVIEW-REPORT.md)
+CR-002 v0.2.0 received delegated technical acceptance after Antigravity's Round 2 REVIEW_PASS against SEC-STD-001. V2.1.0 uses Flyway V8 to enforce the USD 20.00 lifetime ceiling. Mock AI remains the default with paid dispatch disabled and USD 0.00 cumulative spend. [CR-002 review](change-requests/CR-002-REVIEW-REPORT.md)
+
+TG-028 v0.2.0 received delegated technical acceptance after independent Round 2 REVIEW_PASS. New extractions use the default mvp-1 taxonomy and preserve the verbatim term and evidence. Live tests verified that existing demo-1 data retains its original version and values. Roadmap progress is 28/58, Phase 4 6/7 and M4.2 3/4. TG-029 AI Usage Tracking is next. [TG-028 review](coordination/tasks/TG-028/REVIEW-REPORT.md)
 
 ## Delivery snapshot on 2026-12-01
 

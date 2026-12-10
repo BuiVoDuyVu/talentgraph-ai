@@ -10,6 +10,7 @@ const profileId = "22222222-2222-4222-8222-222222222222";
 const resumeId = "33333333-3333-4333-8333-333333333333";
 const jobId = "44444444-4444-4444-8444-444444444444";
 const javaSkillId = "00000000-0000-0000-0000-000000000003";
+const springBootId = "00000000-0000-0000-0000-000000000002";
 const factAcceptedId = "55555555-5555-4555-8555-555555555555";
 const factIndependentId = "66666666-6666-4666-8666-666666666666";
 
@@ -50,6 +51,27 @@ const sampleExtraction = {
     },
   ],
   unknownFields: ["PROJECT", "CERTIFICATE", "LANGUAGE"],
+};
+
+const normalizedExtraction = {
+  ...sampleExtraction,
+  taxonomyVersion: "mvp-1",
+  suggestions: [
+    {
+      ...sampleExtraction.suggestions[0],
+      taxonomyVersion: "mvp-1",
+      canonicalSkillId: springBootId,
+      value: "Spring Boot",
+      originalTerm: "springboot",
+    },
+    {
+      ...sampleExtraction.suggestions[1],
+      taxonomyVersion: "mvp-1",
+      ambiguityStatus: "AMBIGUOUS",
+      value: "Spring",
+      originalTerm: "Spring",
+    },
+  ],
 };
 
 afterEach(() => {
@@ -192,6 +214,7 @@ test("C4 renders dark navy-deep Evidence Inspector, supports ACCEPT_FROM_CV & KE
   // Unmapped skill cannot be saved as SKILL without canonicalSkillId
   expect(within(inspector).getByRole("button", { name: "Accept Docker from CV" })).toBeDisabled();
   expect(within(inspector).getByRole("button", { name: "Save Docker independently" })).toBeDisabled();
+  expect(within(inspector).getByText(/no match in taxonomy demo-1/i)).toBeVisible();
   expect(within(inspector).getByRole("list", { name: "Unknown extraction categories" })).toHaveTextContent(
     "PROJECT",
   );
@@ -233,6 +256,74 @@ test("C4 renders dark navy-deep Evidence Inspector, supports ACCEPT_FROM_CV & KE
   // Close restores focus to triggering button
   await user.click(within(inspector).getByRole("button", { name: "Close inspector" }));
   expect(trigger).toHaveFocus();
+});
+
+function mockNormalizedExtraction(postedBodies: Record<string, unknown>[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input.toString();
+      const method = (init?.method ?? "GET").toUpperCase();
+      const base = baseCandidateRoutes(url, method);
+      if (base) return base;
+      if (url === `/api/v1/resumes/${resumeId}/extraction`) return Response.json(normalizedExtraction);
+      if (url === "/api/v1/profile/facts" && method === "POST") {
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+        postedBodies.push(body);
+        return Response.json(
+          {
+            revision: 1,
+            fact: { ...body, factId: factAcceptedId, provenanceKind: "EXTRACTION_ACCEPTED" },
+          },
+          { status: 201, headers: { ETag: '"1"' } },
+        );
+      }
+      throw new Error(`Unexpected fetch: ${method} ${url}`);
+    }),
+  );
+}
+
+async function openNormalizedInspector(user: ReturnType<typeof userEvent.setup>) {
+  render(
+    <MemoryRouter initialEntries={["/candidate"]}>
+      <AuthProvider>
+        <WorkspaceRoutes />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: `Inspect Stage 2 evidence for resume ${resumeId}` }),
+  );
+  return within(await screen.findByRole("region", { name: /Evidence Inspector \(C4\)/i }));
+}
+
+test("C4 saves canonical skill labels, retains verbatim aliases and explains ambiguity", async () => {
+  const posted: Record<string, unknown>[] = [];
+  mockNormalizedExtraction(posted);
+  const user = userEvent.setup();
+  const inspector = await openNormalizedInspector(user);
+  expect(await inspector.findByText("Original term: springboot")).toBeVisible();
+  expect(inspector.getByText(/· Spring Boot/)).toBeVisible();
+  expect(inspector.getByText("Ambiguous skill")).toBeVisible();
+  expect(inspector.getByText(/matches multiple canonical skills in taxonomy mvp-1/i)).toBeVisible();
+  expect(inspector.getByRole("button", { name: "Accept Spring from CV" })).toBeDisabled();
+  expect(inspector.getByRole("button", { name: "Save Spring independently" })).toBeDisabled();
+
+  await user.click(inspector.getByRole("button", { name: "Accept Spring Boot from CV" }));
+  expect(await inspector.findByText(/Accepted "Spring Boot" from CV/i)).toBeVisible();
+  expect(posted).toEqual([
+    {
+      expectedRevision: 0,
+      action: "ACCEPT_FROM_CV",
+      factType: "SKILL",
+      value: "Spring Boot",
+      assertionStatus: "SUPPORTED",
+      canonicalSkillId: springBootId,
+      taxonomyVersion: "mvp-1",
+      extractionId: jobId,
+      evidencePath: "/suggestions/0/evidence/0",
+    },
+  ]);
 });
 
 test("C4 handles 409 EXTRACTION_PENDING, 409 INVALID_STATE, 409 REVISION_CONFLICT in-place reload, and rejects malformed spans", async () => {

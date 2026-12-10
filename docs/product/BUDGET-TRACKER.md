@@ -27,3 +27,5 @@
 2026-12-07 — TG-027 v0.2.1 received delegated technical acceptance (27/58, Phase 4 5/7, M4.2 2/4). Stage 2 used mock AI on synthetic fixtures. Incremental and cumulative spend USD 0.00. The effective lifetime cap at acceptance was USD 100.00.
 
 2026-12-10 — CR-002 v0.2.0 received delegated technical acceptance after independent Round 2 REVIEW_PASS under SEC-STD-001. V2.1.0 and Flyway V8 set the lifetime ceiling to USD 20.00. Roadmap progress is 27/58. Incremental and cumulative spend are USD 0.00, and recorded remaining allowance is USD 20.00. Mock AI is the default and paid dispatch is disabled. Each paid use requires separate Product Owner approval. [Independent review](../change-requests/CR-002-REVIEW-REPORT.md) · [Budget policy](BUDGET-POLICY.md)
+
+2026-12-10 — TG-028 v0.2.0 received delegated technical acceptance after independent Round 2 REVIEW_PASS (28/58, Phase 4 6/7, M4.2 3/4). Taxonomy validation and extraction verification used local synthetic fixtures and mock AI. Incremental and cumulative spend remain USD 0.00, with a USD 20.00 lifetime ceiling. [Independent review](../coordination/tasks/TG-028/REVIEW-REPORT.md)

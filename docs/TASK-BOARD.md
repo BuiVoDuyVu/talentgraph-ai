@@ -1,10 +1,10 @@
 # Task board
 
-Snapshot on 2026-12-10. Full Autonomous Development — Final Acceptance Only. Accepted 27/58, Phase 4 5/7, M4.2 2/4, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-10. Full Autonomous Development — Final Acceptance Only. Accepted 28/58, Phase 4 6/7, M4.2 3/4, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
-CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Baseline V2.1.0 applies the USD 20.00 lifetime ceiling through Flyway V8 and SEC-STD-001. Cumulative spend is USD 0.00. TG-028 awaits Antigravity's brief. TG-029 follows under the USD 20.00 ledger policy. [CR-002 specification](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md) · [Independent review](change-requests/CR-002-REVIEW-REPORT.md)
+CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Baseline V2.1.0 applies the USD 20.00 lifetime ceiling through Flyway V8 and SEC-STD-001. TG-028 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Cumulative spend is USD 0.00. TG-029 awaits Antigravity's brief for the USD 20.00 ledger and Phase 4 Demo #3. [CR-002 specification](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md) · [TG-028 review](coordination/tasks/TG-028/REVIEW-REPORT.md)
 
 ## TG-005 Database Design and ERD
 
@@ -94,7 +94,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M4.1 | TG-025 | Persistent Processing Jobs | ACCEPTED |
 | M4.2 | TG-026 | AI Provider Integration | ACCEPTED |
 | M4.2 | TG-027 | Structured Outputs & Validation | ACCEPTED |
-| M4.2 | TG-028 | Skill Normalization | PLANNED |
+| M4.2 | TG-028 | Skill Normalization | ACCEPTED |
 | M4.2 | TG-029 | AI Usage Tracking | PLANNED |
 
 ## Phase 5 — Search & Recommendation

@@ -73,6 +73,8 @@ app:
     batch-size: ${PROCESSING_BATCH_SIZE:2}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
+  taxonomy:
+    active-version: ${SKILL_TAXONOMY_VERSION:mvp-1}
   ai:
     operation-key-hmac-key: ${AI_OPERATION_KEY_HMAC_KEY:}
     provider-mode: ${AI_PROVIDER_MODE:mock}

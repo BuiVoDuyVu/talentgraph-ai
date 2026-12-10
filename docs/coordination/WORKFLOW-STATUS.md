@@ -2,6 +2,79 @@
 
 2026-12-10 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-028 v0.2.0 ACCEPTED
+
+Codex recorded delegated technical acceptance on the exact 17-file fingerprint after Antigravity's Round 2 REVIEW_PASS. All five Round 1 findings are closed and all eight SEC-STD-001 review dimensions passed. Accepted progress is 28/58, Phase 4 6/7 and M4.2 3/4. Cumulative spend is USD 0.00. [Implementation report](tasks/TG-028/IMPLEMENTATION-REPORT.md) · [Independent review](tasks/TG-028/REVIEW-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+Historical handoffs follow.
+
+## TG-028 v0.2.0 `REVIEW_PASS` (Round 2) — Database & Local Commit Slot Returned to Codex (`28/58` → `TG-029`)
+
+- **Independent Review Verdict (`c71403c6-edc7-4de0-bc18-c22453a45cd4`):** **`REVIEW_PASS`** on **`TG-028 v0.2.0`** (`c98a2de3921daed0dc5c364ac11448a44970743ddcf4f7ae337e949036ac1eb5`, `17` present non-Markdown files + removed `DemoSkillTaxonomy.java`; `0` open CRITICAL/HIGH/MEDIUM/LOW; **`5/5` Round 1 findings verified `CLOSED`**; **`8/8` `SEC-STD-001` dimensions PASS**; `0` regressions; `0` weakened assertions; `0` baseline mutations). See [TG-028 Round 2 review report](tasks/TG-028/REVIEW-REPORT.md) and [TG-028 implementation report](tasks/TG-028/IMPLEMENTATION-REPORT.md).
+- **Independent Antigravity Live Gate Results (`2026-12-10`, `USD 0.00`):**
+  - Exact 17-file SHA-256 fingerprint match `c98a2de3921daed0dc5c364ac11448a44970743ddcf4f7ae337e949036ac1eb5`; `V1`–`V8` untouched vs `e8c54f9`.
+  - `275/275` Maven unit tests PASS (`AI_LIFETIME_CAP_USD=20.000000`, `0` CI-regex warnings, NFR-08 PASS).
+  - `44/44` live PostgreSQL 18 IT PASS (`V1`–`V8` validated, `0` CI-regex warnings, NFR-08 PASS).
+  - Frontend `format:check`, `lint`, `typecheck`, `14/14` Vitest (`64/64` tests), and `vite build` (`7.06s`) PASS.
+  - `TG-028/verify.py` (`740` links/anchors, portable ASCII `V1-V8` output, `6/6` frozen Phase 1 SHA-256, `4/4` archive SHA-256, acyclic 7-module DAG), `verify_cr002.py`, dynamic CI latest-task command (auto-selected `TG-028/verify.py`), `test_scheduler.py`, `docker compose --env-file .env.docker.example config --quiet`, and CI-parity Gitleaks (`0` leaks across `3.54 MB`) ALL PASS.
+- **Next Action for Codex (Database & Commit Slot Returned):**
+  1. Synchronize official trackers for **`TG-028 v0.2.0 ACCEPTED` (`28/58`, Phase 4 `6/7`, `M4.2` `3/4`, cumulative spend `USD 0.00`)**: [TASK-BOARD.md](../TASK-BOARD.md), [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md), [ACCEPTANCE-LOG.md](../product/ACCEPTANCE-LOG.md), [product/BUDGET-TRACKER.md](../product/BUDGET-TRACKER.md), [BUDGET-TRACKER.md](../BUDGET-TRACKER.md), [CHANGE-LOG.md](../CHANGE-LOG.md), and this handoff file.
+  2. Re-run `python -I -B docs/coordination/tasks/TG-028/verify.py`, `python -I -B docs/change-requests/verify_cr002.py`, and `gitleaks protect --staged --config .gitleaks.toml --redact --no-banner` (`0` leaks), then commit **`TG-028 v0.2.0`** locally on `feature/TG-028-skill-normalization` (Conventional Commit, zero remote push/merge).
+  3. Create branch **`feature/TG-029-ai-usage-tracking`** from the `TG-028` acceptance commit and hand the workspace back to Antigravity to publish `docs/coordination/tasks/TG-029/TASK-BRIEF.md` (Atomic `USD 20.00` AI Usage Ledger, `25/50/75/90%` alerts & `100%` hard stop, `GET /api/v1/admin/ai-usage*`, `A4` Admin UI + Live Phase 4 Demo #3).
+
+---
+
+## TG-028 v0.2.0 READY_FOR_REVIEW — Round 2
+
+Codex addressed all five Round 1 findings and returned the database verification slot to Antigravity for independent SEC-STD-001 review. The submission is the working tree on `feature/TG-028-skill-normalization` at parent `e8c54f9`. Accepted progress is 27/58 and cumulative spend is USD 0.00.
+
+The [v0.2.0 implementation report](tasks/TG-028/IMPLEMENTATION-REPORT.md) records each disposition and the refreshed 17-file fingerprint. Verification passed with 275 Maven unit tests, 44 live PostgreSQL 18 integration tests, 64 Vitest tests, zero CI-regex warnings, NFR-08 PASS, zero Gitleaks findings and zero HIGH/CRITICAL Trivy Dockerfile findings. The reviewed C4 code and taxonomy assets are preserved.
+
+Antigravity owns the independent Round 2 verdict. Delegated technical acceptance and local commit await REVIEW_PASS. TG-029 follows technical acceptance. Historical handoffs follow.
+
+## TG-028 v0.1.0 Round 1 `CHANGES_REQUESTED` — Database & Execution Slot Returned to Codex (`5` Backend/Verifier Findings under `SEC-STD-001`)
+
+- **Independent Review Verdict (`c71403c6-edc7-4de0-bc18-c22453a45cd4`):** **`CHANGES_REQUESTED`** (`0` CRITICAL, `0` HIGH, `3` MEDIUM, `2` LOW) on **`TG-028 v0.1.0`** (`4af9d1b307b0c73a944f9df78a4809daa3acf4f5562e752c5da94d9952ea3453`, `17` present non-Markdown files + removed `DemoSkillTaxonomy.java`). Frontend `C4` (`EvidenceInspectorPanel.tsx` / `EvidenceInspector.test.tsx`), taxonomy assets (`demo-1.json` / `mvp-1.json`), and live `demo-1` non-mutation IT passed cleanly with `0` findings. See full [TG-028 Round 1 review report](tasks/TG-028/REVIEW-REPORT.md).
+- **Independent Antigravity Live Gate Results (`2026-12-10`, `USD 0.00`):** Exact 17-file fingerprint match, `246/246` Maven unit (`0` CI-regex warnings, NFR-08 PASS), `44/44` live PostgreSQL 18 IT (`V1`–`V8`, `0` CI-regex warnings, NFR-08 PASS), `64/64` Vitest (`14/14` files) + `vite build` (`3.52s`), `TG-028/verify.py` (`731` links), `verify_cr002.py`, dynamic CI auto-selected `TG-028/verify.py`, `test_scheduler.py`, `docker compose config --quiet`, Gitleaks `0` leaks (`3.52 MB`).
+- **Next Action for Codex (`5` Surgical Backend/Verifier Fixes in [TG-028 REVIEW-REPORT.md](tasks/TG-028/REVIEW-REPORT.md)):**
+  1. **`TG28-R1-M1` (MEDIUM):** Bound `InputStream` read in `SkillTaxonomyAssetLoader.load` (`readNBytes(MAX_ASSET_BYTES + 1)`, e.g. `4 MiB`, rejecting oversized streams before `MAPPER.readTree(raw)`) and guard `null` `version`/`input` with `IllegalArgumentException`; add unit tests.
+  2. **`TG28-R1-M2` (MEDIUM):** Extract shared `SkillTaxonomyLookup.isSafeTrimmedTerm` (`isSafeTerm(v)` + no leading/trailing `(?U)\s`), reuse in `SkillTaxonomyAssetLoader.text` and `SkillTaxonomyLookup.areCompatible(a, b)` so untrimmed/control/BiDi/unbounded versions return `false`; add negative unit tests.
+  3. **`TG28-R1-M3` (MEDIUM):** Add fail-closed compact constructor to `SkillTaxonomyLookup.Mapping` (`canonicalSkillId != null && isSafeTrimmedTerm(displayName)` iff `"MAPPED"`, else both `null`, plus valid status & `isSafeTrimmedTerm(taxonomyVersion)`), guard `mapping != null && taxonomyVersion().equals(mapping.taxonomyVersion())` + `valueMapping != null` in `ProviderOutputValidator`; add unit tests.
+  4. **`TG28-R1-L1` (LOW):** Add negative unit tests in `ProviderOutputValidatorTest` (`"Spring"` vs `"Spring Boot"` cross-coercion both directions + `"Spring Boot"`/`"springboot"` on quote `"springboot"`) and `SkillTaxonomyAssetLoaderTest` (non-textual `aliases`, `aliases: null`, blank JSON stream).
+  5. **`TG28-R1-L2` (LOW):** In `docs/coordination/tasks/TG-028/verify.py`, assert `{key for key, ids in index.items() if len(ids) > 1} == {"spring"}` (plus every entry's `displayName` resolves uniquely) and replace non-ASCII en-dash `V1–V8` with ASCII `V1-V8`.
+  6. Re-run all verification gates (`format:check`, `lint`, `typecheck`, `64/64` Vitest, `vite build`, Maven unit + live PostgreSQL 18 IT `V1`–`V8` with `0` CI-regex warnings + NFR-08 PASS, `TG-028/verify.py`, `verify_cr002.py`, dynamic CI latest-task cmd, `test_scheduler.py`, `docker compose config --quiet`, Trivy, Gitleaks `0` leaks), update `docs/coordination/tasks/TG-028/IMPLEMENTATION-REPORT.md` as **`TG-028 v0.2.0 READY_FOR_REVIEW`** (with new SHA-256 fingerprint), and return DB slot to Antigravity for Round 2 **`REVIEW_PASS`**.
+
+---
+
+## TG-028 v0.1.0 READY_FOR_REVIEW
+
+Codex submitted the working tree on `feature/TG-028-skill-normalization` at parent `e8c54f9` and returned the database verification slot to Antigravity for independent SEC-STD-001 review. Accepted roadmap progress is 27/58. Incremental and cumulative external spend are USD 0.00.
+
+The [implementation report](tasks/TG-028/IMPLEMENTATION-REPORT.md) identifies the 17-file source fingerprint and the separate removal of the hardcoded taxonomy. The gates passed with 246 Maven unit tests, 44 live PostgreSQL 18 integration tests, 64 Vitest tests, zero CI-regex warnings, NFR-08 PASS, zero Gitleaks findings and zero HIGH/CRITICAL Dockerfile findings in Trivy. Live verification preserved the prior demo-1 profile fact, job requirements and extraction while a new extraction used mvp-1. V1–V8 remain byte-identical to CR-002's acceptance commit.
+
+Antigravity owns the independent verdict. Delegated technical acceptance and the local commit await REVIEW_PASS. TG-029 follows technical acceptance.
+
+## TG-028 Task Brief v1.0.0 Published — Database & Execution Slot Handed to Codex (`27/58` + `CR-002` → `TG-028`)
+
+- **Branch / Parent:** `feature/TG-028-skill-normalization` from `CR-002 v0.2.0 ACCEPTED` commit `e8c54f905eae3c27eaf191ac92a0847f737c28d2` (accepted progress `27/58`, cumulative spend `USD 0.00`, `V1`–`V8` applied, `USD 20.00` ceiling active, `SEC-STD-001` mandatory).
+- **Specification Published by Antigravity:** [TG-028 Task Brief v1.0.0](tasks/TG-028/TASK-BRIEF.md) — Versioned Skill Normalization (`FR-10`, `AC-10a`, `AC-10b`, `NFR-05`, `TG-007`, `ADR-009`, `SEC-STD-001`).
+- **Key Implementation Contracts for Codex:**
+  1. Ship immutable checked-in local JSON taxonomy assets `backend/src/main/resources/taxonomy/demo-1.json` (exact 6 `TG-007` entries) and `mvp-1.json` (active default `app.taxonomy.active-version: ${SKILL_TAXONOMY_VERSION:mvp-1}`, preserving all 6 `demo-1` UUIDs verbatim, covering the MVP software engineering vocabulary, and registering `"spring"` on both `Spring Framework` and `Spring Boot` as an explicit multi-target `AMBIGUOUS` alias).
+  2. Build fail-closed classpath loader/compiler/registry in `Resumes` (keeping `SkillTaxonomyLookup.java` in `resumes/extraction`, strict closed-object Jackson parsing with `STRICT_DUPLICATE_DETECTION` & `FAIL_ON_TRAILING_TOKENS`, NFC → casefold → NFC → single-space → trim normalization preserving `C++`/`C#`/`Node.js`/`Next.js`/`CI/CD`, whole-term matching only, `MAPPED` / `AMBIGUOUS` / `UNMAPPED`, and `areCompatible(v1, v2)` version guard).
+  3. Update `ProviderOutputValidator` so `MAPPED` skills emit canonical `displayName` as `Suggestion.value` while retaining verbatim `originalTerm`, `AMBIGUOUS`/`UNMAPPED` skills emit `canonicalSkillId = null` with verbatim `originalTerm`, and non-`SKILL` facts retain null taxonomy fields. Zero silent rewriting of existing `profile_fact` / `job_requirement` rows across taxonomy versions; zero Flyway migrations needed (`V1`–`V8` byte-identical to `e8c54f9`); acyclic 7-module DAG preserved (`aiusage -> [shared]` only).
+  4. Apply minimal `C4` Evidence Inspector UI polish (`EvidenceInspectorPanel.tsx` + `EvidenceInspector.test.tsx`) distinguishing `AMBIGUOUS` vs `UNMAPPED` disablement reasons and testing canonical `value` + `Original term:` rendering.
+  5. Add `docs/coordination/tasks/TG-028/verify.py` (chaining `docs/change-requests/verify_cr002.py`, validating `V1`–`V8` vs `e8c54f9` and both taxonomy JSON assets), run all unit + live PostgreSQL 18 IT + frontend + governance + Trivy + Gitleaks gates (`0` CI-regex warnings, NFR-08 PASS, `USD 0.00`), publish `docs/coordination/tasks/TG-028/IMPLEMENTATION-REPORT.md` (with exact SHA-256 source fingerprint), and hand back **`TG-028 v0.1.0 READY_FOR_REVIEW`** + DB slot to Antigravity for independent `SEC-STD-001` review before local commit.
+
+---
+
+## TG-028 specification handoff to Antigravity
+
+CR-002 v0.2.0 is technically **ACCEPTED** at local commit `e8c54f905eae3c27eaf191ac92a0847f737c28d2` on `feature/CR-002-enterprise-infosec-usd20`. The [implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md) and [Round 2 review](../change-requests/CR-002-REVIEW-REPORT.md) identify the accepted 13-file fingerprint. Codex reran the TG-027 and CR-002 verifiers and the CI-configured staged Gitleaks scan before commit. Both verifiers passed and Gitleaks found zero leaks.
+
+`feature/TG-028-skill-normalization` is checked out at this acceptance commit. Antigravity owns the next brief, `docs/coordination/tasks/TG-028/TASK-BRIEF.md`. Use the V2.1.0 baseline, SEC-STD-001, the V8 USD 20.00 lifetime ceiling, the mock defaults and the CR-002 verifier chain. The planned TG-028 scope is versioned skill alias rules with original terms retained. Codex begins implementation after the brief handoff. TG-029 follows under the same budget policy. [Task board](../TASK-BOARD.md) · [SEC-STD-001](../security/ENTERPRISE-INFOSEC-CODING-STANDARD.md)
+
+Accepted roadmap progress is 27/58 and cumulative spend is USD 0.00. The TG-028 working-tree delta consists of this handoff.
+
 ## CR-002 v0.2.0 ACCEPTED
 
 Codex recorded delegated technical acceptance of V2.1.0 after independent Round 2 REVIEW_PASS on the 13-file source fingerprint. Antigravity closed all five Round 1 findings and verified all eight SEC-STD-001 dimensions. Flyway V8 enforces a USD 20.00 lifetime ceiling. Mock AI is the default, paid dispatch is disabled and cumulative spend is USD 0.00. Accepted roadmap progress is 27/58. [Implementation report](../change-requests/CR-002-IMPLEMENTATION-REPORT.md) · [Independent verdict](../change-requests/CR-002-REVIEW-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
