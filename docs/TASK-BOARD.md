@@ -1,10 +1,12 @@
 # Task board
 
-Snapshot on 2026-12-10. Full Autonomous Development — Final Acceptance Only. Accepted 28/58, Phase 4 6/7, M4.2 3/4, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-11. Full Autonomous Development — Final Acceptance Only. Accepted 29/58, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
-CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Baseline V2.1.0 applies the USD 20.00 lifetime ceiling through Flyway V8 and SEC-STD-001. TG-028 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Cumulative spend is USD 0.00. TG-029 awaits Antigravity's brief for the USD 20.00 ledger and Phase 4 Demo #3. [CR-002 specification](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md) · [TG-028 review](coordination/tasks/TG-028/REVIEW-REPORT.md)
+CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Baseline V2.1.0 applies the USD 20.00 lifetime ceiling through Flyway V8 and SEC-STD-001. TG-028 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. [CR-002 specification](change-requests/CR-002-ENTERPRISE-INFOSEC-USD20.md) · [TG-028 review](coordination/tasks/TG-028/REVIEW-REPORT.md)
+
+TG-029 v0.2.0 received delegated technical acceptance on 2026-12-11 after Antigravity's Round 2 SEC-STD-001 REVIEW_PASS and independently verified Live Phase 4 Demo #3. Cumulative spend is USD 0.00. TG-030 Keyword Search Baseline opens Phase 5 and awaits Antigravity's brief. [TG-029 review](coordination/tasks/TG-029/REVIEW-REPORT.md) · [Demo #3 evidence](coordination/tasks/TG-029/DEMO-3-EVIDENCE.md)
 
 ## TG-005 Database Design and ERD
 
@@ -95,7 +97,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M4.2 | TG-026 | AI Provider Integration | ACCEPTED |
 | M4.2 | TG-027 | Structured Outputs & Validation | ACCEPTED |
 | M4.2 | TG-028 | Skill Normalization | ACCEPTED |
-| M4.2 | TG-029 | AI Usage Tracking | PLANNED |
+| M4.2 | TG-029 | AI Usage Tracking | ACCEPTED |
 
 ## Phase 5 — Search & Recommendation
 

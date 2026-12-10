@@ -230,7 +230,7 @@ class OpenAiHttpProvider {
                     null
                 );
             }
-            String billingRef = readOptionalText(root, "id");
+            String billingRef = readBillingRef(root);
             JsonNode choices = root.path("choices");
             if (!choices.isArray() || choices.isEmpty()) {
                 logSafeOutcome(
@@ -524,7 +524,7 @@ class OpenAiHttpProvider {
                     null
                 );
             }
-            String billingRef = readOptionalText(root, "id");
+            String billingRef = readBillingRef(root);
             JsonNode data = root.path("data");
             if (!data.isArray() || data.isEmpty() || !data.get(0).isObject()) {
                 logSafeOutcome(
@@ -732,7 +732,7 @@ class OpenAiHttpProvider {
             PROVIDER_ID,
             modelName,
             gateDecision.worstCaseCostUsd(),
-            false,
+            !isConfirmedZeroExposureStatus(status),
             null
         );
     }
@@ -793,8 +793,18 @@ class OpenAiHttpProvider {
             modelSpace,
             PROVIDER_ID,
             gateDecision.worstCaseCostUsd(),
-            false,
+            !isConfirmedZeroExposureStatus(status),
             null
+        );
+    }
+
+    private static boolean isConfirmedZeroExposureStatus(int status) {
+        return (
+            (status >= 300 && status <= 399) ||
+            status == 400 ||
+            status == 401 ||
+            status == 403 ||
+            status == 429
         );
     }
 
@@ -818,7 +828,7 @@ class OpenAiHttpProvider {
             int status = response.statusCode();
             BoundedPayload payload = response.body();
             if (payload == null || payload.tooLarge()) {
-                boolean costUncertain = (status >= 200 && status <= 299) || (status >= 500 && status <= 599);
+                boolean costUncertain = !isConfirmedZeroExposureStatus(status);
                 return BoundedHttpResult.error(status, "RESPONSE_TOO_LARGE", false, costUncertain);
             }
             return BoundedHttpResult.ok(status, payload.bytes());
@@ -935,6 +945,12 @@ class OpenAiHttpProvider {
             return new UsageTokens(prompt, 0, false);
         }
         return new UsageTokens(prompt, completionNode.asInt(), true);
+    }
+
+    private String readBillingRef(JsonNode root) {
+        String billingRef = readOptionalText(root, "id");
+        // Missing IDs are permitted; nonblank IDs must pass the ledger's bounded identifier check.
+        return billingRef == null || billingRef.isBlank() ? null : billingRef;
     }
 
     private String readOptionalText(JsonNode node, String field) {

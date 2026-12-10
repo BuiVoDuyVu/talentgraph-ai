@@ -120,6 +120,15 @@ public class AiDispatchGate {
         AiExecutionTier resolvedTier,
         Supplier<String> exactWireRequestJsonSupplier
     ) {
+        return admitExtraction(request, resolvedTier, exactWireRequestJsonSupplier, false);
+    }
+
+    GateDecision admitExtraction(
+        ExtractionRequest request,
+        AiExecutionTier resolvedTier,
+        Supplier<String> exactWireRequestJsonSupplier,
+        boolean ledgerAuthorizesBudget
+    ) {
         if (request == null) {
             return GateDecision.deny("INVALID_INPUT_BOUNDS");
         }
@@ -172,13 +181,29 @@ public class AiDispatchGate {
         int maxInputTokens = costEstimator.conservativeInputTokenBound(wireJson);
         int effectiveMaxOutputTokens = Math.min(request.maxOutputTokens(), providerProps.maxOutputTokens());
 
-        return admitPaidDispatch(maxInputTokens, inputRate, effectiveMaxOutputTokens, outputRate, false);
+        return admitPaidDispatch(
+            maxInputTokens,
+            inputRate,
+            effectiveMaxOutputTokens,
+            outputRate,
+            false,
+            ledgerAuthorizesBudget
+        );
     }
 
     public GateDecision admitEmbedding(
         EmbeddingRequest request,
         String activeEmbeddingModelSpace,
         Supplier<String> exactWireRequestJsonSupplier
+    ) {
+        return admitEmbedding(request, activeEmbeddingModelSpace, exactWireRequestJsonSupplier, false);
+    }
+
+    GateDecision admitEmbedding(
+        EmbeddingRequest request,
+        String activeEmbeddingModelSpace,
+        Supplier<String> exactWireRequestJsonSupplier,
+        boolean ledgerAuthorizesBudget
     ) {
         if (request == null) {
             return GateDecision.deny("INVALID_INPUT_BOUNDS");
@@ -225,7 +250,8 @@ public class AiDispatchGate {
             providerProps.embeddingInputRateUsd(),
             0,
             providerProps.embeddingOutputRateUsd(),
-            true
+            true,
+            ledgerAuthorizesBudget
         );
     }
 
@@ -296,7 +322,8 @@ public class AiDispatchGate {
         BigDecimal inputRateUsd,
         int maxOutputTokens,
         BigDecimal outputRateUsd,
-        boolean allowZeroOutputRate
+        boolean allowZeroOutputRate,
+        boolean ledgerAuthorizesBudget
     ) {
         if (!budgetProps.paidDispatchEnabled()) {
             return GateDecision.deny("PAID_DISPATCH_DISABLED");
@@ -331,7 +358,24 @@ public class AiDispatchGate {
         if (worstCaseUsd.signum() <= 0) {
             return GateDecision.deny("UNVERIFIED_TARIFF_RATES");
         }
+        // A wired gateway checks the duplicate key and all financial gates atomically in reserveHeld.
+        if (ledgerAuthorizesBudget) {
+            return GateDecision.allowOpenAi(
+                worstCaseUsd,
+                inputRateUsd,
+                outputRateUsd,
+                BudgetAlertLevel.NONE,
+                null
+            );
+        }
+        return previewBudget(worstCaseUsd, inputRateUsd, outputRateUsd);
+    }
 
+    private GateDecision previewBudget(
+        BigDecimal worstCaseUsd,
+        BigDecimal inputRateUsd,
+        BigDecimal outputRateUsd
+    ) {
         Optional<BudgetGateSnapshotReader.BudgetSnapshot> snapshotOpt;
         try {
             snapshotOpt = budgetSnapshotReader.readSnapshot();

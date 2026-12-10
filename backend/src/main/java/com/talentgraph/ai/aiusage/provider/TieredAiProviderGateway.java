@@ -3,12 +3,15 @@ package com.talentgraph.ai.aiusage.provider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.talentgraph.ai.aiusage.config.AiBudgetProperties;
 import com.talentgraph.ai.aiusage.config.AiProviderProperties;
+import com.talentgraph.ai.aiusage.ledger.AiUsageLedger;
 import com.talentgraph.ai.shared.ports.AiExecutionTier;
 import com.talentgraph.ai.shared.ports.AiModelRouterPort;
 import com.talentgraph.ai.shared.ports.EmbeddingProviderPort;
 import com.talentgraph.ai.shared.ports.ExtractionProviderPort;
 import jakarta.annotation.PreDestroy;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,8 @@ public class TieredAiProviderGateway
     private final MockExtractionProvider mockExtractionProvider;
     private final MockEmbeddingProvider mockEmbeddingProvider;
     private final OpenAiHttpProvider openAiHttpProvider;
+    private final PaidLedgerDispatch paidDispatch;
+    private final boolean isolatedLoopback;
 
     @Autowired
     TieredAiProviderGateway(
@@ -37,7 +42,30 @@ public class TieredAiProviderGateway
         AiDispatchGate dispatchGate,
         MockExtractionProvider mockExtractionProvider,
         MockEmbeddingProvider mockEmbeddingProvider,
-        OpenAiHttpProvider openAiHttpProvider
+        OpenAiHttpProvider openAiHttpProvider,
+        AiUsageLedger ledger
+    ) {
+        this(
+            budgetProps,
+            providerProps,
+            dispatchGate,
+            mockExtractionProvider,
+            mockEmbeddingProvider,
+            openAiHttpProvider,
+            new PaidLedgerDispatch(ledger),
+            false
+        );
+    }
+
+    private TieredAiProviderGateway(
+        AiBudgetProperties budgetProps,
+        AiProviderProperties providerProps,
+        AiDispatchGate dispatchGate,
+        MockExtractionProvider mockExtractionProvider,
+        MockEmbeddingProvider mockEmbeddingProvider,
+        OpenAiHttpProvider openAiHttpProvider,
+        PaidLedgerDispatch paidDispatch,
+        boolean isolatedLoopback
     ) {
         this.budgetProps = budgetProps;
         this.providerProps = providerProps;
@@ -45,6 +73,8 @@ public class TieredAiProviderGateway
         this.mockExtractionProvider = mockExtractionProvider;
         this.mockEmbeddingProvider = mockEmbeddingProvider;
         this.openAiHttpProvider = openAiHttpProvider;
+        this.paidDispatch = paidDispatch;
+        this.isolatedLoopback = isolatedLoopback;
     }
 
     /**
@@ -60,6 +90,26 @@ public class TieredAiProviderGateway
         Environment environment,
         ObjectMapper objectMapper
     ) {
+        return createIsolated(
+            budgetProps,
+            providerProps,
+            costEstimator,
+            snapshotReader,
+            environment,
+            objectMapper,
+            null
+        );
+    }
+
+    public static TieredAiProviderGateway createIsolated(
+        AiBudgetProperties budgetProps,
+        AiProviderProperties providerProps,
+        AiCostEstimator costEstimator,
+        BudgetGateSnapshotReader snapshotReader,
+        Environment environment,
+        ObjectMapper objectMapper,
+        AiUsageLedger ledger
+    ) {
         AiDispatchGate gate = new AiDispatchGate(
             budgetProps,
             providerProps,
@@ -67,13 +117,21 @@ public class TieredAiProviderGateway
             snapshotReader,
             environment
         );
+        String endpoint = providerProps.apiBaseUrl();
+        boolean loopback =
+            ledger == null &&
+            endpoint != null &&
+            endpoint.strip().toLowerCase(Locale.ROOT).startsWith("http://") &&
+            gate.isEndpointTransportAllowed(endpoint);
         return new TieredAiProviderGateway(
             budgetProps,
             providerProps,
             gate,
             new MockExtractionProvider(objectMapper, providerProps),
             new MockEmbeddingProvider(),
-            new OpenAiHttpProvider(objectMapper, budgetProps, providerProps, costEstimator)
+            new OpenAiHttpProvider(objectMapper, budgetProps, providerProps, costEstimator),
+            ledger == null ? null : new PaidLedgerDispatch(ledger),
+            loopback
         );
     }
 
@@ -143,11 +201,16 @@ public class TieredAiProviderGateway
         String modelVersion = activeExtractionModelVersion(tier);
 
         AtomicReference<String> preparedWireRef = new AtomicReference<>();
-        AiDispatchGate.GateDecision decision = dispatchGate.admitExtraction(request, tier, () -> {
-            String payload = openAiHttpProvider.prepareExtractionWirePayload(request, modelVersion);
-            preparedWireRef.set(payload);
-            return payload;
-        });
+        AiDispatchGate.GateDecision decision = dispatchGate.admitExtraction(
+            request,
+            tier,
+            () -> {
+                String payload = openAiHttpProvider.prepareExtractionWirePayload(request, modelVersion);
+                preparedWireRef.set(payload);
+                return payload;
+            },
+            paidDispatch != null
+        );
         if (!decision.allowed()) {
             return ExtractionResponse.gateDenied(
                 decision.safeErrorCode(),
@@ -160,7 +223,16 @@ public class TieredAiProviderGateway
         if (decision.route() == AiDispatchGate.DispatchRoute.MOCK) {
             return mockExtractionProvider.extract(request, tier);
         }
+        return extractPaid(request, preparedWireRef.get(), tier, modelVersion, decision);
+    }
 
+    private ExtractionResponse extractPaid(
+        ExtractionRequest request,
+        String payload,
+        AiExecutionTier tier,
+        String modelVersion,
+        AiDispatchGate.GateDecision decision
+    ) {
         String apiKey = dispatchGate.resolveApiKeyOrNull();
         if (apiKey == null) {
             return ExtractionResponse.gateDenied(
@@ -170,13 +242,55 @@ public class TieredAiProviderGateway
                 modelVersion
             );
         }
-        return openAiHttpProvider.extract(
-            request,
-            preparedWireRef.get(),
-            tier,
-            modelVersion,
-            apiKey,
-            decision
+        Supplier<ExtractionResponse> call = () ->
+            openAiHttpProvider.extract(request, payload, tier, modelVersion, apiKey, decision);
+        if (paidDispatch == null) {
+            return isolatedLoopback
+                ? call.get()
+                : ExtractionResponse.gateDenied(
+                    PaidLedgerDispatch.UNAVAILABLE,
+                    tier,
+                    activeProviderId(),
+                    modelVersion
+                );
+        }
+        return paidDispatch.execute(
+            new PaidLedgerDispatch.Hold(
+                request.operationKey(),
+                "AI_EXTRACTION",
+                modelVersion,
+                decision.worstCaseCostUsd()
+            ),
+            call,
+            response ->
+                new PaidLedgerDispatch.Outcome(
+                    response.success(),
+                    response.costUncertain(),
+                    response.actualCostUsd(),
+                    response.inputTokens(),
+                    response.outputTokens(),
+                    response.billingRef()
+                ),
+            reason -> ExtractionResponse.gateDenied(reason, tier, activeProviderId(), modelVersion),
+            failure ->
+                failure == PaidLedgerDispatch.Failure.SETTLEMENT_FAILED
+                    ? ExtractionResponse.permanentFailure(
+                        PaidLedgerDispatch.UNAVAILABLE,
+                        tier,
+                        activeProviderId(),
+                        modelVersion,
+                        decision.worstCaseCostUsd(),
+                        true,
+                        null
+                    )
+                    : ExtractionResponse.transientFailure(
+                        PaidLedgerDispatch.UNAVAILABLE,
+                        tier,
+                        activeProviderId(),
+                        modelVersion,
+                        decision.worstCaseCostUsd(),
+                        true
+                    )
         );
     }
 
@@ -188,14 +302,19 @@ public class TieredAiProviderGateway
             : activeModelSpace;
 
         AtomicReference<String> preparedWireRef = new AtomicReference<>();
-        AiDispatchGate.GateDecision decision = dispatchGate.admitEmbedding(request, activeModelSpace, () -> {
-            String payload = openAiHttpProvider.prepareEmbeddingWirePayload(
-                request,
-                budgetProps.embeddingModel()
-            );
-            preparedWireRef.set(payload);
-            return payload;
-        });
+        AiDispatchGate.GateDecision decision = dispatchGate.admitEmbedding(
+            request,
+            activeModelSpace,
+            () -> {
+                String payload = openAiHttpProvider.prepareEmbeddingWirePayload(
+                    request,
+                    budgetProps.embeddingModel()
+                );
+                preparedWireRef.set(payload);
+                return payload;
+            },
+            paidDispatch != null
+        );
         if (!decision.allowed()) {
             return EmbeddingResponse.gateDenied(decision.safeErrorCode(), requestedSpace, activeProviderId());
         }
@@ -203,15 +322,64 @@ public class TieredAiProviderGateway
         if (decision.route() == AiDispatchGate.DispatchRoute.MOCK) {
             return mockEmbeddingProvider.embed(request);
         }
+        return embedPaid(request, preparedWireRef.get(), activeModelSpace, decision);
+    }
 
+    private EmbeddingResponse embedPaid(
+        EmbeddingRequest request,
+        String payload,
+        String modelSpace,
+        AiDispatchGate.GateDecision decision
+    ) {
         String apiKey = dispatchGate.resolveApiKeyOrNull();
         if (apiKey == null) {
-            return EmbeddingResponse.gateDenied(
-                "OPENAI_API_KEY_INVALID",
-                activeModelSpace,
-                activeProviderId()
-            );
+            return EmbeddingResponse.gateDenied("OPENAI_API_KEY_INVALID", modelSpace, activeProviderId());
         }
-        return openAiHttpProvider.embed(request, preparedWireRef.get(), apiKey, decision);
+        Supplier<EmbeddingResponse> call = () -> openAiHttpProvider.embed(request, payload, apiKey, decision);
+        if (paidDispatch == null) {
+            return isolatedLoopback
+                ? call.get()
+                : EmbeddingResponse.gateDenied(
+                    PaidLedgerDispatch.UNAVAILABLE,
+                    modelSpace,
+                    activeProviderId()
+                );
+        }
+        return paidDispatch.execute(
+            new PaidLedgerDispatch.Hold(
+                request.operationKey(),
+                "AI_EMBEDDING",
+                budgetProps.embeddingModel(),
+                decision.worstCaseCostUsd()
+            ),
+            call,
+            response ->
+                new PaidLedgerDispatch.Outcome(
+                    response.success(),
+                    response.costUncertain(),
+                    response.actualCostUsd(),
+                    response.inputTokens(),
+                    0,
+                    response.billingRef()
+                ),
+            reason -> EmbeddingResponse.gateDenied(reason, modelSpace, activeProviderId()),
+            failure ->
+                failure == PaidLedgerDispatch.Failure.SETTLEMENT_FAILED
+                    ? EmbeddingResponse.permanentFailure(
+                        PaidLedgerDispatch.UNAVAILABLE,
+                        modelSpace,
+                        activeProviderId(),
+                        decision.worstCaseCostUsd(),
+                        true,
+                        null
+                    )
+                    : EmbeddingResponse.transientFailure(
+                        PaidLedgerDispatch.UNAVAILABLE,
+                        modelSpace,
+                        activeProviderId(),
+                        decision.worstCaseCostUsd(),
+                        true
+                    )
+        );
     }
 }

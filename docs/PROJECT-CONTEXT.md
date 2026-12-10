@@ -2,6 +2,10 @@
 
 TalentGraph AI is a synthetic recruitment and explainable search portfolio for Bùi Võ Duy Vũ's Software Engineer Intern applications. The quality target is junior-level or stronger engineering supported by inspectable artifacts. Candidates review extraction evidence and explore jobs. Recruiters manage fictional workflows manually. Admins moderate and inspect redacted usage.
 
+## Delivery snapshot on 2026-12-11
+
+TG-029 v0.2.0 received delegated technical acceptance after Antigravity's Round 2 SEC-STD-001 REVIEW_PASS and verified Live Phase 4 Demo #3. The accepted release adds the atomic AI usage ledger, read-only Admin usage APIs and the A4 budget monitor. Demo #3 verified the synthetic candidate and Admin flows at 1440 × 960 and 390 × 844 and recorded zero leftover containers or volumes. Accepted roadmap progress is 29/58, Phase 4 7/7 COMPLETE and M4.2 4/4 COMPLETE. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. TG-030 Keyword Search Baseline opens Phase 5. [TG-029 review](coordination/tasks/TG-029/REVIEW-REPORT.md) · [Demo #3 evidence](coordination/tasks/TG-029/DEMO-3-EVIDENCE.md)
+
 ## Delivery snapshot on 2026-12-10
 
 CR-002 v0.2.0 received delegated technical acceptance after Antigravity's Round 2 REVIEW_PASS against SEC-STD-001. V2.1.0 uses Flyway V8 to enforce the USD 20.00 lifetime ceiling. Mock AI remains the default with paid dispatch disabled and USD 0.00 cumulative spend. [CR-002 review](change-requests/CR-002-REVIEW-REPORT.md)

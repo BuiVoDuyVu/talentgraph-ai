@@ -48,6 +48,11 @@ const statuses = {
   MAPPED: [Check, "Mapped skill", positive],
   AMBIGUOUS: [CircleHelp, "Ambiguous skill", warning],
   UNMAPPED: [ListFilter, "Unmapped skill", neutral],
+  HELD: [FileInput, "Held", neutral],
+  DISPATCHING: [FileSearch, "Dispatching", accent],
+  UNCERTAIN: [CircleHelp, "Uncertain", warning],
+  SETTLED: [Check, "Settled", positive],
+  RELEASED: [Check, "Released", neutral],
 } as const;
 
 export function StatusBadge({ status }: { status: keyof typeof statuses }) {

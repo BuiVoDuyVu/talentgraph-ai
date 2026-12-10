@@ -3,10 +3,12 @@ package com.talentgraph.ai;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import com.talentgraph.ai.aiusage.config.AiBudgetProperties;
 import com.talentgraph.ai.aiusage.config.AiBudgetProperties.BudgetAlertLevel;
 import com.talentgraph.ai.aiusage.config.AiProviderProperties;
+import com.talentgraph.ai.aiusage.ledger.AiUsageLedger;
 import com.talentgraph.ai.aiusage.provider.AiCostEstimator;
 import com.talentgraph.ai.aiusage.provider.AiDispatchGate;
 import com.talentgraph.ai.aiusage.provider.BudgetGateSnapshotReader;
@@ -17,6 +19,7 @@ import com.talentgraph.ai.shared.ports.EmbeddingProviderPort.EmbeddingRequest;
 import com.talentgraph.ai.shared.ports.ExtractionProviderPort;
 import com.talentgraph.ai.shared.ports.ExtractionProviderPort.ExtractionRequest;
 import com.talentgraph.ai.shared.ports.ExtractionProviderPort.ExtractionResponse;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
@@ -28,11 +31,14 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,6 +47,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Tag("postgres-it")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -89,6 +97,12 @@ class AiDispatchGatePostgresIT {
 
     @Autowired
     AiModelRouterPort defaultModelRouter;
+
+    @Autowired
+    AiUsageLedger ledger;
+
+    @Autowired
+    PlatformTransactionManager transactions;
 
     @BeforeEach
     void resetBudgetState() {
@@ -140,7 +154,305 @@ class AiDispatchGatePostgresIT {
         );
         assertThat(emb.success()).isTrue();
         assertThat(emb.vector()).hasSize(1536);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM cost_entry", Integer.class)).isZero();
     }
+
+    @Test
+    void paidLedgerCommitsBeforeHttpAndRecordsSettledReleasedAndUncertainWithoutDuplicateCalls()
+        throws Exception {
+        enableGate();
+        try (LedgerStub stub = new LedgerStub(); var gateway = ledgerGateway(stub.address())) {
+            var settled = stub.extract(gateway, 200, 101, 13);
+            assertThat(settled.success()).isTrue();
+            String key = stub.request.get().operationKey();
+            assertThat(state(key)).isEqualTo("SETTLED");
+            assertThat(
+                jdbc.queryForMap(
+                    """
+                    SELECT billing_ref, model_usage_json->>'inputTokens' AS tokens, actual_settled
+                    FROM cost_entry WHERE operation_key = ?
+                    """,
+                    key
+                )
+            )
+                .containsEntry("billing_ref", "loopback-1")
+                .containsEntry("tokens", "101")
+                .containsEntry("actual_settled", new BigDecimal("0.000266"));
+            assertThat(gateway.extract(stub.request.get()).safeErrorCode()).isEqualTo(
+                "DUPLICATE_OPERATION_KEY"
+            );
+            assertThat(stub.hits.get()).isEqualTo(1);
+
+            assertThat(stub.extract(gateway, 429, 0, 0).safeErrorCode()).isEqualTo("PROVIDER_RATE_LIMITED");
+            assertThat(state(stub.request.get().operationKey())).isEqualTo("RELEASED");
+            assertThat(stub.extract(gateway, 503, 0, 0).costUncertain()).isTrue();
+            assertThat(state(stub.request.get().operationKey())).isEqualTo("UNCERTAIN");
+            assertThat(stub.extract(gateway, 200, 0, 0).costUncertain()).isTrue();
+            assertThat(state(stub.request.get().operationKey())).isEqualTo("UNCERTAIN");
+            assertThat(stub.hits.get()).isEqualTo(4);
+            assertThat(stub.committedHits.get()).isEqualTo(4);
+        }
+    }
+
+    @Test
+    void paidLedgerRecordsProviderOverageAndRefusesDispatchFromAnotherTransaction() throws Exception {
+        enableGate();
+        try (LedgerStub stub = new LedgerStub(); var gateway = ledgerGateway(stub.address())) {
+            var denied = new TransactionTemplate(transactions).execute(tx ->
+                stub.extract(gateway, 200, 1, 1)
+            );
+            assertThat(denied).isNotNull();
+            assertThat(denied.safeErrorCode()).isEqualTo("BUDGET_GATE_UNAVAILABLE");
+            assertThat(stub.hits.get()).isZero();
+            var overage = stub.extract(gateway, 200, 100_000, 13);
+            assertThat(overage.success()).isTrue();
+            assertThat(overage.actualCostUsd()).isGreaterThan(overage.estimatedCostUsd());
+            assertThat(state(stub.request.get().operationKey())).isEqualTo("SETTLED");
+            assertThat(
+                jdbc.queryForObject(
+                    "SELECT execution_gate_enabled FROM project_budget WHERE id=1",
+                    Boolean.class
+                )
+            ).isFalse();
+            assertThat(gateway.extract(stub.request.get()).safeErrorCode()).isEqualTo(
+                "DUPLICATE_OPERATION_KEY"
+            );
+            assertThat(stub.extract(gateway, 200, 1, 1).gateDenied()).isTrue();
+            assertThat(stub.hits.get()).isEqualTo(1);
+            assertThat(stub.committedHits.get()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void nonAiImportAtTheCapBlocksTheNextLoopbackCall() throws Exception {
+        enableGate();
+        try (LedgerStub stub = new LedgerStub(); var gateway = ledgerGateway(stub.address())) {
+            ledger.recordNonAiImport(
+                UUID.randomUUID() + ":1",
+                null,
+                new BigDecimal("20.000000"),
+                "test-import",
+                "import-1"
+            );
+            assertThat(stub.extract(gateway, 200, 1, 1).safeErrorCode()).isEqualTo(
+                "BUDGET_EXECUTION_GATE_DISABLED"
+            );
+            assertThat(stub.hits.get()).isZero();
+        }
+    }
+
+    private String state(String key) {
+        return jdbc.queryForObject("SELECT state FROM cost_entry WHERE operation_key = ?", String.class, key);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "existing-bill", "invalid bill reference" })
+    void billedOverageWithUnusableReferenceFreezesDispatchAndIsNotRetryable(String billingRef)
+        throws Exception {
+        enableGate();
+        String imported = UUID.randomUUID() + ":1";
+        ledger.recordNonAiImport(imported, null, new BigDecimal("0.010000"), "openai", "existing-bill");
+        try (LedgerStub stub = new LedgerStub(); var gateway = ledgerGateway(stub.address())) {
+            var failure = stub.extract(gateway, new StubReply(200, 100_000, 13, billingRef, 0));
+            assertThat(failure.success()).isFalse();
+            assertThat(failure.retryEligible()).isFalse();
+            assertThat(failure.costUncertain()).isTrue();
+            assertThat(failure.actualCostUsd()).isNull();
+            assertThat(failure.billingRef()).isNull();
+            assertThat(failure.safeErrorCode()).isEqualTo("BUDGET_GATE_UNAVAILABLE");
+            assertUncertainHold(stub.request.get().operationKey(), failure.estimatedCostUsd());
+            assertThat(state(imported)).isEqualTo("SETTLED");
+            assertThat(
+                jdbc.queryForObject(
+                    "SELECT execution_gate_enabled FROM project_budget WHERE id=1",
+                    Boolean.class
+                )
+            ).isFalse();
+            assertThat(stub.extract(gateway, 200, 101, 13).safeErrorCode()).isEqualTo(
+                "BUDGET_EXECUTION_GATE_DISABLED"
+            );
+            assertThat(stub.hits.get()).isEqualTo(1);
+            assertThat(stub.committedHits.get()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void emptyProviderBillingReferenceSettlesAsNull() throws Exception {
+        enableGate();
+        try (LedgerStub stub = new LedgerStub(); var gateway = ledgerGateway(stub.address())) {
+            var result = stub.extract(gateway, new StubReply(200, 101, 13, "", 0));
+            assertThat(result.success()).isTrue();
+            assertThat(result.costUncertain()).isFalse();
+            assertThat(result.billingRef()).isNull();
+            assertThat(
+                jdbc.queryForMap(
+                    "SELECT state, actual_settled, billing_ref FROM cost_entry WHERE operation_key = ?",
+                    stub.request.get().operationKey()
+                )
+            )
+                .containsEntry("state", "SETTLED")
+                .containsEntry("actual_settled", new BigDecimal("0.000266"))
+                .containsEntry("billing_ref", null);
+            assertThat(stub.committedHits.get()).isEqualTo(1);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 408, 409, 422, 499 })
+    void oversizedAmbiguousClientResponsesRetainTheFullHold(int status) throws Exception {
+        enableGate();
+        try (LedgerStub stub = new LedgerStub(); var gateway = ledgerGateway(stub.address())) {
+            var result = stub.extract(gateway, new StubReply(status, 0, 0, null, 40_000));
+            assertThat(result.safeErrorCode()).isEqualTo("RESPONSE_TOO_LARGE");
+            assertThat(result.costUncertain()).isTrue();
+            assertThat(result.actualCostUsd()).isNull();
+            assertThat(result.estimatedCostUsd()).isPositive();
+            assertUncertainHold(stub.request.get().operationKey(), result.estimatedCostUsd());
+            assertThat(stub.committedHits.get()).isEqualTo(1);
+        }
+    }
+
+    private void assertUncertainHold(String key, BigDecimal reserve) {
+        assertThat(
+            jdbc.queryForMap(
+                """
+                SELECT state, reserved_max, actual_settled, billing_ref FROM cost_entry WHERE operation_key = ?
+                """,
+                key
+            )
+        )
+            .containsEntry("state", "UNCERTAIN")
+            .containsEntry("reserved_max", reserve)
+            .containsEntry("actual_settled", null)
+            .containsEntry("billing_ref", null);
+    }
+
+    private void enableGate() {
+        jdbc.update(
+            "UPDATE project_budget SET reconciled = TRUE, execution_gate_enabled = TRUE WHERE id = 1"
+        );
+    }
+
+    private TieredAiProviderGateway ledgerGateway(String endpoint) {
+        var budget = new AiBudgetProperties(
+            "openai",
+            true,
+            new BigDecimal("20.000000"),
+            "gpt-4o-mini",
+            "text-embedding-3-small",
+            1536
+        );
+        var provider = new AiProviderProperties(
+            endpoint,
+            5_000,
+            32_768,
+            2_048,
+            false,
+            "gpt-4o",
+            new BigDecimal("0.10"),
+            new BigDecimal("0.000002"),
+            new BigDecimal("0.000003"),
+            new BigDecimal("0.000010"),
+            new BigDecimal("0.000030"),
+            new BigDecimal("0.00000002"),
+            BigDecimal.ZERO
+        );
+        var environment = new MockEnvironment().withProperty("OPENAI_API_KEY", "sk-pg-it-loopback-only");
+        environment.setActiveProfiles("postgres-it");
+        return TieredAiProviderGateway.createIsolated(
+            budget,
+            provider,
+            costEstimator,
+            liveBudgetReader,
+            environment,
+            objectMapper,
+            ledger
+        );
+    }
+
+    private final class LedgerStub implements AutoCloseable {
+
+        private final HttpServer server;
+        private final AtomicInteger hits = new AtomicInteger();
+        private final AtomicInteger committedHits = new AtomicInteger();
+        private final AtomicReference<ExtractionRequest> request = new AtomicReference<>();
+        private final AtomicReference<StubReply> reply = new AtomicReference<>();
+
+        LedgerStub() throws IOException {
+            server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/v1/chat/completions", this::respond);
+            server.start();
+        }
+
+        String address() {
+            return "http://127.0.0.1:" + server.getAddress().getPort();
+        }
+
+        ExtractionResponse extract(TieredAiProviderGateway gateway, int status, int input, int output) {
+            return extract(gateway, new StubReply(status, input, output, null, 0));
+        }
+
+        ExtractionResponse extract(TieredAiProviderGateway gateway, StubReply response) {
+            request.set(
+                new ExtractionRequest(
+                    "Skills: Java",
+                    0,
+                    "extract-1",
+                    "extract-prompt-v1",
+                    512,
+                    true,
+                    true,
+                    false,
+                    UUID.randomUUID() + ":1"
+                )
+            );
+            reply.set(response);
+            return gateway.extract(request.get());
+        }
+
+        private void respond(HttpExchange exchange) throws IOException {
+            int hit = hits.incrementAndGet();
+            String key = request.get().operationKey();
+            var visible = new TransactionTemplate(transactions).execute(tx -> {
+                jdbc.queryForObject(
+                    "SELECT id FROM project_budget WHERE id=1 FOR UPDATE NOWAIT",
+                    Integer.class
+                );
+                return state(key);
+            });
+            if ("DISPATCHING".equals(visible)) committedHits.incrementAndGet();
+            var response = reply.get();
+            byte[] bytes = payload(response, hit);
+            try (exchange) {
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(response.status(), bytes.length);
+                exchange.getResponseBody().write(bytes);
+            }
+        }
+
+        private byte[] payload(StubReply response, int hit) throws IOException {
+            if (response.padding() > 0) {
+                return new byte[response.padding()];
+            }
+            return objectMapper.writeValueAsBytes(
+                Map.of(
+                    "id",
+                    response.billingRef() == null ? "loopback-" + hit : response.billingRef(),
+                    "choices",
+                    List.of(Map.of("finish_reason", "stop", "message", Map.of("content", "{}"))),
+                    "usage",
+                    Map.of("prompt_tokens", response.input(), "completion_tokens", response.output())
+                )
+            );
+        }
+
+        @Override
+        public void close() {
+            server.stop(0);
+        }
+    }
+
+    private record StubReply(int status, int input, int output, String billingRef, int padding) {}
 
     @Test
     void livePostgresBudgetAndCostEntryHeadroomEnforcesFailClosedGateAndLoopbackDispatch() throws Exception {

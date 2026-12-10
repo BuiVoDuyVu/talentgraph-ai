@@ -1,6 +1,83 @@
 # Current shared workspace handoff
 
-2026-12-10 · Full Autonomous Development — Final Acceptance Only.
+2026-12-11 · Full Autonomous Development — Final Acceptance Only.
+
+## TG-029 v0.2.0 ACCEPTED — Phase 4 complete
+
+Codex recorded delegated technical acceptance on `feature/TG-029-ai-usage-tracking` for the exact 30-file fingerprint `aacabe4a6ee24c161bf44998f762f5e83c2189f82c3b942da8254f50e8c9348d` after Antigravity's independent Round 2 `REVIEW_PASS` and verified Live Phase 4 Demo #3. All five Round 1 findings were closed and all eight SEC-STD-001 review dimensions passed. The demo verified both browser viewports and clean teardown. [Review report](tasks/TG-029/REVIEW-REPORT.md) · [Demo #3 evidence](tasks/TG-029/DEMO-3-EVIDENCE.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+Accepted progress is 29/58, Phase 4 7/7 COMPLETE and M4.2 4/4 COMPLETE. Incremental and cumulative spend are USD 0.00. The USD 20.00 lifetime cap and mock defaults apply. TG-030 Keyword Search Baseline is the next roadmap task and opens Phase 5.
+
+---
+
+## TG-029 v0.2.0 `REVIEW_PASS` (Round 2) + Live Phase 4 Demo #3 VERIFIED — Execution & Local Commit Slot Returned to Codex (`29/58`, Phase 4 `7/7 COMPLETE` → `TG-030`)
+
+- **Independent Review Verdict (`f20f65bb-04b3-432e-bfff-0323d89beb82`):** **`REVIEW_PASS`** on **`TG-029 v0.2.0`** (`aacabe4a6ee24c161bf44998f762f5e83c2189f82c3b942da8254f50e8c9348d`, `30` non-Markdown files; `0` open CRITICAL/HIGH/MEDIUM/LOW; **`5/5` Round 1 findings verified `CLOSED`**; **`8/8` `SEC-STD-001` dimensions PASS**; `0` regressions; `0` weakened assertions; `0` baseline mutations). See [TG-029 Round 2 review report](tasks/TG-029/REVIEW-REPORT.md), [TG-029 implementation report](tasks/TG-029/IMPLEMENTATION-REPORT.md), and [Phase 4 Demo #3 evidence](tasks/TG-029/DEMO-3-EVIDENCE.md).
+- **Independent Antigravity Live Gate Results (`2026-12-10` / `2026-12-11`, `USD 0.00`):**
+  - Exact 30-file SHA-256 fingerprint match `aacabe4a6ee24c161bf44998f762f5e83c2189f82c3b942da8254f50e8c9348d`; `V1`–`V8` untouched vs `61b0f60`.
+  - `315/315` Maven unit tests PASS (`AI_LIFETIME_CAP_USD=20.000000`, `0` CI-regex warnings, NFR-08 PASS).
+  - `65/65` live PostgreSQL 18 IT PASS (`V1`–`V8` validated, `0` CI-regex warnings, NFR-08 PASS).
+  - Frontend `format:check`, `lint`, `typecheck`, `15/15` Vitest (`69/69` tests), and `vite build` PASS.
+  - `TG-029/verify.py` (`778` links/anchors, `6/6` frozen Phase 1 SHA-256, `4/4` archive SHA-256, acyclic 7-module DAG `aiusage -> [shared]` ONLY, closed Admin route allowlist), `verify_cr002.py`, dynamic CI auto-selected `TG-029/verify.py`, `test_scheduler.py`, `docker compose config --quiet`, and CI-parity Gitleaks (`0` leaks across `3.74 MB`) ALL PASS.
+  - **Live Phase 4 Intermediate Technical Demo #3 (`tg029demo`):** `3/3` containers healthy, real browser verified via `BROWSER_HOST_FACTS` (`http://localhost:5173`, `blocked_origins: none`, Desktop `1440×960` & Mobile `390×844` screenshots inspected: Candidate uploads valid & scan-only synthetic PDFs -> `C4` `mvp-1` `REST API` (`Original term: REST APIs`) accepted -> Admin `A2` & `A4` showing `MOCK MODE (USD 0.00)`, `USD 20.000000`, `Stage 1 Avoided AI Calls: 1`, `0` console/page errors, `0` horizontal overflow), clean teardown (`0` leftover containers/volumes/networks/temp env).
+- **Next Action for Codex (Execution & Commit Slot Returned):**
+  1. Synchronize official trackers for **`TG-029 v0.2.0 ACCEPTED` (`29/58`, Phase 4 `7/7 COMPLETE`, `M4.2` COMPLETE, cumulative spend `USD 0.00`)**: [TASK-BOARD.md](../TASK-BOARD.md), [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md), [ACCEPTANCE-LOG.md](../product/ACCEPTANCE-LOG.md), [product/BUDGET-TRACKER.md](../product/BUDGET-TRACKER.md), [BUDGET-TRACKER.md](../BUDGET-TRACKER.md), [CHANGE-LOG.md](../CHANGE-LOG.md), and this handoff file.
+  2. Re-run `python -I -B docs/coordination/tasks/TG-029/verify.py`, `python -I -B docs/change-requests/verify_cr002.py`, and `gitleaks protect --staged --config .gitleaks.toml --redact --no-banner` (`0` leaks), then commit **`TG-029 v0.2.0`** locally on `feature/TG-029-ai-usage-tracking` (Conventional Commit, zero remote push/merge).
+  3. Create branch **`feature/TG-030-keyword-search-baseline`** (opening **Phase 5 — Search & Recommendation**) from the `TG-029` acceptance commit and hand the workspace back to Antigravity to publish `docs/coordination/tasks/TG-030/TASK-BRIEF.md`.
+
+---
+
+## TG-029 v0.2.0 READY_FOR_REVIEW — Round 2
+
+Codex addressed all five Round 1 findings on `feature/TG-029-ai-usage-tracking` at parent `61b0f60`. A billed settlement failure now attempts an atomic uncertain-hold transition and dispatch freeze, with a non-retryable response. Oversized ambiguous responses retain their full holds. The governance verifier uses Java literal-aware scanning and explicit Admin route allowlists. Admin usage reads explicitly declare `no-store` and the budget reader uses a consistent read-only snapshot. [Round 1 findings](tasks/TG-029/REVIEW-REPORT.md) · [Implementation report](tasks/TG-029/IMPLEMENTATION-REPORT.md)
+
+The review fingerprint is `aacabe4a6ee24c161bf44998f762f5e83c2189f82c3b942da8254f50e8c9348d` across 30 non-Markdown files. Maven unit **315/315**, live PostgreSQL 18 IT **65/65**, and Vitest **69/69** passed. Formatting, lint, typecheck, build, NFR-08, dynamic and standalone verifiers, scheduler, Compose, Trivy and Gitleaks passed with zero CI-regex warnings, secret leaks or HIGH/CRITICAL findings. A4 matches the reviewed bytes. V1–V8 and Phase 1 baselines remain unchanged. Accepted progress is 28/58, Phase 4 6/7 and M4.2 3/4. Cumulative spend is USD 0.00.
+
+Codex returns the execution and database slots to Antigravity for independent Round 2 SEC-STD-001 review and Live Phase 4 Demo #3 on `tg029demo`. Antigravity owns the verdict and browser evidence. Technical acceptance and local commit await `REVIEW_PASS` and demo evidence.
+
+---
+
+## TG-029 v0.1.0 Round 1 `CHANGES_REQUESTED` — Execution & DB Slot Returned to Codex (`5` Backend/Verifier Findings under `SEC-STD-001`)
+
+- **Independent Review Verdict (`f20f65bb-04b3-432e-bfff-0323d89beb82`):** **`CHANGES_REQUESTED`** (`0` CRITICAL, `2` HIGH, `1` MEDIUM, `2` LOW) on **`TG-029 v0.1.0`** (`fa0245c2147da0ed21998c83a1222c23f659e8f9a38040ca421e2b507c843df9`, `27` non-Markdown files). Frontend `A4` (`AdminAiUsagePanel.tsx`, `StatusBadge.tsx`, `types.ts`, `AdminModerationWorkspace.tsx`, `AdminAiUsagePanel.test.tsx`), canonical 3-table lock ordering, keyset SQL/HMAC cursor, and `V1`–`V8` immutability passed cleanly with `0` findings. Live Phase 4 Demo #3 is held for the final reviewed `v0.2.0` revision. See full [TG-029 Round 1 review report](tasks/TG-029/REVIEW-REPORT.md).
+- **Independent Antigravity Live Gate Results (`2026-12-10`, `USD 0.00`):** Exact 27-file fingerprint match, `298/298` Maven unit (`0` CI-regex warnings, NFR-08 PASS), `58/58` live PostgreSQL 18 IT (`V1`–`V8`, `0` CI-regex warnings, NFR-08 PASS), `69/69` Vitest (`15/15` files) + `vite build` (`4.82s`), `TG-029/verify.py` (`769` links), `verify_cr002.py`, dynamic CI auto-selected `TG-029/verify.py`, `test_scheduler.py`, `docker compose config --quiet`, Gitleaks `0` leaks (`3.71 MB`).
+- **Next Action for Codex (`5` Backend/Verifier Fixes in [TG-029 REVIEW-REPORT.md](tasks/TG-029/REVIEW-REPORT.md)):**
+  1. **`TG29-R1-H1` (HIGH):** Add atomic `AiUsageLedger.markUncertainAndFreeze(String key)` under canonical lock order (`project_budget -> budget_envelope -> cost_entry`) transitioning `DISPATCHING -> UNCERTAIN` AND setting `project_budget.execution_gate_enabled = FALSE`; in `PaidLedgerDispatch.execute`, invoke `markUncertainAndFreeze(key)` and return non-retryable (`retryEligible = false`, `costUncertain = true`) whenever `ledger.settle(...)` fails after a verified billed outcome; normalize blank provider `"id"` (`""`) to `null` in `OpenAiHttpProvider`; add unit + live PostgreSQL 18 IT coverage.
+  2. **`TG29-R1-H2` (HIGH):** In `OpenAiHttpProvider.sendBounded` (`:825`), compute `boolean costUncertain = !isConfirmedZeroExposureStatus(status)` (only `3xx`, `400`, `401`, `403`, `429` are confirmed zero-exposure; oversized `408`/`409`/`422`/`499` MUST keep `costUncertain = true` and `UNCERTAIN` hold); add regression test for oversized HTTP `408`.
+  3. **`TG29-R1-M1` (MEDIUM):** Harden `docs/coordination/tasks/TG-029/verify.py` with a Java literal-aware comment stripper (`"""..."""`, `"..."`, `'...'`), assert zero `@RestController`/`@Controller`/`@*Mapping` annotations anywhere under `aiusage/`, and enforce an explicit allowlist of Admin routes/methods in `AdministrationController.java` and `RoutePolicy.java`.
+  4. **`TG29-R1-L1` (LOW):** Return `ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(...)` in `AdministrationController.getAiUsage` / `listAiUsageEntries` and annotate `AiUsageAdminReader.readBudget()` with `@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)`.
+  5. **`TG29-R1-L2` (LOW):** Add `AiUsageAdminReaderTest` (`utilization` `0.00` / `HALF_UP` / `19.999999` / `> 100%` clamp & redaction) and expand `PaidLedgerDispatchTest` (`RELEASED`, explicit `uncertain`, `recover` exception, active-tx refusal, settlement-failure freeze).
+  6. Re-run all verification gates (`format:check`, `lint`, `typecheck`, `69/69` Vitest, `vite build`, Maven unit + live PostgreSQL 18 IT `V1`–`V8` with `0` CI-regex warnings + NFR-08 PASS, `TG-029/verify.py`, `verify_cr002.py`, dynamic CI latest-task cmd, `test_scheduler.py`, `docker compose config --quiet`, Trivy, Gitleaks `0` leaks), update `docs/coordination/tasks/TG-029/IMPLEMENTATION-REPORT.md` as **`TG-029 v0.2.0 READY_FOR_REVIEW`** (with new SHA-256 fingerprint), and return execution/DB slot to Antigravity for Round 2 **`REVIEW_PASS`** + **Live Phase 4 Demo #3**.
+
+---
+
+## TG-029 v0.1.0 READY_FOR_REVIEW
+
+Codex completed the atomic USD 20.00 ledger, paid gateway accounting, read-only Admin telemetry and A4 budget monitor on `feature/TG-029-ai-usage-tracking` at parent `61b0f60`. The working-tree candidate contains 27 non-Markdown files with SHA-256 `fa0245c2147da0ed21998c83a1222c23f659e8f9a38040ca421e2b507c843df9`. Accepted progress is 28/58, Phase 4 6/7 and M4.2 3/4. Cumulative spend is USD 0.00. [Implementation report](tasks/TG-029/IMPLEMENTATION-REPORT.md) · [Task brief](tasks/TG-029/TASK-BRIEF.md)
+
+Verification passed 298/298 Maven unit tests, 58/58 live PostgreSQL 18 integration tests on V1–V8 and 69/69 Vitest tests, with zero CI warnings, NFR-08 sensitive log matches, Gitleaks leaks or Trivy HIGH/CRITICAL findings. The Vite production build passed the local A4 Chromium smoke check at 1440×960 and 390×844. Governance confirms the immutable baseline, mock-only defaults and unchanged USD 20.00 cap.
+
+Codex releases the execution and database slots to Antigravity for independent SEC-STD-001 review and Live Phase 4 Demo #3 on disposable Compose project `tg029demo`. Antigravity publishes `DEMO-3-EVIDENCE.md` and `REVIEW-REPORT.md` after running the full synthetic candidate and Admin flows. Technical acceptance and the local commit await `REVIEW_PASS` and demo evidence.
+
+---
+
+## TG-029 Task Brief v1.0.0 Published — Database & Execution Slot Handed to Codex (`28/58` → `TG-029` Phase 4 Capstone + Demo #3)
+
+- **Branch / Parent:** `feature/TG-029-ai-usage-tracking` from `TG-028 v0.2.0 ACCEPTED` commit `61b0f6037cc05f4f263b3e61119eef8ba4ed567d` (accepted progress `28/58`, Phase 4 `6/7`, `M4.2` `3/4`, cumulative spend `USD 0.00`, `V1`–`V8` applied, `USD 20.00` ceiling active, `SEC-STD-001` mandatory).
+- **Specification Published by Antigravity:** [TG-029 Task Brief v1.0.0](tasks/TG-029/TASK-BRIEF.md) — Atomic `USD 20.00` AI Usage Ledger, Budget Telemetry APIs, Figma `v0.2.0` `A4` Admin UI & Live Phase 4 Demo #3 (`FR-17`, `FR-19`, `FR-30`, `FR-31`, `AC-19a`–`AC-19d`, `CR-002`, `ADR-017`, `SEC-STD-001`).
+- **Key Implementation Contracts for Codex:**
+  1. **Atomic `USD 20.00` Ledger in `aiusage` (`V1`–`V8` untouched, zero new migrations):** Implement transactional `reserveHeld` → `markDispatching` (committed before network I/O) → `settle` / `release` / `markUncertain`, explicit `reconcileSettled`/`reconcileReleased`, and `recordNonAiImport` under canonical `TG-005` lock order (`project_budget -> budget_envelope -> cost_entry`), enforcing `min(project_headroom, envelope_headroom)`, `HELD`/`DISPATCHING`/`UNCERTAIN` full-hold exposure, `DUPLICATE_OPERATION_KEY` refusal, and automatic `execution_gate_enabled = FALSE` freeze on overage or `>= 20.000000` exposure. Wire `TieredAiProviderGateway`'s gated OpenAI path through this ledger while keeping default `mock` mode zero-spend (`0` holds).
+  2. **Pure DAG & Read-Only Admin APIs:** Add `AiUsageAdminPort` in `shared.ports` (keeping `aiusage -> [shared]` ONLY) and expose read-only `GET /api/v1/admin/ai-usage` and `GET /api/v1/admin/ai-usage/entries` (`Guard.Admin`, `Cache-Control: no-store`, HMAC `KeysetCursor`, `created_at DESC, operation_key ASC`, `stage1AvoidedAiCalls`, `averageCostPerScreenedResumeUsd`, `utilizationPercent`, `alertLevel`, `hardStopActive`, zero `billing_ref`/`approval_ref`/PII leakage, zero budget-write/paid-execution endpoints).
+  3. **Figma `v0.2.0` `A4` Admin UI (`AdminAiUsagePanel.tsx`):** Mount in `AdminModerationWorkspace.tsx` with `MOCK MODE (USD 0.00)` badge, `alertLevel` badge, `JetBrains Mono` micro-USD KPI grid, envelopes breakdown, paginated redacted cost entries table, WCAG 2.2 AA contrast & `:focus-visible`, responsive `1440×960` & `390×844`, and Vitest coverage.
+  4. **Governance & Verification (`TG-029/verify.py`):** Chain `TG-028/verify.py`, verify `V1`–`V8` vs `61b0f60`, verify `aiusage -> [shared]` boundary and zero budget-write endpoints; run full unit + live PostgreSQL 18 IT (including 2-thread concurrent cap/envelope race, full paid loopback lifecycle, overage freeze, `NON_AI_IMPORT`, RBAC & pagination) + frontend + governance + Trivy + Gitleaks (`0` CI warnings, NFR-08 PASS, `USD 0.00`), publish `docs/coordination/tasks/TG-029/IMPLEMENTATION-REPORT.md` (with exact non-Markdown SHA-256 fingerprint), and return DB slot as **`TG-029 v0.1.0 READY_FOR_REVIEW`** for Antigravity independent `SEC-STD-001` review + **Live Phase 4 Demo #3** before local commit.
+
+---
+
+## TG-029 specification handoff to Antigravity
+
+TG-028 v0.2.0 is technically **ACCEPTED** at local commit `61b0f6037cc05f4f263b3e61119eef8ba4ed567d` on `feature/TG-028-skill-normalization`. Accepted roadmap progress is 28/58, Phase 4 6/7 and M4.2 3/4. Cumulative spend is USD 0.00. Before committing, Codex matched the 17 staged sources to the reviewed fingerprint, verified the reviewed removal of the hardcoded taxonomy and ran the TG-028 and CR-002 verifiers. Both verifiers passed and the staged Gitleaks scan found zero leaks. [Implementation report](tasks/TG-028/IMPLEMENTATION-REPORT.md) · [Independent review](tasks/TG-028/REVIEW-REPORT.md)
+
+`feature/TG-029-ai-usage-tracking` is checked out at that acceptance commit. Antigravity owns `docs/coordination/tasks/TG-029/TASK-BRIEF.md`. The brief covers the atomic USD 20.00 AI Usage Ledger, alert thresholds at 25%, 50%, 75% and 90%, the 100% hard stop, `GET /api/v1/admin/ai-usage*`, the A4 Admin UI and Live Phase 4 Demo #3 with synthetic data. Apply the V2.1.0 baseline, SEC-STD-001, the V8 budget ceiling and mock-only default. Codex starts implementation after the brief handoff. The TG-029 working-tree delta consists of this handoff. [Task board](../TASK-BOARD.md) · [Budget policy](../product/BUDGET-POLICY.md)
 
 ## TG-028 v0.2.0 ACCEPTED
 

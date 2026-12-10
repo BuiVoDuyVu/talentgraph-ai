@@ -37,6 +37,45 @@ export interface Page<T> {
   items: T[];
   page: { limit: number; hasMore: boolean; nextCursor: string | null };
 }
+export type BudgetAlertLevel = "NONE" | "ALERT_25" | "ALERT_50" | "ALERT_75" | "ALERT_90" | "HARD_STOP_100";
+export type CostEntryState = "HELD" | "DISPATCHING" | "UNCERTAIN" | "SETTLED" | "RELEASED";
+export interface AiUsageEnvelope {
+  envelopeId: string;
+  purpose: string;
+  ceilingUsd: string;
+  settledUsd: string;
+  outstandingHoldsUsd: string;
+  remainingAllowanceUsd: string;
+}
+export interface AiUsageSummary {
+  projectCapUsd: string;
+  settledUsd: string;
+  outstandingHoldsUsd: string;
+  remainingAllowanceUsd: string;
+  executionGateEnabled: boolean;
+  reconciled: boolean;
+  providerMode: "mock" | "openai";
+  paidDispatchEnabled: boolean;
+  utilizationPercent: string;
+  alertLevel: BudgetAlertLevel;
+  hardStopActive: boolean;
+  averageCostPerScreenedResumeUsd: string;
+  stage1AvoidedAiCalls: number;
+  envelopes: AiUsageEnvelope[];
+}
+export interface AiUsageCostEntry {
+  kind: "AI_EXTRACTION" | "AI_EMBEDDING" | "NON_AI_IMPORT";
+  envelopeId: string | null;
+  occurredAt: string;
+  operationKey: string;
+  state: CostEntryState;
+  provider: string | null;
+  modelVersion: string | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  reservedMaxUsd: string;
+  actualSettledUsd: string | null;
+}
 export type RetrievalMode = "HYBRID" | "SEMANTIC_ONLY" | "KEYWORD_FALLBACK" | "KEYWORD_ONLY";
 
 export type ExperienceBand = "ENTRY" | "MID" | "SENIOR";

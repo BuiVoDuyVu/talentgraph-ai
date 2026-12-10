@@ -824,6 +824,11 @@ class AiProviderIntegrationTest {
             lastRequestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             switch (chatMode.get()) {
                 case "OK_EXTRACT" -> sendResponse(exchange, 200, validChatJson("stop", 1001, 13));
+                case "OK_WITHOUT_BILLING_REFERENCE" -> sendResponse(
+                    exchange,
+                    200,
+                    validChatJson("stop", 1001, 13).replace("chatcmpl-test-001", "")
+                );
                 case "ZERO_PROMPT_TOKENS" -> sendResponse(exchange, 200, validChatJson("stop", 0, 13));
                 case "FINISH_LENGTH" -> sendResponse(exchange, 200, validChatJson("length", 100, 2048));
                 case "CONTENT_FILTER" -> sendResponse(
@@ -891,6 +896,11 @@ class AiProviderIntegrationTest {
                     String oversized503 = "{\"error\":\"" + "E".repeat(40_000) + "\"}";
                     sendResponse(exchange, 503, oversized503);
                 }
+                case "OVERSIZED_408" -> sendResponse(
+                    exchange,
+                    408,
+                    "{\"error\":\"" + "E".repeat(40_000) + "\"}"
+                );
                 case "REFUSAL" -> {
                     String responseJson = objectMapper.writeValueAsString(
                         Map.of(
@@ -924,6 +934,11 @@ class AiProviderIntegrationTest {
             callCount.incrementAndGet();
             switch (embedMode.get()) {
                 case "OK_EMBED" -> sendResponse(exchange, 200, embeddingJson(1536, "1.0", "0.0", 25));
+                case "OK_WITHOUT_BILLING_REFERENCE" -> sendResponse(
+                    exchange,
+                    200,
+                    embeddingJson(1536, "1.0", "0.0", 25).replace("emb-test-001", "")
+                );
                 case "ZERO_VECTOR" -> sendResponse(exchange, 200, embeddingJson(1536, "0.0", "0.0", 25));
                 case "NON_NUMBER" -> sendResponse(exchange, 200, embeddingJson(1536, "\"NaN\"", "0.0", 25));
                 case "WRONG_DIM" -> sendResponse(exchange, 200, embeddingJson(16, "1.0", "0.0", 25));
@@ -1053,6 +1068,18 @@ class AiProviderIntegrationTest {
                 assertThat(over503.costUncertain()).isTrue();
                 assertThat(over503.actualCostUsd()).isNull();
 
+                chatMode.set("OVERSIZED_408");
+                ExtractionResponse over408 = gateway.extract(validExtractionRequest());
+                assertThat(over408.safeErrorCode()).isEqualTo("RESPONSE_TOO_LARGE");
+                assertThat(over408.costUncertain()).isTrue();
+                assertThat(over408.actualCostUsd()).isNull();
+
+                chatMode.set("OK_WITHOUT_BILLING_REFERENCE");
+                ExtractionResponse emptyRef = gateway.extract(validExtractionRequest());
+                assertThat(emptyRef.success()).isTrue();
+                assertThat(emptyRef.costUncertain()).isFalse();
+                assertThat(emptyRef.billingRef()).isNull();
+
                 // 8. HIGH-1 regression: stalled response body AFTER 200 OK headers times out cleanly!
                 callCount.set(0);
                 chatMode.set("STALL_MID_BODY");
@@ -1096,6 +1123,12 @@ class AiProviderIntegrationTest {
                 assertThat(embOk.success()).isTrue();
                 assertThat(embOk.vector()).hasSize(1536);
                 assertThat(embOk.vector()[0]).isCloseTo(1.0f, within(1e-6f));
+
+                embedMode.set("OK_WITHOUT_BILLING_REFERENCE");
+                EmbeddingResponse embEmptyRef = gateway.embed(embReq);
+                assertThat(embEmptyRef.success()).isTrue();
+                assertThat(embEmptyRef.costUncertain()).isFalse();
+                assertThat(embEmptyRef.billingRef()).isNull();
 
                 embedMode.set("ZERO_VECTOR");
                 assertThat(gateway.embed(embReq).safeErrorCode()).isEqualTo("DEGENERATE_EMBEDDING_VECTOR");

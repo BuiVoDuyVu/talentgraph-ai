@@ -43,6 +43,8 @@ Mock AI is the default, and paid dispatch is disabled. The proposed envelope cei
 
 TG-028 v0.2.0 received delegated technical acceptance on 2026-12-10 after independent Round 2 REVIEW_PASS. Accepted progress is 28/58, Phase 4 6/7 and M4.2 3/4. Local mock-only verification incurred USD 0.00 incremental spend. Cumulative spend and recorded outstanding reservations are USD 0.00, with USD 20.00 recorded remaining allowance. [TG-028 review](coordination/tasks/TG-028/REVIEW-REPORT.md)
 
+TG-029 v0.2.0 received delegated technical acceptance on 2026-12-11 after independent Round 2 REVIEW_PASS and verified Live Phase 4 Demo #3. Accepted progress is 29/58, Phase 4 7/7 COMPLETE and M4.2 4/4 COMPLETE. The demo verified zero cost entries and zero outstanding holds with mock AI and paid dispatch disabled. Incremental spend, cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-029 review](coordination/tasks/TG-029/REVIEW-REPORT.md) · [Demo #3 evidence](coordination/tasks/TG-029/DEMO-3-EVIDENCE.md)
+
 ## 2026-12-01 — TG-016 v0.1.0
 
 Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.
