@@ -6,11 +6,14 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public final class ContractValidation {
+
     public static final long MAX_SAFE_JSON_INTEGER = 9_007_199_254_740_991L;
     private static final Instant MIN_BOUNDED_INSTANT = Instant.parse("1970-01-01T00:00:00Z");
     private static final Instant MAX_BOUNDED_INSTANT = Instant.parse("9999-12-31T23:59:59.999999Z");
+    private static final Pattern TAXONOMY_VERSION = Pattern.compile("[A-Za-z0-9._-]{1,64}");
 
     private ContractValidation() {}
 
@@ -30,14 +33,20 @@ public final class ContractValidation {
         requireOnlyQueryParams(request, allowed, Set.of());
     }
 
-    public static void requireOnlyQueryParams(HttpServletRequest request, Set<String> allowed, Set<String> multiValued) {
+    public static void requireOnlyQueryParams(
+        HttpServletRequest request,
+        Set<String> allowed,
+        Set<String> multiValued
+    ) {
         if (request == null) {
             return;
         }
         for (var entry : request.getParameterMap().entrySet()) {
             String key = entry.getKey();
             String[] values = entry.getValue();
-            if (!allowed.contains(key) || values == null || (!multiValued.contains(key) && values.length > 1)) {
+            if (
+                !allowed.contains(key) || values == null || (!multiValued.contains(key) && values.length > 1)
+            ) {
                 throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
             }
         }
@@ -107,6 +116,22 @@ public final class ContractValidation {
             throw ApiException.invalidField(field);
         }
         return node.textValue();
+    }
+
+    public static String requireTaxonomyVersion(JsonNode node) {
+        String value = node == null ? null : node.textValue();
+        if (!isCanonicalTaxonomyVersion(value)) {
+            throw ApiException.invalidField("taxonomyVersion");
+        }
+        return value;
+    }
+
+    public static String optionalTaxonomyVersion(JsonNode node) {
+        return node == null || node.isMissingNode() || node.isNull() ? null : requireTaxonomyVersion(node);
+    }
+
+    public static boolean isCanonicalTaxonomyVersion(String value) {
+        return value != null && TAXONOMY_VERSION.matcher(value).matches();
     }
 
     public static String optionalText(JsonNode node, String field, int min, int max) {

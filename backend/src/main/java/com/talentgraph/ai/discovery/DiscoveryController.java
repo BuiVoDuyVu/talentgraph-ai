@@ -14,21 +14,46 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 class DiscoveryController {
-    private final DiscoveryProfileReadService profileReads;
 
-    DiscoveryController(DiscoveryProfileReadService profileReads) {
+    private final DiscoveryProfileReadService profileReads;
+    private final KeywordSearchService search;
+
+    DiscoveryController(DiscoveryProfileReadService profileReads, KeywordSearchService search) {
         this.profileReads = profileReads;
+        this.search = search;
+    }
+
+    @GetMapping("/search/jobs")
+    ResponseEntity<KeywordSearchResponse<JobPublic>> searchJobs(
+        HttpServletRequest request,
+        @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal
+    ) {
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(search.jobs(principal, request.getParameterMap()));
+    }
+
+    @GetMapping("/companies/{companyId}/search/profiles")
+    ResponseEntity<KeywordSearchResponse<ProfileProjection>> searchProfiles(
+        HttpServletRequest request,
+        @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+        @PathVariable UUID companyId
+    ) {
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(search.profiles(principal, companyId, request.getParameterMap()));
     }
 
     @GetMapping("/companies/{companyId}/profiles/{profileId}")
     ResponseEntity<ProfileProjection> getEligibleProfile(
-            HttpServletRequest request,
-            @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
-            @PathVariable UUID companyId,
-            @PathVariable UUID profileId) {
+        HttpServletRequest request,
+        @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+        @PathVariable UUID companyId,
+        @PathVariable UUID profileId
+    ) {
         requireOnlyQueryParams(request, Set.of());
         return ResponseEntity.ok()
-                .cacheControl(CacheControl.noStore())
-                .body(profileReads.getEligibleProfile(principal, companyId, profileId));
+            .cacheControl(CacheControl.noStore())
+            .body(profileReads.getEligibleProfile(principal, companyId, profileId));
     }
 }

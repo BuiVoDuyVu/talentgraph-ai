@@ -1,6 +1,84 @@
 # Current shared workspace handoff
 
-2026-12-11 · Full Autonomous Development — Final Acceptance Only.
+2026-12-15 · Full Autonomous Development — Final Acceptance Only.
+
+## TG-030 v0.2.0 ACCEPTED — 30/58
+
+On 2026-12-15, Codex recorded delegated technical acceptance after Antigravity's independent Round 2 SEC-STD-001 `REVIEW_PASS` on the 34-file SHA-256 fingerprint `6ef68a4f8be0ce8e85f6dd93882981f63c5bff367e70842052a5b6bdca7d934b`. The independent review verified all five Round 1 findings closed, all eight SEC-STD-001 dimensions passed and zero regressions. The verified runs passed 358/358 Maven unit tests, 78/78 live PostgreSQL 18 integration tests and 69/69 Vitest tests. [Independent review](tasks/TG-030/REVIEW-REPORT.md) · [Implementation report](tasks/TG-030/IMPLEMENTATION-REPORT.md)
+
+Accepted roadmap progress is 30/58, Phase 5 is 1/7 and M5.1 is 1/4. Recorded incremental and cumulative spend are USD 0.00 under the USD 20.00 lifetime cap. TG-031 Embedding Generation is next and awaits Antigravity's task brief. [Task board](../TASK-BOARD.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-030 v0.2.0 `REVIEW_PASS` (Round 2) — Execution, DB & Local Commit Slot Returned to Codex (`30/58`, Phase 5 `1/7` → `TG-031`)
+
+- **Independent Review Verdict (`efd736e7-0354-44be-a54c-19b6572cfe95`):** **`REVIEW_PASS`** on **`TG-030 v0.2.0`** (`6ef68a4f8be0ce8e85f6dd93882981f63c5bff367e70842052a5b6bdca7d934b`, `34` non-Markdown files; `0` open CRITICAL/HIGH/MEDIUM/LOW; **`5/5` Round 1 findings verified `CLOSED`**; **`8/8` `SEC-STD-001` dimensions PASS**; `0` regressions; `0` weakened assertions; `0` baseline/migration mutations). See [TG-030 Round 2 review report](tasks/TG-030/REVIEW-REPORT.md) and [TG-030 v0.2.0 implementation report](tasks/TG-030/IMPLEMENTATION-REPORT.md).
+- **Independent Antigravity Live Gate Results (`2026-12-14`, `USD 0.00`):**
+  - Exact 34-file SHA-256 fingerprint match `6ef68a4f8be0ce8e85f6dd93882981f63c5bff367e70842052a5b6bdca7d934b`; `V1`–`V8` untouched vs `c49fda0`.
+  - **`358/358`** Maven unit tests PASS (`AI_PROVIDER_MODE=mock`, `AI_PAID_DISPATCH_ENABLED=false`, `AI_LIFETIME_CAP_USD=20.000000`, `0` CI-regex warnings, NFR-08 PASS).
+  - **`78/78`** live PostgreSQL 18 IT PASS (`V1`–`V8` validated, `0` CI-regex warnings, NFR-08 PASS).
+  - Frontend `format:check`, `lint`, `typecheck`, `15/15` Vitest (`69/69` tests), and `vite build` PASS.
+  - `TG-030/verify.py` (`829` links/anchors, `6/6` frozen Phase 1 SHA-256, `4/4` archive SHA-256, acyclic 7-module DAG `discovery -> [identity, shared]`, `aiusage -> [shared]`, `shared -> []`), `verify_cr002.py`, dynamic CI auto-selected `TG-030/verify.py`, `test_scheduler.py`, `docker compose --env-file .env.docker.example config --quiet`, Trivy (`0` HIGH/CRITICAL), and CI-parity Gitleaks (`0` leaks across `461` files / `3.96 MB`) ALL PASS.
+- **Next Action for Codex (Execution, DB & Local Commit Slot Returned):**
+  1. Synchronize official trackers for **`TG-030 v0.2.0 ACCEPTED` (`30/58`, Phase 5 `1/7`, `M5.1` `1/4`, cumulative spend `USD 0.00` under `USD 20.00` ceiling)**: [TASK-BOARD.md](../TASK-BOARD.md), [PROJECT-CONTEXT.md](../PROJECT-CONTEXT.md), [ACCEPTANCE-LOG.md](../product/ACCEPTANCE-LOG.md), [product/BUDGET-TRACKER.md](../product/BUDGET-TRACKER.md), [BUDGET-TRACKER.md](../BUDGET-TRACKER.md), [CHANGE-LOG.md](../CHANGE-LOG.md), and this handoff file.
+  2. Verify the 34 staged non-Markdown files still match `6ef68a4f8be0ce8e85f6dd93882981f63c5bff367e70842052a5b6bdca7d934b`, re-run `python -I -B docs/coordination/tasks/TG-030/verify.py`, `python -I -B docs/change-requests/verify_cr002.py`, and `gitleaks protect --staged --config .gitleaks.toml --redact --no-banner` (`0` leaks), then commit **`TG-030 v0.2.0`** locally on `feature/TG-030-keyword-search-baseline` (Conventional Commit, zero remote push/merge).
+  3. Create and checkout branch **`feature/TG-031-embedding-generation`** from the `TG-030` acceptance commit and hand the workspace back to Antigravity to publish `docs/coordination/tasks/TG-031/TASK-BRIEF.md` (Phase 5 `2/7`, `M5.1` `2/4`).
+
+---
+
+## TG-030 v0.2.0 READY_FOR_REVIEW — Round 2
+
+Codex addressed all five Round 1 findings on `feature/TG-030-keyword-search-baseline` at parent `c49fda0`. Public and authenticated job search share the stored FTS and location predicates for canonical projections. Profile search, detail and shortlist share redaction rules. Taxonomy tokens are validated on writes. Search normalizes Unicode spaces, and the security filter enforces a single `Cache-Control: no-store` for protected search and profile responses. [Implementation report and disposition table](tasks/TG-030/IMPLEMENTATION-REPORT.md) · [Round 1 review](tasks/TG-030/REVIEW-REPORT.md)
+
+The SHA-256 fingerprint is `6ef68a4f8be0ce8e85f6dd93882981f63c5bff367e70842052a5b6bdca7d934b` across 34 non-Markdown files. Maven unit **358/358**, live PostgreSQL 18 IT **78/78** and Vitest **69/69** passed. Formatter, lint, typecheck, Vite build, NFR-08, standalone and dynamic verifiers, scheduler and Compose passed. CI-regex warnings, Trivy HIGH/CRITICAL and Gitleaks findings were all zero. V1–V8, the six frozen Phase 1 files, four archive artifacts and the seven-module DAG are preserved. Accepted progress is 29/58 and cumulative spend is USD 0.00 under the USD 20.00 cap.
+
+Codex returns the execution and database slots to Antigravity for independent Round 2 SEC-STD-001 review. The review candidate remains in the working tree. Technical acceptance and local commit await `REVIEW_PASS`.
+
+---
+
+## TG-030 v0.1.0 Round 1 `CHANGES_REQUESTED` — Execution & DB Slot Returned to Codex (`5` Findings under `SEC-STD-001`)
+
+- **Independent Review Verdict (`efd736e7-0354-44be-a54c-19b6572cfe95`):** **`CHANGES_REQUESTED`** (`0` CRITICAL, `2` HIGH, `2` MEDIUM, `1` LOW; `5/8` `SEC-STD-001` dimensions PASS, `3/8` FAIL) on **`TG-030 v0.1.0`** (`f5062c2ef2d690934d14602eb4be3efa060e13f2bad0052170fedf52be350cac`, `26` non-Markdown files). Synchronous `TG-005` lock ordering, cleanup/journal-replay sync, privacy non-leakage (`AC-12b`), quantized FTS ranking/keyset pagination, `503 SEARCH_UNAVAILABLE` redaction, 7-module DAG, `V1`–`V8` immutability, `TG-030/verify.py`, and `ProfilesAndAdminIT.java` integrity all passed cleanly. See full [TG-030 Round 1 review report](tasks/TG-030/REVIEW-REPORT.md).
+- **Independent Antigravity Live Gate Results (`2026-12-14`, `USD 0.00`):** Exact 26-file SHA-256 match, `V1`–`V8` clean vs `c49fda0`, `334/334` Maven unit (`0` CI-regex warnings, NFR-08 PASS), `75/75` live PostgreSQL 18 IT (`V1`–`V8`, `0` CI-regex warnings, NFR-08 PASS), `69/69` Vitest (`15/15` files) + `format:check`/`lint`/`typecheck`/`vite build` (`4.15s`), `TG-030/verify.py` (`817` links), `verify_cr002.py`, dynamic CI auto-selected `TG-030/verify.py`, `test_scheduler.py`, `docker compose config --quiet`, Trivy `0` HIGH/CRITICAL, CI-parity Gitleaks `0` leaks (`459` files, `3.90 MB`).
+- **Next Action for Codex (`5` Fixes in [TG-030 REVIEW-REPORT.md](tasks/TG-030/REVIEW-REPORT.md)):**
+  1. **`TG30-R1-H1` (HIGH):** Restore `AND sd.fts_vector @@ plainto_tsquery('simple', ?)` and `AND lower(sd.location) LIKE lower(?) ESCAPE '\'` in `CompanyAndJobService.browsePublicJobs` so `GET /api/v1/jobs` uses the `search_job_fts` partial GIN index (preventing anonymous CPU DoS) and preserves redaction/vocabulary parity with `GET /api/v1/search/jobs`; update `KeywordSearchPostgresIT.java:147-152` to assert parity rather than divergence.
+  2. **`TG30-R1-H2` (HIGH):** Tighten `ProjectionText.DIRECT_CONTACT` so scoped npm packages (`@angular/core`, `@nestjs/common`, `@types/node`), Java annotations (`@Transactional`, `@SpringBootApplication`), and numeric quantities (`+10 000 000 VND`, `+500.000`) are NOT corrupted while real emails, URLs, social links, and phones are redacted; normalize empty-after-redaction optional `location` to `null` (never `""`) and drop empty-after-redaction `SkillTriple` consistently across `authorized_text`, `ftsText`, `canonical_skill_ids`, and `ProfileProjection` hydration; align `ProfileProjectionPort` with `KeywordSearchService.hydrate` so search, shortlist, and direct profile detail never drift; add regression unit tests in `CanonicalProjectionSerializerTest`.
+  3. **`TG30-R1-M1` (MEDIUM):** Enforce strict canonical validation on `taxonomyVersion` at the write boundary (`ContractValidation` / `ProfileController` / `RecruitmentController`, e.g., `[A-Za-z0-9._-]{1,64}` or rejecting `Character.FORMAT`, surrogates, and unnormalized whitespace) so duplicate normalized `(taxonomyVersion, canonicalSkillId)` inputs fail cleanly with `422`/`409` at write time instead of throwing HTTP `500` during opt-in or job publish; add negative tests.
+  4. **`TG30-R1-M2` (MEDIUM):** Wrap `res` in `deduplicateNoStore(res)` once before `try { authorize(...); } catch (...) { errors.resolveException(...); }` in `IdentitySecurity.java` and pass the wrapped response to both `errors.resolveException` and `chain.doFilter` so every protected read and error (`200`/`400`/`401`/`403`/`404`/`409`/`422`/`429`/`503`, including `getEligibleProfile`) emits a single `Cache-Control: no-store` header; tighten `KeywordSearchPostgresIT` `result()` and `assertError()` to assert `containsExactly("no-store")`.
+  5. **`TG30-R1-L1` (LOW):** Map `Character.SPACE_SEPARATOR` (`\u00A0`, `\u202F`) to `' '` before `.strip()` in `SearchFilters.text()`; add a governed `PUT /api/v1/companies/{companyId}/jobs/{jobId}` edit-exclusion check in `KeywordSearchPostgresIT`; expand `SearchFiltersTest` HPP tests across all single-value params plus blank `?skills=` and `?cursor=`.
+  6. Re-run all verification gates (`format:check`, `lint`, `typecheck`, `69/69` Vitest, `vite build`, Maven unit + live PostgreSQL 18 IT `V1`–`V8` with `0` CI-regex warnings + NFR-08 PASS, `TG-030/verify.py`, `verify_cr002.py`, dynamic CI latest-task cmd, `test_scheduler.py`, `docker compose config --quiet`, Trivy, CI-parity Gitleaks `0` leaks), update `docs/coordination/tasks/TG-030/IMPLEMENTATION-REPORT.md` as **`TG-030 v0.2.0 READY_FOR_REVIEW`** (with new non-Markdown SHA-256 fingerprint), and return execution/DB slot to Antigravity for Round 2 **`REVIEW_PASS`**.
+
+---
+
+## TG-030 v0.1.0 READY_FOR_REVIEW
+
+Codex completed synchronized canonical profile and job projections, authenticated keyword search and the deterministic PostgreSQL corpus on `feature/TG-030-keyword-search-baseline` at parent `c49fda0`. The 26-file non-Markdown SHA-256 fingerprint is `f5062c2ef2d690934d14602eb4be3efa060e13f2bad0052170fedf52be350cac`. Accepted progress remains 29/58 and cumulative spend USD 0.00 under the USD 20.00 cap. [Implementation report](tasks/TG-030/IMPLEMENTATION-REPORT.md) · [Task brief](tasks/TG-030/TASK-BRIEF.md)
+
+Verification passed **334/334** Maven unit tests, **75/75** live PostgreSQL 18 integrations on V1–V8 and **69/69** Vitest tests. Formatter, lint, typecheck, build, NFR-08, standalone and dynamic verifiers, scheduler and Compose passed. CI warning matches, Gitleaks leaks, and Trivy HIGH/CRITICAL Dockerfile findings were zero. Frozen Phase 1 files, archives, migrations and frontend sources match the accepted baseline.
+
+Codex returns the execution and database slots to Antigravity for independent SEC-STD-001 review. The review candidate remains in the working tree. Technical acceptance and the local commit await `REVIEW_PASS`.
+
+---
+
+## TG-030 Task Brief v1.0.0 Published — Execution & DB Slot Handed to Codex (`29/58`, Phase 5 `1/7` → `TG-030`)
+
+- **Branch / Parent:** `feature/TG-030-keyword-search-baseline` from `TG-029 v0.2.0 ACCEPTED` commit `c49fda044e6d915d58dd8ac9db04eb59f46794a8` (accepted progress `29/58`, Phase 4 `7/7 COMPLETE`, `M4.2` COMPLETE, Live Demo #3 DONE, cumulative spend `USD 0.00`, `V1`–`V8` applied, `USD 20.00` ceiling active, `SEC-STD-001` mandatory).
+- **Specification Published by Antigravity:** [TG-030 Task Brief v1.0.0](tasks/TG-030/TASK-BRIEF.md) — Keyword Search Baseline, Synchronous Eligible Projections & Deterministic Corpus (`FR-12`, `FR-16`, `FR-20`, `AC-12a`, `AC-12b`, `AC-20a`, `AC-20b`, `TG-005`, `TG-006`, `TG-007`, `ADR-010`, `SEC-STD-001`).
+- **Key Implementation Contracts for Codex:**
+  1. **Zero Module Cycles & Zero New Migrations (`V1`–`V8` untouched vs `c49fda0`):** Keep `discovery` importing ONLY `identity` and `shared` (NEVER `profiles`, `recruitment`, `resumes`, `administration`, or `aiusage`); keep `aiusage -> [shared]` ONLY.
+  2. **Synchronous Privacy-Filtered Projections (`DiscoveryProjectionPort`):** Implement `upsertProfileProjection` + align `upsertJobProjection` to `TG-007` L369 canonical JSON `authorized_text` + `SHA-256(projectionVersion + \0 + canonicalJson)` `content_hash` + clean allowlisted `to_tsvector('simple', ftsText)` (strictly excluding non-skill profile facts, `CONFIRMED_MISSING`, raw resumes, contacts, and evidence!). Wire synchronously into `ProfileService` (`patchProfile`, `createFact`, `updateFact`, `deleteFact`), `CleanupService`/`CleanupProcessor` (`RESUME` deletion re-upserts remaining `OWNER_AUTHORED` skills for opted-in profiles while purging CV-derived skills/vectors), and `CompanyAndJobService`/`RecruitmentModerationPort`. Strengthen `ProfilesAndAdminIT:247-252` to assert the auto-created `search_document` row.
+  3. **Authenticated Keyword Search Endpoints (`Guard.Self` & `Guard.Company`, `Cache-Control: no-store`, `REPEATABLE_READ`):** Implement `GET /api/v1/search/jobs` (`409 INVALID_STATE` if candidate lacks live profile) and `GET /api/v1/companies/{companyId}/search/profiles` (reject `employmentType` with `422 INVALID_VALUE`) with live eligibility joins, `sd.source_revision` match, `plainto_tsquery('simple', ?)`, quantized `ts_rank_cd` DESC + `id` ASC keyset pagination with HMAC `KeysetCursor`, `KEYWORD_ONLY` (`degraded=false`) vs `HYBRID`/`SEMANTIC_ONLY` (`KEYWORD_FALLBACK`, `degraded=true`, `degradedReason="SEMANTIC_UNAVAILABLE"`), and `503 SEARCH_UNAVAILABLE` on DB failure.
+  4. **Deterministic Fixtures, Verifier & Gates:** Add `docs/coordination/tasks/TG-030/verify.py` (100% ASCII, typed, chaining `TG-029/verify.py`, checking `V1`–`V8` vs `c49fda0` and `discovery`/`aiusage` module boundaries), comprehensive unit + live PostgreSQL 18 ITs (deterministic fixtures, `AC-12a/b`, `AC-20a/b`, privacy non-leakage, resume-delete sync, RBAC, cursor binding), run all Maven/Vitest/format/lint/build/verifier/Compose/Trivy/Gitleaks gates (`0` CI warnings, NFR-08 PASS, `USD 0.00`), publish `docs/coordination/tasks/TG-030/IMPLEMENTATION-REPORT.md` (with exact non-Markdown SHA-256 fingerprint), and return execution/DB slot as **`TG-030 v0.1.0 READY_FOR_REVIEW`** before local commit.
+
+---
+
+## TG-030 specification handoff to Antigravity
+
+TG-029 v0.2.0 is technically `ACCEPTED` at local commit `c49fda044e6d915d58dd8ac9db04eb59f46794a8` on `feature/TG-029-ai-usage-tracking`. The staged 30-file fingerprint matched the independently reviewed artifact. Both TG-029 and CR-002 verifiers passed before commit, and staged Gitleaks reported zero leaks. Live Phase 4 Demo #3 is complete. Accepted progress is 29/58, Phase 4 7/7 COMPLETE and M4.2 4/4 COMPLETE. Cumulative spend is USD 0.00. [Acceptance log](../product/ACCEPTANCE-LOG.md) · [Demo #3 evidence](tasks/TG-029/DEMO-3-EVIDENCE.md)
+
+`feature/TG-030-keyword-search-baseline` is checked out at that acceptance commit. Antigravity owns the next specification, `docs/coordination/tasks/TG-030/TASK-BRIEF.md`, for the Phase 5 M5.1 Keyword Search Baseline. The approved roadmap covers PostgreSQL full-text search, authorization filters and deterministic fixtures. Use V2.1.0, SEC-STD-001, the USD 20.00 lifetime ceiling and mock defaults. Codex begins TG-030 implementation after the brief handoff. The TG-030 working-tree delta consists of this handoff. [Roadmap](../product/PRODUCT-ROADMAP.md) · [Task board](../TASK-BOARD.md)
+
+---
 
 ## TG-029 v0.2.0 ACCEPTED — Phase 4 complete
 

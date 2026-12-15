@@ -27,6 +27,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
     private final Clock clock;
 
     public GlobalExceptionHandler(Clock clock) {
@@ -36,38 +37,74 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiErrorResponse> domain(ApiException error, HttpServletRequest request) {
         var code = error.code();
-        return response(request, code.status(), code, error.retryAfterSeconds(), error.fieldErrors());
+        return response(
+            request,
+            code.status(),
+            code,
+            error.retryAfterSeconds(),
+            error.fieldErrors(),
+            error.publicMessage()
+        );
     }
 
-    @ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,
-            MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    @ExceptionHandler(
+        {
+            org.springframework.http.converter.HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class,
+        }
+    )
     ResponseEntity<ApiErrorResponse> malformed(HttpServletRequest request) {
         return simple(request, ApiErrorCode.INVALID_REQUEST);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    ResponseEntity<ApiErrorResponse> validation(MethodArgumentNotValidException error, HttpServletRequest request) {
-        var details = error.getBindingResult().getFieldErrors().stream()
-                .map(field -> detail(field.getField().split("\\[", 2)[0])).distinct().toList();
+    ResponseEntity<ApiErrorResponse> validation(
+        MethodArgumentNotValidException error,
+        HttpServletRequest request
+    ) {
+        var details = error
+            .getBindingResult()
+            .getFieldErrors()
+            .stream()
+            .map(field -> detail(field.getField().split("\\[", 2)[0]))
+            .distinct()
+            .toList();
         return response(request, 422, ApiErrorCode.INVALID_VALUE, null, details);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    ResponseEntity<ApiErrorResponse> constraint(ConstraintViolationException error, HttpServletRequest request) {
-        var details = error.getConstraintViolations().stream().map(violation -> {
-            String field = StreamSupport.stream(violation.getPropertyPath().spliterator(), false)
-                    .filter(node -> node.getKind() == ElementKind.PROPERTY || node.getKind() == ElementKind.PARAMETER)
-                    .map(node -> node.getName()).reduce((first, last) -> last).orElse("request");
-            return detail(field);
-        }).distinct().toList();
+    ResponseEntity<ApiErrorResponse> constraint(
+        ConstraintViolationException error,
+        HttpServletRequest request
+    ) {
+        var details = error
+            .getConstraintViolations()
+            .stream()
+            .map(violation -> {
+                String field = StreamSupport.stream(violation.getPropertyPath().spliterator(), false)
+                    .filter(
+                        node ->
+                            node.getKind() == ElementKind.PROPERTY || node.getKind() == ElementKind.PARAMETER
+                    )
+                    .map(node -> node.getName())
+                    .reduce((first, last) -> last)
+                    .orElse("request");
+                return detail(field);
+            })
+            .distinct()
+            .toList();
         return response(request, 422, ApiErrorCode.INVALID_VALUE, null, details);
     }
 
     private FieldErrorDetail detail(String name) {
-        return new FieldErrorDetail(name.matches("[A-Za-z_][A-Za-z0-9_.]*") ? name : "request", "INVALID_VALUE");
+        return new FieldErrorDetail(
+            name.matches("[A-Za-z_][A-Za-z0-9_.]*") ? name : "request",
+            "INVALID_VALUE"
+        );
     }
 
-    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    @ExceptionHandler({ NoResourceFoundException.class, NoHandlerFoundException.class })
     ResponseEntity<ApiErrorResponse> missing(HttpServletRequest request) {
         return simple(request, ApiErrorCode.NOT_FOUND);
     }
@@ -83,13 +120,18 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
-    ResponseEntity<ApiErrorResponse> multipartError(org.springframework.web.multipart.MultipartException error,
-            HttpServletRequest request) {
+    ResponseEntity<ApiErrorResponse> multipartError(
+        org.springframework.web.multipart.MultipartException error,
+        HttpServletRequest request
+    ) {
         Throwable cause = error;
         while (cause != null) {
-            if (cause instanceof MaxUploadSizeExceededException
-                    || cause instanceof IllegalStateException && cause.getMessage() != null
-                            && cause.getMessage().toLowerCase(java.util.Locale.ROOT).contains("size")) {
+            if (
+                cause instanceof MaxUploadSizeExceededException ||
+                (cause instanceof IllegalStateException &&
+                    cause.getMessage() != null &&
+                    cause.getMessage().toLowerCase(java.util.Locale.ROOT).contains("size"))
+            ) {
                 return simple(request, ApiErrorCode.OVERSIZED);
             }
             cause = cause.getCause();
@@ -102,7 +144,12 @@ public class GlobalExceptionHandler {
         return response(request, 405, ApiErrorCode.INVALID_REQUEST, null, List.of());
     }
 
-    @ExceptionHandler({org.springframework.dao.DataAccessException.class, org.springframework.transaction.TransactionException.class})
+    @ExceptionHandler(
+        {
+            org.springframework.dao.DataAccessException.class,
+            org.springframework.transaction.TransactionException.class,
+        }
+    )
     ResponseEntity<ApiErrorResponse> unavailable(HttpServletRequest request) {
         return response(request, 503, ApiErrorCode.TEMPORARILY_UNAVAILABLE, 5, List.of());
     }
@@ -116,18 +163,47 @@ public class GlobalExceptionHandler {
         return response(request, code.status(), code, null, List.of());
     }
 
-    private ResponseEntity<ApiErrorResponse> response(HttpServletRequest request, int status, ApiErrorCode code,
-            Integer retryAfter, List<FieldErrorDetail> details) {
+    private ResponseEntity<ApiErrorResponse> response(
+        HttpServletRequest request,
+        int status,
+        ApiErrorCode code,
+        Integer retryAfter,
+        List<FieldErrorDetail> details
+    ) {
+        return response(request, status, code, retryAfter, details, null);
+    }
+
+    private ResponseEntity<ApiErrorResponse> response(
+        HttpServletRequest request,
+        int status,
+        ApiErrorCode code,
+        Integer retryAfter,
+        List<FieldErrorDetail> details,
+        String publicMessage
+    ) {
         Object template = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
         String path = template instanceof String pattern ? pattern : "/api/v1";
-        var builder = ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON)
-                .cacheControl(CacheControl.noStore());
+        var builder = ResponseEntity.status(status)
+            .contentType(MediaType.APPLICATION_JSON)
+            .cacheControl(CacheControl.noStore());
         if (retryAfter != null) {
             builder.header(HttpHeaders.RETRY_AFTER, retryAfter.toString());
         }
-        String message = status == 500 ? "Unexpected server error" : HttpStatus.valueOf(status).getReasonPhrase();
-        return builder.body(new ApiErrorResponse(status, code, message,
-                (UUID) request.getAttribute(CorrelationIdFilter.ATTRIBUTE), clock.instant(), path,
-                status == 429 || status == 503, details));
+        String defaultMessage = status == 500
+            ? "Unexpected server error"
+            : HttpStatus.valueOf(status).getReasonPhrase();
+        String message = publicMessage == null ? defaultMessage : publicMessage;
+        return builder.body(
+            new ApiErrorResponse(
+                status,
+                code,
+                message,
+                (UUID) request.getAttribute(CorrelationIdFilter.ATTRIBUTE),
+                clock.instant(),
+                path,
+                status == 429 || status == 503,
+                details
+            )
+        );
     }
 }

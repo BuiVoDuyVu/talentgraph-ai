@@ -2,7 +2,6 @@ package com.talentgraph.ai.profiles;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.talentgraph.ai.discovery.DiscoveryProjectionPort;
 import com.talentgraph.ai.shared.ports.ApplicationPurgePort;
 import com.talentgraph.ai.shared.ports.PrivateObjectStore;
 import com.talentgraph.ai.shared.ports.ResumeLifecyclePort;
@@ -30,25 +29,27 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class CleanupProcessor {
+
     private final JdbcTemplate db;
     private final ObjectProvider<PlatformTransactionManager> txManagerProvider;
     private final PrivateObjectStore objectStore;
     private final ResumeLifecyclePort resumeLifecycle;
     private final ApplicationPurgePort applicationPurge;
-    private final DiscoveryProjectionPort discovery;
+    private final ProfileDiscoverySync discovery;
     private final ObjectMapper json;
     private final boolean autoExecuteAsync;
     private final ExecutorService executor;
 
     public CleanupProcessor(
-            @Lazy JdbcTemplate db,
-            ObjectProvider<PlatformTransactionManager> txManagerProvider,
-            PrivateObjectStore objectStore,
-            ResumeLifecyclePort resumeLifecycle,
-            ApplicationPurgePort applicationPurge,
-            DiscoveryProjectionPort discovery,
-            ObjectMapper json,
-            @Value("${app.cleanup.auto-execute-async:true}") boolean autoExecuteAsync) {
+        @Lazy JdbcTemplate db,
+        ObjectProvider<PlatformTransactionManager> txManagerProvider,
+        PrivateObjectStore objectStore,
+        ResumeLifecyclePort resumeLifecycle,
+        ApplicationPurgePort applicationPurge,
+        ProfileDiscoverySync discovery,
+        ObjectMapper json,
+        @Value("${app.cleanup.auto-execute-async:true}") boolean autoExecuteAsync
+    ) {
         this.db = db;
         this.txManagerProvider = txManagerProvider;
         this.objectStore = objectStore;
@@ -91,7 +92,9 @@ public class CleanupProcessor {
             return 0;
         }
         TransactionTemplate tx = new TransactionTemplate(txManager);
-        Integer updated = tx.execute(status -> db.update("""
+        Integer updated = tx.execute(status ->
+            db.update(
+                """
                 UPDATE cleanup
                 SET state = 'FAILED',
                     generation = generation + 1,
@@ -99,7 +102,9 @@ public class CleanupProcessor {
                     next_attempt_at = clock_timestamp(),
                     updated_at = clock_timestamp()
                 WHERE state = 'IN_PROGRESS' AND lease_until <= clock_timestamp()
-                """));
+                """
+            )
+        );
         return updated == null ? 0 : updated;
     }
 
@@ -111,13 +116,17 @@ public class CleanupProcessor {
         if (txManager == null || maxBatch < 1) {
             return 0;
         }
-        List<UUID> dueIds = db.queryForList("""
-                SELECT id FROM cleanup
-                WHERE state IN ('PENDING', 'FAILED')
-                  AND (next_attempt_at IS NULL OR next_attempt_at <= clock_timestamp())
-                ORDER BY next_attempt_at ASC NULLS FIRST, id ASC
-                LIMIT ?
-                """, UUID.class, maxBatch);
+        List<UUID> dueIds = db.queryForList(
+            """
+            SELECT id FROM cleanup
+            WHERE state IN ('PENDING', 'FAILED')
+              AND (next_attempt_at IS NULL OR next_attempt_at <= clock_timestamp())
+            ORDER BY next_attempt_at ASC NULLS FIRST, id ASC
+            LIMIT ?
+            """,
+            UUID.class,
+            maxBatch
+        );
         int completed = 0;
         for (UUID id : dueIds) {
             if (processCleanup(id, false)) {
@@ -145,7 +154,13 @@ public class CleanupProcessor {
         }
 
         // Tx 2: Execute DERIVED and PROJECTIONS steps idempotently in strict TG-005 lock order.
-        ReceiptState afterDerived = tx.execute(status -> runProjectionsAndDerived(claimed));
+        ReceiptState afterDerived = tx.execute(status -> {
+            ReceiptState result = runProjectionsAndDerived(claimed);
+            if (result == null) {
+                status.setRollbackOnly();
+            }
+            return result;
+        });
         if (afterDerived == null) {
             return false; // Lost lease/generation fence.
         }
@@ -175,148 +190,226 @@ public class CleanupProcessor {
     }
 
     private ClaimedCleanup claimCleanup(UUID cleanupId, boolean forceImmediateRetry) {
-        String dueClause = forceImmediateRetry ? "" : " AND (next_attempt_at IS NULL OR next_attempt_at <= clock_timestamp())";
-        var rows = db.query("""
+        String dueClause = forceImmediateRetry
+            ? ""
+            : " AND (next_attempt_at IS NULL OR next_attempt_at <= clock_timestamp())";
+        var rows = db.query(
+            """
                 SELECT id, target_scope, target_id, profile_id, resume_id, generation, step_receipts::text
                 FROM cleanup
                 WHERE id = ? AND state IN ('PENDING', 'FAILED')
-                """ + dueClause + " FOR UPDATE SKIP LOCKED",
-                (rs, i) -> new ClaimedCleanup(
-                        rs.getObject("id", UUID.class),
-                        rs.getString("target_scope"),
-                        rs.getObject("target_id", UUID.class),
-                        rs.getObject("profile_id", UUID.class),
-                        rs.getObject("resume_id", UUID.class),
-                        rs.getLong("generation") + 1L,
-                        parseReceipts(rs.getString("step_receipts"))),
-                cleanupId);
+                """ +
+                dueClause +
+                " FOR UPDATE SKIP LOCKED",
+            (rs, i) ->
+                new ClaimedCleanup(
+                    rs.getObject("id", UUID.class),
+                    rs.getString("target_scope"),
+                    rs.getObject("target_id", UUID.class),
+                    rs.getObject("profile_id", UUID.class),
+                    rs.getObject("resume_id", UUID.class),
+                    rs.getLong("generation") + 1L,
+                    parseReceipts(rs.getString("step_receipts"))
+                ),
+            cleanupId
+        );
         if (rows.isEmpty()) {
             return null;
         }
         ClaimedCleanup claimed = rows.getFirst();
-        db.update("""
-                UPDATE cleanup
-                SET state = 'IN_PROGRESS',
-                    generation = ?,
-                    lease_until = clock_timestamp() + INTERVAL '5 minutes',
-                    updated_at = clock_timestamp()
-                WHERE id = ?
-                """, claimed.generation(), claimed.cleanupId());
+        db.update(
+            """
+            UPDATE cleanup
+            SET state = 'IN_PROGRESS',
+                generation = ?,
+                lease_until = clock_timestamp() + INTERVAL '5 minutes',
+                updated_at = clock_timestamp()
+            WHERE id = ?
+            """,
+            claimed.generation(),
+            claimed.cleanupId()
+        );
         return claimed;
     }
 
     private ReceiptState runProjectionsAndDerived(ClaimedCleanup claimed) {
         ReceiptState state = claimed.receipts();
-        String projectionsStatus = state.projections();
-        String derivedStatus = state.derived();
         List<String> objectKeys = new ArrayList<>(state.objectKeys());
+        UUID profileId = cleanupProfileId(claimed);
 
         // Strict TG-005 canonical lock order:
         // profile -> application -> stage_event -> resume -> processing_job -> extraction
         // -> profile_fact -> saved_job -> shortlist -> cleanup -> search_document.
-        if (claimed.profileId() != null) {
-            db.queryForList("SELECT id FROM profile WHERE id = ? FOR UPDATE", UUID.class, claimed.profileId());
+        if (profileId != null) {
+            db.queryForList("SELECT id FROM profile WHERE id = ? FOR UPDATE", UUID.class, profileId);
+        }
+        boolean derivedPending = !"DONE".equals(state.derived());
+        if (derivedPending) {
+            purgeDerived(claimed, profileId, objectKeys);
         }
 
-        if (!"DONE".equals(derivedStatus)) {
-            if ("PROFILE".equals(claimed.targetScope())) {
-                // 1. application -> stage_event
-                applicationPurge.detachApplicationsForProfile(claimed.targetId());
-                // 2. resume (id ASC)
-                var resumeRows = db.query(
-                        "SELECT id, object_key FROM resume WHERE profile_id = ? ORDER BY id ASC FOR UPDATE",
-                        (rs, i) -> new Object[]{rs.getObject(1, UUID.class), rs.getString(2)},
-                        claimed.targetId());
-                for (Object[] row : resumeRows) {
-                    String key = (String) row[1];
-                    if (key != null && !objectKeys.contains(key)) {
-                        objectKeys.add(key);
-                    }
-                }
-                // 3. prelock processing_job -> cv_screening_result -> extraction strictly table-by-table
-                resumeLifecycle.prelockDerivedForProfile(claimed.targetId());
-                // 4. prelock profile_fact (id ASC) then delete children in FK-safe order without re-locking
-                db.queryForList("SELECT id FROM profile_fact WHERE profile_id = ? ORDER BY id ASC FOR UPDATE",
-                        UUID.class, claimed.targetId());
-                db.update("DELETE FROM profile_fact WHERE profile_id = ?", claimed.targetId());
-                resumeLifecycle.purgeDerivedForProfile(claimed.targetId());
-                // 5. saved_job -> shortlist (after profile_fact, before cleanup)
-                applicationPurge.deleteProfileRecruitmentLinks(claimed.targetId());
-            } else if ("RESUME".equals(claimed.targetScope())) {
-                var resumeRows = db.query(
-                        "SELECT profile_id, object_key FROM resume WHERE id = ? FOR UPDATE",
-                        (rs, i) -> new Object[]{rs.getObject(1, UUID.class), rs.getString(2)},
-                        claimed.targetId());
-                UUID ownerProfileId = claimed.profileId();
-                for (Object[] row : resumeRows) {
-                    if (ownerProfileId == null) {
-                        ownerProfileId = (UUID) row[0];
-                    }
-                    String key = (String) row[1];
-                    if (key != null && !objectKeys.contains(key)) {
-                        objectKeys.add(key);
-                    }
-                }
-                // Prelock processing_job -> cv_screening_result -> extraction -> profile_fact before child-first deletion.
-                resumeLifecycle.prelockDerivedForResume(ownerProfileId, claimed.targetId());
-                if (ownerProfileId != null) {
-                    db.queryForList("""
-                            SELECT id FROM profile_fact
-                            WHERE profile_id = ? AND provenance_kind = 'EXTRACTION_ACCEPTED'
-                              AND extraction_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
-                            ORDER BY id ASC
-                            FOR UPDATE
-                            """, UUID.class, ownerProfileId, claimed.targetId());
-                    db.update("""
-                            DELETE FROM profile_fact
-                            WHERE profile_id = ? AND provenance_kind = 'EXTRACTION_ACCEPTED'
-                              AND extraction_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
-                            """, ownerProfileId, claimed.targetId());
-                }
-                resumeLifecycle.purgeDerivedForResume(ownerProfileId, claimed.targetId());
-            }
-            derivedStatus = "DONE";
-        }
-
-        // 6. Guarded write on cleanup under generation + clock_timestamp() lease fence.
-        var live = db.queryForList("""
-                SELECT id FROM cleanup
-                WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
-                FOR UPDATE
-                """, UUID.class, claimed.cleanupId(), claimed.generation());
-        if (live.isEmpty()) {
+        if (!lockLiveCleanup(claimed)) {
             return null;
         }
-
-        // 7. search_document (after cleanup in TG-005 order)
-        if (!"DONE".equals(projectionsStatus)) {
-            if (claimed.profileId() != null) {
-                discovery.invalidateProfileProjection(claimed.profileId());
-            }
-            projectionsStatus = "DONE";
+        // Journal replay may already have invalidated a projection before derived cleanup resumes.
+        if (!"DONE".equals(state.projections()) || derivedPending) {
+            syncProjection(claimed, profileId);
         }
+        return recordDerivedSteps(claimed, state.source(), objectKeys);
+    }
 
-        ReceiptState next = new ReceiptState(state.source(), derivedStatus, projectionsStatus, List.copyOf(objectKeys));
-        db.update("""
-                UPDATE cleanup
-                SET step_receipts = ?::jsonb, updated_at = clock_timestamp()
-                WHERE id = ?
-                """, encodeReceipts(next), claimed.cleanupId());
+    private UUID cleanupProfileId(ClaimedCleanup claimed) {
+        if ("PROFILE".equals(claimed.targetScope())) {
+            return claimed.targetId();
+        }
+        if (claimed.profileId() != null) {
+            return claimed.profileId();
+        }
+        // Find a missing receipt owner before taking the canonical profile -> resume locks.
+        var owners = db.queryForList(
+            "SELECT profile_id FROM resume WHERE id = ?",
+            UUID.class,
+            claimed.targetId()
+        );
+        return owners.isEmpty() ? null : owners.getFirst();
+    }
+
+    private void purgeDerived(ClaimedCleanup claimed, UUID profileId, List<String> objectKeys) {
+        if ("PROFILE".equals(claimed.targetScope())) {
+            purgeProfileDerived(profileId, objectKeys);
+            return;
+        }
+        purgeResumeDerived(profileId, claimed.targetId(), objectKeys);
+    }
+
+    private void purgeProfileDerived(UUID profileId, List<String> objectKeys) {
+        applicationPurge.detachApplicationsForProfile(profileId);
+        var keys = db.queryForList(
+            "SELECT object_key FROM resume WHERE profile_id = ? ORDER BY id ASC FOR UPDATE",
+            String.class,
+            profileId
+        );
+        keys.forEach(key -> addObjectKey(objectKeys, key));
+        // Prelock each derived relation before deleting children in foreign-key order.
+        resumeLifecycle.prelockDerivedForProfile(profileId);
+        db.queryForList(
+            "SELECT id FROM profile_fact WHERE profile_id = ? ORDER BY id ASC FOR UPDATE",
+            UUID.class,
+            profileId
+        );
+        db.update("DELETE FROM profile_fact WHERE profile_id = ?", profileId);
+        resumeLifecycle.purgeDerivedForProfile(profileId);
+        applicationPurge.deleteProfileRecruitmentLinks(profileId);
+    }
+
+    private void purgeResumeDerived(UUID profileId, UUID resumeId, List<String> objectKeys) {
+        var keys = db.queryForList(
+            "SELECT object_key FROM resume WHERE id = ? FOR UPDATE",
+            String.class,
+            resumeId
+        );
+        keys.forEach(key -> addObjectKey(objectKeys, key));
+        resumeLifecycle.prelockDerivedForResume(profileId, resumeId);
+        if (profileId != null) {
+            deleteAcceptedResumeFacts(profileId, resumeId);
+        }
+        resumeLifecycle.purgeDerivedForResume(profileId, resumeId);
+    }
+
+    private static void addObjectKey(List<String> objectKeys, String key) {
+        if (key != null && !objectKeys.contains(key)) {
+            objectKeys.add(key);
+        }
+    }
+
+    private void deleteAcceptedResumeFacts(UUID profileId, UUID resumeId) {
+        db.queryForList(
+            """
+            SELECT id FROM profile_fact
+            WHERE profile_id = ? AND provenance_kind = 'EXTRACTION_ACCEPTED'
+              AND extraction_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
+            ORDER BY id ASC
+            FOR UPDATE
+            """,
+            UUID.class,
+            profileId,
+            resumeId
+        );
+        int deleted = db.update(
+            """
+            DELETE FROM profile_fact
+            WHERE profile_id = ? AND provenance_kind = 'EXTRACTION_ACCEPTED'
+              AND extraction_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
+            """,
+            profileId,
+            resumeId
+        );
+        if (deleted > 0) {
+            db.update(
+                "UPDATE profile SET revision = revision + 1, updated_at = clock_timestamp() WHERE id = ?",
+                profileId
+            );
+        }
+    }
+
+    private boolean lockLiveCleanup(ClaimedCleanup claimed) {
+        var live = db.queryForList(
+            """
+            SELECT id FROM cleanup
+            WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
+            FOR UPDATE
+            """,
+            UUID.class,
+            claimed.cleanupId(),
+            claimed.generation()
+        );
+        return !live.isEmpty();
+    }
+
+    private void syncProjection(ClaimedCleanup claimed, UUID profileId) {
+        if ("PROFILE".equals(claimed.targetScope())) {
+            discovery.invalidate(claimed.targetId());
+        } else if (profileId != null) {
+            discovery.refreshAfterResumeDeletion(profileId);
+        }
+    }
+
+    private ReceiptState recordDerivedSteps(ClaimedCleanup claimed, String source, List<String> objectKeys) {
+        ReceiptState next = new ReceiptState(source, "DONE", "DONE", List.copyOf(objectKeys));
+        db.update(
+            """
+            UPDATE cleanup
+            SET step_receipts = ?::jsonb, updated_at = clock_timestamp()
+            WHERE id = ?
+            """,
+            encodeReceipts(next),
+            claimed.cleanupId()
+        );
         return next;
     }
 
     private void markSourceFailed(ClaimedCleanup claimed, ReceiptState current, List<String> remainingKeys) {
-        ReceiptState failed = new ReceiptState("FAILED", current.derived(), current.projections(), remainingKeys);
+        ReceiptState failed = new ReceiptState(
+            "FAILED",
+            current.derived(),
+            current.projections(),
+            remainingKeys
+        );
         // Guard against stale/expired worker leases using clock_timestamp() (MEDIUM-1).
-        db.update("""
-                UPDATE cleanup
-                SET state = 'FAILED',
-                    lease_until = NULL,
-                    next_attempt_at = clock_timestamp() + INTERVAL '30 seconds',
-                    step_receipts = ?::jsonb,
-                    updated_at = clock_timestamp()
-                WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
-                """, encodeReceipts(failed), claimed.cleanupId(), claimed.generation());
+        db.update(
+            """
+            UPDATE cleanup
+            SET state = 'FAILED',
+                lease_until = NULL,
+                next_attempt_at = clock_timestamp() + INTERVAL '30 seconds',
+                step_receipts = ?::jsonb,
+                updated_at = clock_timestamp()
+            WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
+            """,
+            encodeReceipts(failed),
+            claimed.cleanupId(),
+            claimed.generation()
+        );
     }
 
     private boolean finalizeCompleted(ClaimedCleanup claimed) {
@@ -324,18 +417,30 @@ public class CleanupProcessor {
             // Canonical TG-005 order: profile -> resume -> cleanup.
             db.queryForList("SELECT id FROM profile WHERE id = ? FOR UPDATE", UUID.class, claimed.targetId());
             var resumeIds = db.queryForList(
-                    "SELECT id FROM resume WHERE profile_id = ? ORDER BY id ASC FOR UPDATE",
-                    UUID.class, claimed.targetId());
-            var lockedCleanups = db.queryForList("""
-                    SELECT id FROM cleanup
-                    WHERE profile_id = ? OR id = ?
-                    ORDER BY id ASC
-                    FOR UPDATE
-                    """, UUID.class, claimed.targetId(), claimed.cleanupId());
-            var live = db.queryForList("""
-                    SELECT id FROM cleanup
-                    WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
-                    """, UUID.class, claimed.cleanupId(), claimed.generation());
+                "SELECT id FROM resume WHERE profile_id = ? ORDER BY id ASC FOR UPDATE",
+                UUID.class,
+                claimed.targetId()
+            );
+            var lockedCleanups = db.queryForList(
+                """
+                SELECT id FROM cleanup
+                WHERE profile_id = ? OR id = ?
+                ORDER BY id ASC
+                FOR UPDATE
+                """,
+                UUID.class,
+                claimed.targetId(),
+                claimed.cleanupId()
+            );
+            var live = db.queryForList(
+                """
+                SELECT id FROM cleanup
+                WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
+                """,
+                UUID.class,
+                claimed.cleanupId(),
+                claimed.generation()
+            );
             if (live.isEmpty()) {
                 return false;
             }
@@ -344,65 +449,95 @@ public class CleanupProcessor {
                 if (cid.equals(claimed.cleanupId())) {
                     continue;
                 }
-                db.update("""
-                        UPDATE cleanup
-                        SET profile_id = NULL,
-                            resume_id = NULL,
-                            state = 'COMPLETED',
-                            lease_until = NULL,
-                            next_attempt_at = NULL,
-                            completed_at = COALESCE(completed_at, clock_timestamp()),
-                            step_receipts = CASE WHEN state = 'COMPLETED' THEN step_receipts ELSE ?::jsonb END,
-                            updated_at = clock_timestamp()
-                        WHERE id = ?
-                        """, doneJson, cid);
+                db.update(
+                    """
+                    UPDATE cleanup
+                    SET profile_id = NULL,
+                        resume_id = NULL,
+                        state = 'COMPLETED',
+                        lease_until = NULL,
+                        next_attempt_at = NULL,
+                        completed_at = COALESCE(completed_at, clock_timestamp()),
+                        step_receipts = CASE WHEN state = 'COMPLETED' THEN step_receipts ELSE ?::jsonb END,
+                        updated_at = clock_timestamp()
+                    WHERE id = ?
+                    """,
+                    doneJson,
+                    cid
+                );
             }
-            db.update("UPDATE cleanup SET profile_id = NULL, resume_id = NULL WHERE id = ?", claimed.cleanupId());
+            db.update(
+                "UPDATE cleanup SET profile_id = NULL, resume_id = NULL WHERE id = ?",
+                claimed.cleanupId()
+            );
             for (UUID rid : resumeIds) {
                 resumeLifecycle.deleteResumeAnchor(rid);
             }
             db.update("DELETE FROM profile WHERE id = ?", claimed.targetId());
-            db.update("""
-                    UPDATE cleanup
-                    SET state = 'COMPLETED',
-                        lease_until = NULL,
-                        next_attempt_at = NULL,
-                        completed_at = clock_timestamp(),
-                        step_receipts = ?::jsonb,
-                        updated_at = clock_timestamp()
-                    WHERE id = ?
-                    """, doneJson, claimed.cleanupId());
+            db.update(
+                """
+                UPDATE cleanup
+                SET state = 'COMPLETED',
+                    lease_until = NULL,
+                    next_attempt_at = NULL,
+                    completed_at = clock_timestamp(),
+                    step_receipts = ?::jsonb,
+                    updated_at = clock_timestamp()
+                WHERE id = ?
+                """,
+                doneJson,
+                claimed.cleanupId()
+            );
             return true;
         } else {
             // RESUME cleanup: profile (FOR SHARE if present) -> resume (FOR UPDATE) -> cleanup (FOR UPDATE).
             if (claimed.profileId() != null) {
-                db.queryForList("SELECT id FROM profile WHERE id = ? FOR SHARE", UUID.class, claimed.profileId());
+                db.queryForList(
+                    "SELECT id FROM profile WHERE id = ? FOR SHARE",
+                    UUID.class,
+                    claimed.profileId()
+                );
             }
             var resumePresent = db.queryForList(
-                    "SELECT id FROM resume WHERE id = ? FOR UPDATE", UUID.class, claimed.targetId());
-            var live = db.queryForList("""
-                    SELECT id FROM cleanup
-                    WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
-                    FOR UPDATE
-                    """, UUID.class, claimed.cleanupId(), claimed.generation());
+                "SELECT id FROM resume WHERE id = ? FOR UPDATE",
+                UUID.class,
+                claimed.targetId()
+            );
+            var live = db.queryForList(
+                """
+                SELECT id FROM cleanup
+                WHERE id = ? AND state = 'IN_PROGRESS' AND generation = ? AND lease_until > clock_timestamp()
+                FOR UPDATE
+                """,
+                UUID.class,
+                claimed.cleanupId(),
+                claimed.generation()
+            );
             if (live.isEmpty()) {
                 return false;
             }
             String doneJson = encodeReceipts(new ReceiptState("DONE", "DONE", "DONE", List.of()));
-            db.update("UPDATE cleanup SET resume_id = NULL, profile_id = NULL WHERE id = ?", claimed.cleanupId());
+            db.update(
+                "UPDATE cleanup SET resume_id = NULL, profile_id = NULL WHERE id = ?",
+                claimed.cleanupId()
+            );
             if (!resumePresent.isEmpty()) {
                 resumeLifecycle.deleteResumeAnchor(claimed.targetId());
             }
-            db.update("""
-                    UPDATE cleanup
-                    SET state = 'COMPLETED',
-                        lease_until = NULL,
-                        next_attempt_at = NULL,
-                        completed_at = clock_timestamp(),
-                        step_receipts = ?::jsonb,
-                        updated_at = clock_timestamp()
-                    WHERE id = ?
-                    """, doneJson, claimed.cleanupId());
+            db.update(
+                """
+                UPDATE cleanup
+                SET state = 'COMPLETED',
+                    lease_until = NULL,
+                    next_attempt_at = NULL,
+                    completed_at = clock_timestamp(),
+                    step_receipts = ?::jsonb,
+                    updated_at = clock_timestamp()
+                WHERE id = ?
+                """,
+                doneJson,
+                claimed.cleanupId()
+            );
             return true;
         }
     }
@@ -453,11 +588,12 @@ public class CleanupProcessor {
     record ReceiptState(String source, String derived, String projections, List<String> objectKeys) {}
 
     private record ClaimedCleanup(
-            UUID cleanupId,
-            String targetScope,
-            UUID targetId,
-            UUID profileId,
-            UUID resumeId,
-            long generation,
-            ReceiptState receipts) {}
+        UUID cleanupId,
+        String targetScope,
+        UUID targetId,
+        UUID profileId,
+        UUID resumeId,
+        long generation,
+        ReceiptState receipts
+    ) {}
 }

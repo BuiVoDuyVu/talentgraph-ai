@@ -56,6 +56,7 @@ class IdentitySecurity {
                 String path = req.getRequestURI().substring(req.getContextPath().length());
                 String method = req.getMethod();
                 var route = routes.find(method, path);
+                HttpServletResponse response = deduplicateNoStore(res);
                 try {
                     if (!(method.equals("OPTIONS") && path.startsWith("/api/v1/"))) {
                         if (route != null) req.setAttribute(
@@ -64,7 +65,7 @@ class IdentitySecurity {
                         );
                         authorize(
                             req,
-                            res,
+                            response,
                             path,
                             route,
                             tokens,
@@ -77,13 +78,16 @@ class IdentitySecurity {
                     }
                     req.setAttribute("routeAuthorized", Boolean.TRUE);
                 } catch (ApiException failure) {
-                    errors.resolveException(req, res, null, failure);
+                    errors.resolveException(req, response, null, failure);
                     return;
                 } catch (DataAccessException | TransactionException failure) {
-                    errors.resolveException(req, res, null, new ApiException(TEMPORARILY_UNAVAILABLE, 5));
+                    var unavailable = isKeywordSearch(route)
+                        ? ApiException.keywordSearchUnavailable()
+                        : new ApiException(TEMPORARILY_UNAVAILABLE, 5);
+                    errors.resolveException(req, response, null, unavailable);
                     return;
                 }
-                chain.doFilter(req, route != null && route.guard() == Admin ? deduplicateNoStore(res) : res);
+                chain.doFilter(req, response);
             }
         };
         return http
@@ -108,11 +112,19 @@ class IdentitySecurity {
             .build();
     }
 
+    private static boolean isKeywordSearch(RoutePolicy.Route route) {
+        return (
+            route != null &&
+            (route.template().equals("/api/v1/search/jobs") ||
+                route.template().equals("/api/v1/companies/{companyId}/search/profiles"))
+        );
+    }
+
     private static HttpServletResponse deduplicateNoStore(HttpServletResponse response) {
         return new HttpServletResponseWrapper(response) {
             @Override
             public void addHeader(String name, String value) {
-                // The Admin controller declares the same cache policy as the authorization filter.
+                // The controller declares the same cache policy as the authorization filter.
                 if (
                     HttpHeaders.CACHE_CONTROL.equalsIgnoreCase(name) &&
                     NO_STORE.equals(value) &&

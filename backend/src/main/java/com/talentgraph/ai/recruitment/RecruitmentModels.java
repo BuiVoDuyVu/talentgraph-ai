@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class RecruitmentModels {
+
     private RecruitmentModels() {}
 
     public static final Set<String> EXPERIENCE_BANDS = Set.of("ENTRY", "MID", "SENIOR");
@@ -22,59 +23,59 @@ public final class RecruitmentModels {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record JobRequirement(
-            UUID canonicalSkillId,
-            String taxonomyVersion,
-            String priority,
-            String minimumLevel) {}
+        UUID canonicalSkillId,
+        String taxonomyVersion,
+        String priority,
+        String minimumLevel
+    ) {}
 
     public record JobInput(
-            String title,
-            String description,
-            String requirementsText,
-            List<JobRequirement> requirements,
-            String location,
-            String employmentType,
-            String experienceBand) {}
+        String title,
+        String description,
+        String requirementsText,
+        List<JobRequirement> requirements,
+        String location,
+        String employmentType,
+        String experienceBand
+    ) {}
 
     public record JobPublic(
-            UUID jobId,
-            UUID companyId,
-            String title,
-            String description,
-            String requirementsText,
-            List<JobRequirement> requirements,
-            String location,
-            String employmentType,
-            String experienceBand,
-            Instant publishedAt,
-            long contentRevision) {}
+        UUID jobId,
+        UUID companyId,
+        String title,
+        String description,
+        String requirementsText,
+        List<JobRequirement> requirements,
+        String location,
+        String employmentType,
+        String experienceBand,
+        Instant publishedAt,
+        long contentRevision
+    ) {}
 
     public record JobView(
-            UUID jobId,
-            UUID companyId,
-            String title,
-            String description,
-            String requirementsText,
-            List<JobRequirement> requirements,
-            String location,
-            String employmentType,
-            String experienceBand,
-            String state,
-            long rowRevision,
-            long contentRevision,
-            Long clearedContentRevision,
-            Instant publishedAt,
-            Instant closedAt) {}
+        UUID jobId,
+        UUID companyId,
+        String title,
+        String description,
+        String requirementsText,
+        List<JobRequirement> requirements,
+        String location,
+        String employmentType,
+        String experienceBand,
+        String state,
+        long rowRevision,
+        long contentRevision,
+        Long clearedContentRevision,
+        Instant publishedAt,
+        Instant closedAt
+    ) {}
 
     public record JobModerationOutcome(
-            UUID jobId,
-            String state,
-            long rowRevision,
-            long contentRevision,
-            Long clearedContentRevision) {}
-
-    public static String authorizedProjectionText(String title, String description,
-                                                  String requirementsText, String location) {
-        return title + "\n" + location + "\n" + description + "\n" + requirementsText;
-    }
+        UUID jobId,
+        String state,
+        long rowRevision,
+        long contentRevision,
+        Long clearedContentRevision
+    ) {}
 }
