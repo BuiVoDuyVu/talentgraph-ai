@@ -81,7 +81,7 @@ class IdentitySecurity {
                     errors.resolveException(req, response, null, failure);
                     return;
                 } catch (DataAccessException | TransactionException failure) {
-                    var unavailable = isKeywordSearch(route)
+                    var unavailable = isDiscoverySearchRoute(route)
                         ? ApiException.keywordSearchUnavailable()
                         : new ApiException(TEMPORARILY_UNAVAILABLE, 5);
                     errors.resolveException(req, response, null, unavailable);
@@ -112,11 +112,12 @@ class IdentitySecurity {
             .build();
     }
 
-    private static boolean isKeywordSearch(RoutePolicy.Route route) {
+    private static boolean isDiscoverySearchRoute(RoutePolicy.Route route) {
         return (
             route != null &&
             (route.template().equals("/api/v1/search/jobs") ||
-                route.template().equals("/api/v1/companies/{companyId}/search/profiles"))
+                route.template().equals("/api/v1/companies/{companyId}/search/profiles") ||
+                route.template().equals("/api/v1/recommendations/jobs"))
         );
     }
 

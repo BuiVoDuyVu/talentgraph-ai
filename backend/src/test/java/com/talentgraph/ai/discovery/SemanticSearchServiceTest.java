@@ -102,7 +102,7 @@ class SemanticSearchServiceTest {
             sessions,
             new SearchCursor(hmac),
             new SemanticQueryEmbedding(router, provider),
-            new SearchProperties(100),
+            new SearchProperties(100, 200),
             beans.getBeanProvider(PlatformTransactionManager.class)
         );
         when(router.activeProviderId()).thenReturn("mock");

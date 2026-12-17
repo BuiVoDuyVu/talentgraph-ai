@@ -56,11 +56,15 @@ class KeywordSearchServiceTest {
             mock(LiveSessionReader.class),
             new SearchCursor(mock(KeysetCursor.class)),
             mock(SemanticQueryEmbedding.class),
-            new SearchProperties(100),
+            new SearchProperties(100, 200),
             factory.getBeanProvider(PlatformTransactionManager.class)
         );
         MockMvcBuilders.standaloneSetup(
-            new DiscoveryController(mock(DiscoveryProfileReadService.class), service)
+            new DiscoveryController(
+                mock(DiscoveryProfileReadService.class),
+                service,
+                mock(JobRecommendationService.class)
+            )
         )
             .setControllerAdvice(new GlobalExceptionHandler(Clock.systemUTC()))
             .build()

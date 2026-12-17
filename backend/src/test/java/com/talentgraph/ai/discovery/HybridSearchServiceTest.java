@@ -107,7 +107,7 @@ class HybridSearchServiceTest {
             sessions,
             new SearchCursor(hmac),
             new SemanticQueryEmbedding(router, provider),
-            new SearchProperties(poolSize),
+            new SearchProperties(poolSize, 200),
             beans.getBeanProvider(PlatformTransactionManager.class)
         );
     }

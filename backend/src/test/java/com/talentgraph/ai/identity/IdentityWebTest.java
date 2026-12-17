@@ -168,6 +168,41 @@ class IdentityWebTest {
             .andExpect(singleNoStore());
     }
 
+    @Test
+    void recommendationsFailureDuringAuthorizationReturnsSearchUnavailableWithSingleNoStoreHeader()
+        throws Exception {
+        var principal = new AccessTokens.Principal(
+            new AccessTokens.Actor(UUID.randomUUID(), AccessTokens.Role.CANDIDATE),
+            UUID.randomUUID(),
+            0
+        );
+        var token = tokens.issue(principal, Instant.now().plusSeconds(900)).accessToken();
+        doThrow(new org.springframework.dao.DataAccessResourceFailureException("private session outage"))
+            .when(identity)
+            .requireLive(principal);
+
+        mvc
+            .perform(get("/api/v1/recommendations/jobs").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.errorCode").value("SEARCH_UNAVAILABLE"))
+            .andExpect(jsonPath("$.message").value("Search temporarily unavailable."))
+            .andExpect(header().string("Retry-After", "5"))
+            .andExpect(singleNoStore());
+
+        org.mockito.Mockito.reset(identity);
+        doThrow(new org.springframework.dao.DataAccessResourceFailureException("private profile outage"))
+            .when(identity)
+            .requireProfile(principal);
+
+        mvc
+            .perform(get("/api/v1/recommendations/jobs").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.errorCode").value("SEARCH_UNAVAILABLE"))
+            .andExpect(jsonPath("$.message").value("Search temporarily unavailable."))
+            .andExpect(header().string("Retry-After", "5"))
+            .andExpect(singleNoStore());
+    }
+
     private static ResultMatcher singleNoStore() {
         return result ->
             assertThat(result.getResponse().getHeaders(HttpHeaders.CACHE_CONTROL)).containsExactly(

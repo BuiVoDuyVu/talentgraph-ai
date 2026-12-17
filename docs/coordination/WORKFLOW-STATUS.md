@@ -2,6 +2,36 @@
 
 2026-12-17 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-034 v0.2.0 ACCEPTED — 34/58 (`M5.2` 1/3 · PO Option 2 Active → `TG-035`)
+
+- **Branch / Parent:** `feature/TG-034-matching-engine` (parent `d378bd52094a5f1f6f1de468670d121ce511cc8d`).
+- **Independent Round 2 Verdict (`cf32865f-5770-4c64-9853-51fae970a351`):** **`REVIEW_PASS`** on exact 18-file SHA-256 `raw_digest` `9880f50af31679ef070d96b62b94c4515890273bbd7647a796909c3e03a2c6a6` (`3/3` Round 1 findings verified `CLOSED`, `0` open findings, `0` regressions, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Live Gates (`USD 0.00 / USD 20.00`):** `504/504` Maven unit (`0` CI warnings, NFR-08 PASS), `113/113` live PostgreSQL 18 + `pgvector` IT (`0` CI warnings, NFR-08 PASS), `69/69` Vitest (`15/15` files) + `format:check`/`lint`/`typecheck`/`vite build`, `TG-034/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), Gitleaks (`0` leaks). `V1`–`V8`, `RoutePolicy.java`, `frontend/`, 6 frozen Phase 1 docs, and 4 archives untouched.
+- **Progress:** `34/58` ACCEPTED (`Phase 5` `5/7`, `M5.2` `1/3`; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-034 v0.2.0` locally, create & checkout `feature/TG-035-explainable-score`, and continue Phase 5 `M5.2` (`TG-035` Explainable Score) autonomously under PO Option 2 until Codex quota resets. [Independent review](tasks/TG-034/REVIEW-REPORT.md) · [Implementation report](tasks/TG-034/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-034 v0.2.0 READY_FOR_REVIEW — Round 2 (PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-034-matching-engine` from `TG-033 v0.1.0 ACCEPTED` commit `d378bd52094a5f1f6f1de468670d121ce511cc8d`.
+- **Remediations:** Addressed all 3 Round 1 findings (`TG34-R1-M1` `IdentitySecurity` filter DB-outage mapping to `503 SEARCH_UNAVAILABLE` for `/api/v1/recommendations/jobs`, `TG34-R1-L1` true 2-dim mixed-dimension/overflow/stale-hash/profile-vec live PostgreSQL 18 tests, and `TG34-R1-L2` `modelDimensions` cursor binding + full negative unit/IT coverage).
+- **Canonical 18-File Non-Markdown `raw_digest` SHA-256:** `9880f50af31679ef070d96b62b94c4515890273bbd7647a796909c3e03a2c6a6`.
+- **Verified Live Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `504/504` Maven unit (`0` CI warnings, NFR-08 PASS), `113/113` live PostgreSQL 18 + `pgvector` IT (`0` CI warnings, NFR-08 PASS), `69/69` Vitest (`15/15` files) + `format:check`/`lint`/`typecheck`/`vite build`, `TG-034/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `513` files / `4.46 MB`). `V1`–`V8`, `RoutePolicy.java`, `frontend/`, 6 frozen Phase 1 docs, and 4 archives untouched.
+- **Current Status:** Submitted to isolated reviewer `cf32865f-5770-4c64-9853-51fae970a351` for Round 2 independent `SEC-STD-001` audit. Accepted progress remains `33/58` (`M5.1` COMPLETE) pending `REVIEW_PASS` and local commit. [Implementation report](tasks/TG-034/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-034/REVIEW-REPORT.md)
+
+---
+
+## TG-034 v0.1.0 READY_FOR_REVIEW — Round 1 (PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-034-matching-engine` from `TG-033 v0.1.0 ACCEPTED` commit `d378bd52094a5f1f6f1de468670d121ce511cc8d`.
+- **Operating Mode:** Implemented under PO's standing **Option 2** delegation while Codex is on weekly quota cooldown (`USD 0.00 / USD 20.00`, `AI_PROVIDER_MODE=mock`, `AI_PAID_DISPATCH_ENABLED=false`).
+- **Canonical 16-File Non-Markdown `raw_digest` SHA-256:** `2f14192e04ee35c03140ba31aaeec4a1494607d402751212cf0d2e275e5f18e8`.
+- **Verified Live Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `501/501` Maven unit (`0` CI warnings, NFR-08 PASS), `113/113` live PostgreSQL 18 + `pgvector` IT (`0` CI warnings, NFR-08 PASS), `69/69` Vitest (`15/15` files) + `format:check`/`lint`/`typecheck`/`vite build`, `TG-034/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `511` files / `4.44 MB`). `V1`–`V8`, `RoutePolicy.java`, `frontend/`, 6 frozen Phase 1 docs, and 4 archives untouched.
+- **Current Status:** Submitted to a fresh isolated read-only `research` subagent for independent Round 1 `SEC-STD-001` (8-dimension) adversarial audit. Accepted progress remains `33/58` (Phase 5 `4/7`, `M5.1` `4/4 COMPLETE`) pending `REVIEW_PASS` and local commit. [Task brief](tasks/TG-034/TASK-BRIEF.md) · [Implementation report](tasks/TG-034/IMPLEMENTATION-REPORT.md)
+
+---
+
 ## TG-033 v0.1.0 ACCEPTED — 33/58 (`M5.1` 4/4 COMPLETE · PO Option 2 Active → `TG-034`)
 
 - **Branch / Parent:** `feature/TG-033-hybrid-search-rrf` (parent `4e9c4c97e47a6bbe50fe4e7531f14269d1dc353b`).

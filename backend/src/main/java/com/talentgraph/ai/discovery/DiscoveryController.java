@@ -2,7 +2,9 @@ package com.talentgraph.ai.discovery;
 
 import static com.talentgraph.ai.shared.api.ContractValidation.requireOnlyQueryParams;
 
+import com.talentgraph.ai.discovery.MatchingModels.Recommendation;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
+import com.talentgraph.ai.shared.api.PageResponse;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader.ProfileProjection;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Set;
@@ -17,10 +19,16 @@ class DiscoveryController {
 
     private final DiscoveryProfileReadService profileReads;
     private final KeywordSearchService search;
+    private final JobRecommendationService recommendations;
 
-    DiscoveryController(DiscoveryProfileReadService profileReads, KeywordSearchService search) {
+    DiscoveryController(
+        DiscoveryProfileReadService profileReads,
+        KeywordSearchService search,
+        JobRecommendationService recommendations
+    ) {
         this.profileReads = profileReads;
         this.search = search;
+        this.recommendations = recommendations;
     }
 
     @GetMapping("/search/jobs")
@@ -55,5 +63,15 @@ class DiscoveryController {
         return ResponseEntity.ok()
             .cacheControl(CacheControl.noStore())
             .body(profileReads.getEligibleProfile(principal, companyId, profileId));
+    }
+
+    @GetMapping("/recommendations/jobs")
+    ResponseEntity<PageResponse<Recommendation>> recommendJobs(
+        HttpServletRequest request,
+        @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal
+    ) {
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(recommendations.recommendJobs(principal, request.getParameterMap()));
     }
 }

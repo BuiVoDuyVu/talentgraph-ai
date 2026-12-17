@@ -77,6 +77,7 @@ app:
     batch-size: ${EMBEDDING_BATCH_SIZE:10}
   search:
     hybrid-pool-size: ${SEARCH_HYBRID_POOL_SIZE:100}
+    recommendation-pool-size: ${SEARCH_RECOMMENDATION_POOL_SIZE:200}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   taxonomy:
