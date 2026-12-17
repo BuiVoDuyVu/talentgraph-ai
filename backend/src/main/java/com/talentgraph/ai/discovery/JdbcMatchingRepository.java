@@ -191,5 +191,111 @@ class JdbcMatchingRepository {
         );
     }
 
+    Optional<JobCandidate> findEligibleJobCandidateById(
+        CandidateEvidence candidate,
+        UUID jobId,
+        Model activeModel
+    ) {
+        if (activeModel == null) {
+            List<JobCandidate> rows = jdbc.query(
+                """
+                SELECT j.id, j.company_id, j.title, j.description, j.requirements_text, j.requirements,
+                       j.location, j.employment_type, j.experience_band, j.published_at, j.content_revision
+                FROM job j
+                JOIN company c ON c.id = j.company_id
+                WHERE j.id = ?
+                  AND c.enabled
+                  AND j.state = 'PUBLISHED'
+                  AND j.cleared_content_revision = j.content_revision
+                """,
+                (row, index) -> new JobCandidate(JdbcSearchCorpus.job(row, requirements), null),
+                jobId
+            );
+            return rows.isEmpty() ? Optional.empty() : Optional.of(rows.getFirst());
+        }
+        String sql = """
+            WITH profile_vec AS MATERIALIZED (
+                SELECT pe.vec AS vec
+                FROM search_document psd
+                JOIN embedding pe ON pe.document_id = psd.id
+                WHERE psd.profile_id = ?
+                  AND psd.source_revision = ?
+                  AND psd.projection_version = ?
+                  AND pe.model_version = ?
+                  AND pe.dimensions = ?
+                  AND pe.content_hash = psd.content_hash
+                  AND vector_dims(pe.vec) = ?
+                  AND vector_norm(pe.vec) > 0
+                  AND (pe.vec <=> pe.vec) > '-Infinity'::float8
+                  AND (pe.vec <=> pe.vec) < 'Infinity'::float8
+                LIMIT 1
+            ),
+            target_job AS MATERIALIZED (
+                SELECT j.id, j.company_id, j.title, j.description, j.requirements_text, j.requirements,
+                       j.location, j.employment_type, j.experience_band, j.published_at, j.content_revision,
+                       sd.id AS doc_id, sd.content_hash AS doc_hash
+                FROM job j
+                JOIN company c ON c.id = j.company_id
+                LEFT JOIN search_document sd
+                  ON sd.job_id = j.id
+                 AND sd.source_revision = j.content_revision
+                 AND sd.projection_version = ?
+                WHERE j.id = ?
+                  AND c.enabled
+                  AND j.state = 'PUBLISHED'
+                  AND j.cleared_content_revision = j.content_revision
+            ),
+            scored AS (
+                SELECT tj.*,
+                       CASE
+                           WHEN pv.vec IS NOT NULL
+                            AND je.vec IS NOT NULL
+                            AND vector_dims(je.vec) = vector_dims(pv.vec)
+                           THEN je.vec <=> pv.vec
+                       END AS raw_distance
+                FROM target_job tj
+                LEFT JOIN profile_vec pv ON TRUE
+                LEFT JOIN embedding je
+                  ON je.document_id = tj.doc_id
+                 AND je.model_version = ?
+                 AND je.dimensions = ?
+                 AND je.content_hash = tj.doc_hash
+                 AND vector_dims(je.vec) = ?
+                 AND vector_norm(je.vec) > 0
+                 AND (je.vec <=> je.vec) > '-Infinity'::float8
+                 AND (je.vec <=> je.vec) < 'Infinity'::float8
+            )
+            SELECT id, company_id, title, description, requirements_text, requirements,
+                   location, employment_type, experience_band, published_at, content_revision,
+                   CASE
+                       WHEN raw_distance > '-Infinity'::float8 AND raw_distance < 'Infinity'::float8
+                       THEN ROUND(GREATEST(0.0, LEAST(2.0, raw_distance))::numeric, 6)
+                   END AS cosine_distance
+            FROM scored
+            """;
+        List<Object> args = new ArrayList<>(11);
+        args.add(candidate.profileId());
+        args.add(candidate.revision());
+        args.add(DiscoveryProjectionPort.PROJECTION_VERSION);
+        args.add(activeModel.space());
+        args.add(activeModel.dimensions());
+        args.add(activeModel.dimensions());
+        args.add(DiscoveryProjectionPort.PROJECTION_VERSION);
+        args.add(jobId);
+        args.add(activeModel.space());
+        args.add(activeModel.dimensions());
+        args.add(activeModel.dimensions());
+        List<JobCandidate> rows = jdbc.query(
+            sql,
+            (row, index) ->
+                new JobCandidate(
+                    JdbcSearchCorpus.job(row, requirements),
+                    row.getBigDecimal("cosine_distance")
+                ),
+            args.toArray()
+        );
+        return rows.isEmpty() ? Optional.empty() : Optional.of(rows.getFirst());
+    }
+
     private record ProfileHeader(UUID id, long revision, String location, String experienceBand) {}
 }

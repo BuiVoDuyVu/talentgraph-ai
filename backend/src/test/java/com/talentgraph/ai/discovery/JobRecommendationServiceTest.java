@@ -335,6 +335,97 @@ class JobRecommendationServiceTest {
             noTxBeans.getBeanProvider(PlatformTransactionManager.class)
         );
         assertError(() -> withoutTx.recommendJobs(CANDIDATE, Map.of()), ApiErrorCode.SEARCH_UNAVAILABLE);
+        assertError(() -> withoutTx.explainJob(CANDIDATE, JOB_BEST), ApiErrorCode.TEMPORARILY_UNAVAILABLE);
+    }
+
+    @Test
+    void explainsSingleEligibleJobWithAllGapTypesNullModelAndFailClosedErrors() {
+        UUID skillMissing = UUID.fromString("00000000-0000-4000-8000-000000000051");
+        UUID skillUnknown = UUID.fromString("00000000-0000-4000-8000-000000000052");
+        var evidence = new CandidateEvidence(
+            PROFILE,
+            2L,
+            "Da Nang",
+            "MID",
+            Map.of(
+                new SkillKey(SKILL, "mvp-1"),
+                new CandidateSkillFact(SKILL, "mvp-1", "SUPPORTED", "SQL"),
+                new SkillKey(skillMissing, "mvp-1"),
+                new CandidateSkillFact(skillMissing, "mvp-1", "CONFIRMED_MISSING", "Indexing")
+            )
+        );
+        var targetJob = job(
+            JOB_BEST,
+            List.of(
+                new JobPublic.Requirement(SKILL, "mvp-1", "REQUIRED", null),
+                new JobPublic.Requirement(skillMissing, "mvp-1", "REQUIRED", "mid"),
+                new JobPublic.Requirement(skillUnknown, "mvp-1", "PREFERRED", null),
+                new JobPublic.Requirement(SKILL, "demo-1", "REQUIRED", null)
+            )
+        );
+        when(repository.findLiveCandidateEvidence(ACCOUNT)).thenReturn(Optional.of(evidence));
+        when(repository.findEligibleJobCandidateById(eq(evidence), eq(JOB_BEST), any())).thenReturn(
+            Optional.of(new JobCandidate(targetJob, new BigDecimal("0.200000")))
+        );
+
+        var explanation = service.explainJob(CANDIDATE, JOB_BEST);
+        assertThat(explanation.jobId()).isEqualTo(JOB_BEST);
+        assertThat(explanation.scoringVersion()).isEqualTo("match-v1");
+        assertThat(explanation.components().skill().status()).isEqualTo(ComponentStatus.AVAILABLE);
+        assertThat(explanation.components().skill().score()).isEqualByComparingTo("0.500000");
+        assertThat(explanation.components().semantic().status()).isEqualTo(ComponentStatus.AVAILABLE);
+        assertThat(explanation.components().semantic().score()).isEqualByComparingTo("0.800000");
+        assertThat(explanation.components().experience().status()).isEqualTo(ComponentStatus.AVAILABLE);
+        assertThat(explanation.components().experience().score()).isEqualByComparingTo("1.000000");
+        assertThat(explanation.components().other().status()).isEqualTo(ComponentStatus.AVAILABLE);
+        assertThat(explanation.components().other().score()).isEqualByComparingTo("1.000000");
+        assertThat(explanation.gaps()).hasSize(4);
+        assertThat(explanation.gaps().get(0).status()).isEqualTo(MatchingModels.GapStatus.SUPPORTED);
+        assertThat(explanation.gaps().get(0).learningDirection()).isNull();
+        assertThat(explanation.gaps().get(1).status()).isEqualTo(MatchingModels.GapStatus.CONFIRMED_MISSING);
+        assertThat(explanation.gaps().get(1).learningDirection()).contains("Indexing");
+        assertThat(explanation.gaps().get(2).status()).isEqualTo(MatchingModels.GapStatus.UNKNOWN);
+        assertThat(explanation.gaps().get(2).learningDirection()).isNull();
+        // Same canonicalSkillId in demo-1 must NOT match candidate's mvp-1 fact.
+        assertThat(explanation.gaps().get(3).taxonomyVersion()).isEqualTo("demo-1");
+        assertThat(explanation.gaps().get(3).status()).isEqualTo(MatchingModels.GapStatus.UNKNOWN);
+        assertThat(explanation.gaps().get(3).learningDirection()).isNull();
+
+        // Missing or invisible job returns 404 NOT_FOUND.
+        when(repository.findEligibleJobCandidateById(eq(evidence), eq(JOB_LOW_HEX), any())).thenReturn(
+            Optional.empty()
+        );
+        assertError(() -> service.explainJob(CANDIDATE, JOB_LOW_HEX), ApiErrorCode.NOT_FOUND);
+
+        // Null jobId rejected with 400 INVALID_REQUEST after live profile check.
+        assertError(() -> service.explainJob(CANDIDATE, null), ApiErrorCode.INVALID_REQUEST);
+
+        // activeModel == null degrades semantic cleanly to UNAVAILABLE.
+        when(router.activeEmbeddingModelSpace()).thenReturn(null);
+        when(repository.findEligibleJobCandidateById(eq(evidence), eq(JOB_BEST), eq(null))).thenReturn(
+            Optional.of(new JobCandidate(targetJob, null))
+        );
+        var noModel = service.explainJob(CANDIDATE, JOB_BEST);
+        assertThat(noModel.components().semantic().status()).isEqualTo(ComponentStatus.UNAVAILABLE);
+        assertThat(noModel.components().semantic().score()).isNull();
+        when(router.activeEmbeddingModelSpace()).thenReturn(SPACE);
+
+        // Missing live profile returns 409 INVALID_STATE before job lookup.
+        when(repository.findLiveCandidateEvidence(ACCOUNT)).thenReturn(Optional.empty());
+        assertError(() -> service.explainJob(CANDIDATE, JOB_BEST), ApiErrorCode.INVALID_STATE);
+
+        // Repository DB outage maps to 503 TEMPORARILY_UNAVAILABLE (Retry-After: 5), NOT SEARCH_UNAVAILABLE.
+        when(repository.findLiveCandidateEvidence(ACCOUNT)).thenThrow(
+            new org.springframework.dao.DataAccessResourceFailureException("db down")
+        );
+        assertThatThrownBy(() -> service.explainJob(CANDIDATE, JOB_BEST)).isInstanceOfSatisfying(
+            ApiException.class,
+            error -> {
+                assertThat(error.code()).isEqualTo(ApiErrorCode.TEMPORARILY_UNAVAILABLE);
+                assertThat(error.retryAfterSeconds()).isEqualTo(5);
+            }
+        );
+        verifyNoInteractions(provider);
     }
 
     private static CandidateEvidence candidate(long revision, String location, String band) {

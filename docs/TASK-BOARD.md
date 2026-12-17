@@ -1,6 +1,6 @@
 # Task board
 
-Snapshot on 2026-12-17. Full Autonomous Development — Final Acceptance Only. Accepted 34/58, Phase 5 5/7, M5.1 4/4 COMPLETE, M5.2 1/3, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-17. Full Autonomous Development — Final Acceptance Only. Accepted 35/58, Phase 5 6/7, M5.1 4/4 COMPLETE, M5.2 2/3, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
@@ -17,6 +17,8 @@ TG-032 v0.2.0 Semantic Search is ACCEPTED after isolated Round 2 SEC-STD-001 REV
 TG-033 v0.1.0 Hybrid Search & RRF is ACCEPTED after isolated Round 1 SEC-STD-001 REVIEW_PASS (`M5.1` COMPLETE, implemented under PO Option 2 during Codex quota cooldown). Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-033 independent review](coordination/tasks/TG-033/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-033/IMPLEMENTATION-REPORT.md)
 
 TG-034 v0.2.0 Matching Engine is ACCEPTED after isolated Round 2 SEC-STD-001 REVIEW_PASS (`M5.2` 1/3, implemented under PO Option 2 during Codex quota cooldown). Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-034 independent review](coordination/tasks/TG-034/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-034/IMPLEMENTATION-REPORT.md)
+
+TG-035 v0.1.0 Explainable Score is ACCEPTED after isolated Round 1 SEC-STD-001 REVIEW_PASS (`M5.2` 2/3, implemented under PO Option 2 during Codex quota cooldown). Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-035 independent review](coordination/tasks/TG-035/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-035/IMPLEMENTATION-REPORT.md)
 
 ## TG-005 Database Design and ERD
 
@@ -118,7 +120,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M5.1 | TG-032 | Semantic Search | ACCEPTED |
 | M5.1 | TG-033 | Hybrid Search & RRF | ACCEPTED |
 | M5.2 | TG-034 | Matching Engine | ACCEPTED |
-| M5.2 | TG-035 | Explainable Score | PLANNED |
+| M5.2 | TG-035 | Explainable Score | ACCEPTED |
 | M5.2 | TG-036 | Job Recommendation & Skill Gap | PLANNED |
 
 ## Phase 6 — Data Engineering & Evaluation

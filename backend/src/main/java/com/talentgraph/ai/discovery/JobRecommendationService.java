@@ -1,6 +1,7 @@
 package com.talentgraph.ai.discovery;
 
 import com.talentgraph.ai.discovery.MatchingModels.ComponentStatus;
+import com.talentgraph.ai.discovery.MatchingModels.Explanation;
 import com.talentgraph.ai.discovery.MatchingModels.Recommendation;
 import com.talentgraph.ai.discovery.RecommendationCursor.Key;
 import com.talentgraph.ai.discovery.RecommendationCursor.PageArgs;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataAccessException;
@@ -57,10 +59,46 @@ class JobRecommendationService {
         Map<String, String[]> parameters
     ) {
         try {
-            return inSnapshot(() -> computePage(principal, parameters));
+            return inSnapshot(
+                () -> computePage(principal, parameters),
+                ApiException::keywordSearchUnavailable
+            );
         } catch (DataAccessException | TransactionException unavailable) {
             throw ApiException.keywordSearchUnavailable();
         }
+    }
+
+    Explanation explainJob(AuthenticatedPrincipal principal, UUID jobId) {
+        try {
+            return inSnapshot(
+                () -> computeExplanation(principal, jobId),
+                () -> new ApiException(ApiErrorCode.TEMPORARILY_UNAVAILABLE, 5)
+            );
+        } catch (DataAccessException | TransactionException unavailable) {
+            throw new ApiException(ApiErrorCode.TEMPORARILY_UNAVAILABLE, 5);
+        }
+    }
+
+    private Explanation computeExplanation(AuthenticatedPrincipal principal, UUID jobId) {
+        sessions.requireLive(principal);
+        var candidate = repository
+            .findLiveCandidateEvidence(principal.accountId())
+            .orElseThrow(() -> new ApiException(ApiErrorCode.INVALID_STATE, null));
+        if (jobId == null) {
+            throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
+        }
+        Model activeModel = embeddings.activeModel().orElse(null);
+        String activeModelSpace = activeModel == null ? null : activeModel.space();
+        var jobCandidate = repository
+            .findEligibleJobCandidateById(candidate, jobId, activeModel)
+            .orElseThrow(() -> new ApiException(ApiErrorCode.NOT_FOUND, null));
+        var evaluation = MatchingEngine.evaluate(candidate, jobCandidate, activeModelSpace);
+        return new Explanation(
+            jobCandidate.job().jobId(),
+            MatchingModels.SCORING_VERSION,
+            evaluation.components(),
+            evaluation.gaps()
+        );
     }
 
     private PageResponse<Recommendation> computePage(
@@ -126,9 +164,9 @@ class JobRecommendationService {
         );
     }
 
-    private <T> T inSnapshot(Supplier<T> work) {
+    private <T> T inSnapshot(Supplier<T> work, Supplier<ApiException> missingManager) {
         PlatformTransactionManager manager = transactions.getIfAvailable();
-        if (manager == null) throw ApiException.keywordSearchUnavailable();
+        if (manager == null) throw missingManager.get();
         var snapshot = new TransactionTemplate(manager);
         snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         snapshot.setReadOnly(true);

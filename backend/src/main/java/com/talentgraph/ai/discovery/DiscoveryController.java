@@ -2,8 +2,11 @@ package com.talentgraph.ai.discovery;
 
 import static com.talentgraph.ai.shared.api.ContractValidation.requireOnlyQueryParams;
 
+import com.talentgraph.ai.discovery.MatchingModels.Explanation;
 import com.talentgraph.ai.discovery.MatchingModels.Recommendation;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
+import com.talentgraph.ai.shared.api.ApiErrorCode;
+import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.PageResponse;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader.ProfileProjection;
 import jakarta.servlet.http.HttpServletRequest;
@@ -73,5 +76,33 @@ class DiscoveryController {
         return ResponseEntity.ok()
             .cacheControl(CacheControl.noStore())
             .body(recommendations.recommendJobs(principal, request.getParameterMap()));
+    }
+
+    @GetMapping("/recommendations/jobs/{jobId}/explanation")
+    ResponseEntity<Explanation> explainJob(
+        HttpServletRequest request,
+        @RequestAttribute("authenticatedPrincipal") AuthenticatedPrincipal principal,
+        @PathVariable String jobId
+    ) {
+        requireOnlyQueryParams(request, Set.of());
+        UUID parsedJobId = parseCanonicalPathUuid(jobId);
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(recommendations.explainJob(principal, parsedJobId));
+    }
+
+    private static UUID parseCanonicalPathUuid(String raw) {
+        if (raw == null || raw.length() != 36) {
+            throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
+        }
+        try {
+            UUID parsed = UUID.fromString(raw);
+            if (!parsed.toString().equalsIgnoreCase(raw)) {
+                throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
+            }
+            return parsed;
+        } catch (IllegalArgumentException invalid) {
+            throw new ApiException(ApiErrorCode.INVALID_REQUEST, null);
+        }
     }
 }

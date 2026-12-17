@@ -52,5 +52,11 @@ final class MatchingModels {
 
     record Recommendation(JobPublic job, Component fit, String scoringVersion) {}
 
+    record Explanation(UUID jobId, String scoringVersion, Components components, List<SkillGap> gaps) {
+        Explanation {
+            gaps = gaps == null ? List.of() : List.copyOf(gaps);
+        }
+    }
+
     record MatchEvaluation(Component fit, Components components, List<SkillGap> gaps, int availableWeight) {}
 }

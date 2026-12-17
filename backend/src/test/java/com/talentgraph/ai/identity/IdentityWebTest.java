@@ -203,6 +203,40 @@ class IdentityWebTest {
             .andExpect(singleNoStore());
     }
 
+    @Test
+    void recommendationExplanationFailureDuringAuthorizationReturnsTemporarilyUnavailableWithSingleNoStore()
+        throws Exception {
+        String path = "/api/v1/recommendations/jobs/00000000-0000-4000-8000-000000000002/explanation";
+        var principal = new AccessTokens.Principal(
+            new AccessTokens.Actor(UUID.randomUUID(), AccessTokens.Role.CANDIDATE),
+            UUID.randomUUID(),
+            0
+        );
+        var token = tokens.issue(principal, Instant.now().plusSeconds(900)).accessToken();
+        doThrow(new org.springframework.dao.DataAccessResourceFailureException("private session outage"))
+            .when(identity)
+            .requireLive(principal);
+
+        mvc
+            .perform(get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.errorCode").value("TEMPORARILY_UNAVAILABLE"))
+            .andExpect(header().string("Retry-After", "5"))
+            .andExpect(singleNoStore());
+
+        org.mockito.Mockito.reset(identity);
+        doThrow(new org.springframework.dao.DataAccessResourceFailureException("private profile outage"))
+            .when(identity)
+            .requireProfile(principal);
+
+        mvc
+            .perform(get(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.errorCode").value("TEMPORARILY_UNAVAILABLE"))
+            .andExpect(header().string("Retry-After", "5"))
+            .andExpect(singleNoStore());
+    }
+
     private static ResultMatcher singleNoStore() {
         return result ->
             assertThat(result.getResponse().getHeaders(HttpHeaders.CACHE_CONTROL)).containsExactly(
