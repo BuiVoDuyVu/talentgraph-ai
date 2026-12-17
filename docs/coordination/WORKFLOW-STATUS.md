@@ -2,6 +2,36 @@
 
 2026-12-17 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-038 v0.2.0 ACCEPTED — 38/58 (Phase 6 `M6.1` 2/3 · PO Option 2 Active → `TG-039`)
+
+- **Branch / Parent:** `feature/TG-038-skill-taxonomy` (parent `154aafa657a8281edb04918c3dc749203563fbbe`).
+- **Independent Round 2 Verdict (`cd79b275-b4ac-4b92-b525-6f74f7643a6f`):** **`REVIEW_PASS`** on exact 9-file SHA-256 `raw_digest` `9e57bda4edc393d8a4354ba302f612c2f783b83b71e16923d3a10a5c326b8885` (`5/5` Round 1 findings closed, `0` open findings, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `TG-038/verify.py` (`5/5` TG-038 tests + `6/6` TG-037 tests + `TG-036` + `CR-002` + AST allowlist + 2-run deterministic CLI output: `eval-1` `80` skills, `120/120` accuracy, `0` false mappings), `test_scheduler.py`, Gitleaks (`0` leaks). `backend/` (`V1`–`V8`, `demo-1.json`, `mvp-1.json`), `frontend/`, `fixtures/synthetic/`, 6 frozen docs, and 4 archives untouched.
+- **Progress:** **`38/58` ACCEPTED** (**Phase 6 `2/7`**, **`M6.1 2/3`**; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-038 v0.2.0` locally, create & checkout `feature/TG-039-labeled-evaluation-dataset`, and deliver `TG-039` Labeled Evaluation Dataset (`M6.1` 3/3 COMPLETE — independent synthetic query-job/profile relevance labels + held-out split + Stage 1 15-category ground-truth split). [Independent review](tasks/TG-038/REVIEW-REPORT.md) · [Implementation report](tasks/TG-038/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-038 v0.2.0 READY_FOR_REVIEW — Round 2 (Phase 6 `M6.1` 2/3 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-038-skill-taxonomy` from `TG-037 v0.2.1 ACCEPTED` commit `154aafa657a8281edb04918c3dc749203563fbbe`.
+- **Round 1 Remediations (`5/5` Fixed):** Closed `TG38-R1-H1` (blocked `\\?\`, `\\.\`, `//`, NUL, uncollapsed & collapsed `..` symlinks/junctions + `normcase` repo containment to `eval/out/<file>`), `TG38-R1-H2` (removed all contradictory/broad aliases from `eval-1.json` and added `UNMAPPED` non-coercion assertions for `Modular Monolith`, `OpenSearch`, `Protobuf`, `OIDC`, `Bash`, `AngularJS`), `TG38-R1-M1` (full Java `SkillTaxonomyLookup.areCompatible()` parity via `is_safe_trimmed_string`), `TG38-R1-M2` (strict clean-string & canonical lowercase UUID validation in `load_normalization_cases`), and `TG38-R1-L1` (`ensure_ascii=True`, duplicate-version rejection, integer `mismatch_count`, `narrowedAmbiguousTerms` in `compare_versions`, Unicode NBSP `\u00a0` cases).
+- **Canonical 9-File Non-Markdown `raw_digest` SHA-256:** `9e57bda4edc393d8a4354ba302f612c2f783b83b71e16923d3a10a5c326b8885`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `eval/taxonomy/tests/test_taxonomy.py` (`5/5`), `TG-038/verify.py` (`100%` accuracy / `0` false mappings on `120` cases; `demo-1` `10.53%` -> `mvp-1` `43.16%` -> `eval-1` `100.00%`), `verify_cr002.py`, `test_scheduler.py`, CI-parity Gitleaks (`0` leaks across `4.88 MB`).
+- **Current Status:** Submitted to isolated reviewer `cd79b275-b4ac-4b92-b525-6f74f7643a6f` for Round 2 `SEC-STD-001` audit. [Implementation report](tasks/TG-038/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-038/REVIEW-REPORT.md)
+
+---
+
+## TG-038 v0.1.0 READY_FOR_REVIEW — Round 1 (Phase 6 `M6.1` 2/3 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-038-skill-taxonomy` from `TG-037 v0.2.1 ACCEPTED` commit `154aafa657a8281edb04918c3dc749203563fbbe`.
+- **Scope Delivered:** Immutable `eval-1.json` (`80` canonical skills, `252` normalized keys, `nonDestructiveSuperset` of `demo-1`/`mvp-1`, exact documented ambiguity set `{"spring", "orm", "e2e"}`), pure-stdlib `TG-007` normalizer (`eval/taxonomy/normalizer.py`), `120`-case curated normalization benchmark (`demo-1` `9.47%` -> `mvp-1` `41.05%` -> `eval-1` `100.00%` mapped coverage, `0` false mappings across all 3 versions), atomic `--output-json` CLI, `5/5` unit/security tests, and AST-enforced `TG-038/verify.py`. `backend/` (`demo-1.json`/`mvp-1.json`/`V1`–`V8`), `frontend/`, and `fixtures/synthetic/` 100% untouched.
+- **Canonical 9-File Non-Markdown `raw_digest` SHA-256:** `1117449ac9837963cc2b57b9d74d5873b3a4ecedfa252b86a46a3d891099a0ae`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `eval/taxonomy/tests/test_taxonomy.py` (`5/5`), `TG-038/verify.py` (chaining `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, CI-parity Gitleaks (`0` leaks across `4.88 MB`).
+- **Current Status:** Submitted to a fresh isolated read-only `research` subagent for independent Round 1 `SEC-STD-001` audit. Accepted progress remains `37/58` (`Phase 6 1/7`, `M6.1 1/3`) pending `REVIEW_PASS` and local commit. [Task brief](tasks/TG-038/TASK-BRIEF.md) · [Implementation report](tasks/TG-038/IMPLEMENTATION-REPORT.md)
+
+---
+
 ## TG-037 v0.2.1 ACCEPTED — 37/58 (Phase 6 `M6.1` 1/3 · PO Option 2 Active → `TG-038`)
 
 - **Branch / Parent:** `feature/TG-037-synthetic-data-generator` (parent `a689cc15eead751bc1eb74ccfaeb2828a9fcecb2`).
