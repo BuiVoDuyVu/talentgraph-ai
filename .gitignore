@@ -45,3 +45,6 @@ tmp/
 
 # Local quarantine folder for old runtime artifacts awaiting manual review.
 _to_review/
+
+# Generated Phase 6 synthetic datasets and temporary evaluation outputs.
+/eval/out/

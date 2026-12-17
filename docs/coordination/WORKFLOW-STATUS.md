@@ -2,6 +2,46 @@
 
 2026-12-17 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-037 v0.2.1 ACCEPTED — 37/58 (Phase 6 `M6.1` 1/3 · PO Option 2 Active → `TG-038`)
+
+- **Branch / Parent:** `feature/TG-037-synthetic-data-generator` (parent `a689cc15eead751bc1eb74ccfaeb2828a9fcecb2`).
+- **Independent Round 3 Verdict (`c25b2559-5bf9-4a3c-aa3b-6a44ecd6312c`):** **`REVIEW_PASS`** on exact 10-file SHA-256 `raw_digest` `55ac7aaf96f83bf92bc09e9241e6e46d4dfec07109c931c8506756c73e75f0a1` (`8/8` cumulative findings closed, `0` open findings, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `TG-037/verify.py` (`6/6` tests + AST allowlist + full on-disk determinism + `TG-036/verify.py` + `verify_cr002.py`), `test_scheduler.py`, full-scale `10k/1k/300` double-run (`4.77s`/`4.15s`, byte-identical `bundleSha256 = 8c0188d8...`), `506/506` Maven unit (`0` CI warnings, NFR-08 PASS), `75/75` Vitest + `format:check`/`lint`/`typecheck`/`vite build`, Compose config, Trivy (`0` HIGH/CRITICAL), Gitleaks (`0` leaks). `backend/`, `frontend/`, `fixtures/synthetic/`, `V1`–`V8`, 6 frozen Phase 1 docs, and 4 archives untouched.
+- **Progress:** **`37/58` ACCEPTED** (**Phase 6 `1/7`**, **`M6.1 1/3`**; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-037 v0.2.1` locally, create & checkout `feature/TG-038-skill-taxonomy`, and deliver `TG-038` Skill Taxonomy (`M6.1` 2/3 — versioned synonyms, ambiguity rules, and reproducible normalization coverage & evidence). [Independent review](tasks/TG-037/REVIEW-REPORT.md) · [Implementation report](tasks/TG-037/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-037 v0.2.1 READY_FOR_REVIEW — Round 3 (Phase 6 `M6.1` 1/3 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-037-synthetic-data-generator` from `TG-036 v0.2.1 ACCEPTED` commit `a689cc15eead751bc1eb74ccfaeb2828a9fcecb2`.
+- **Round 2 Remediations (`2/2` Fixed):** Closed `TG37-R2-L1` (rejected `Path("   ")` / `"   "`, wrapped `Path(config.output_dir).resolve()`, aligned `STUFFING_BUZZWORDS` `"linux"` verbatim, added regression tests) and `TG37-R2-L2` (narrowed `TG-037/verify.py` exclusion strictly to top-level `eval/out/`, blocked `from os import *`/process calls and alias-independent `FORBIDDEN_OS_ATTRS` AST calls).
+- **Canonical 10-File Non-Markdown `raw_digest` SHA-256:** `55ac7aaf96f83bf92bc09e9241e6e46d4dfec07109c931c8506756c73e75f0a1`.
+- **Verified Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `TG-037/verify.py` (`6/6` tests), `verify_cr002.py`, `test_scheduler.py`, full-scale `10k/1k` double-run (`4.77s`/`4.15s`, byte-identical `bundleSha256 = 8c0188d8...`), CI-parity Gitleaks (`0` leaks across `4.80 MB`), untouched `backend/` (`506/506` unit) & `frontend/` (`75/75` Vitest).
+- **Current Status:** Submitted to isolated reviewer `c25b2559-5bf9-4a3c-aa3b-6a44ecd6312c` for Round 3 `SEC-STD-001` `REVIEW_PASS`. [Implementation report](tasks/TG-037/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-037/REVIEW-REPORT.md)
+
+---
+
+## TG-037 v0.2.0 READY_FOR_REVIEW — Round 2 (Phase 6 `M6.1` 1/3 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-037-synthetic-data-generator` from `TG-036 v0.2.1 ACCEPTED` commit `a689cc15eead751bc1eb74ccfaeb2828a9fcecb2`.
+- **Round 1 Remediations (`6/6` Fixed):** Closed `TG37-R1-H1` (symlink + Windows junction checks on `output_dir`/ancestors/`OUTPUT_FILENAMES`, repo containment locked to `eval/out/`, empty-path rejection, `ExitStack` + temp staging + atomic `os.replace()`), `TG37-R1-H2` (strict `V7` `screening_status` enum + `expectedReasonCode` + 100% `300/300` `Stage1CvQualityGate.java` & `SimHash64.java <= 6` parity), `TG37-R1-M1` (bounded 4 MiB read + strict JSON/UUID/control-char/immutability in `taxonomy.py`), `TG37-R1-M2` (hardened `hygiene.py` matching `PiiRedactor.java` + `taxonomy.version` check), `TG37-R1-M3` (`TG-036/verify.py` + `fixtures/synthetic/` + `ast.parse()` stdlib allowlist + full on-disk hash checks in `TG-037/verify.py`), and `TG37-R1-L1` (clean CLI, `cohort_concise_style`, expanded `6/6` test suite).
+- **Canonical 10-File Non-Markdown `raw_digest` SHA-256:** `2f9a366c0fb5fe9595621fa0c357159d5bc8489fffe9a8b26864465e97a9b27a`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `eval/synthetic/tests/test_generator.py` (`6/6`), `TG-037/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, full-scale `10k/1k` double-run (`4.98s`/`4.32s`, byte-identical `bundleSha256 = 502792ff...`), `75/75` Vitest + `format:check`/`lint`/`typecheck`/`vite build`, `506/506` Maven unit (`0` CI warnings, NFR-08 PASS), Compose config, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `541` files / `4.79 MB`).
+- **Current Status:** Submitted to isolated reviewer `c25b2559-5bf9-4a3c-aa3b-6a44ecd6312c` for Round 2 `SEC-STD-001` audit. [Implementation report](tasks/TG-037/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-037/REVIEW-REPORT.md)
+
+---
+
+## TG-037 v0.1.0 READY_FOR_REVIEW — Round 1 (Phase 6 `M6.1` 1/3 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-037-synthetic-data-generator` from `TG-036 v0.2.1 ACCEPTED` commit `a689cc15eead751bc1eb74ccfaeb2828a9fcecb2`.
+- **Scope Delivered:** Pure-stdlib offline reproducible synthetic data generator (`eval/synthetic/`) generating `10,000` profiles (`V2` + `mvp-1`), `1,000` jobs (`V3` + `mvp-1`), `100` companies, isolated `eval_sidecar.jsonl` (`calibration`/`held_out` + 4 fairness cohorts), and `300` labeled `FR-33` CV screening samples across all 15 categories (`0` split leakage) with SHA-256 `manifest.json` (`10k/1k` double-run byte-identical `bundleSha256 = bfc02294...` in `5.05s`/`4.18s`). `backend/` (`V1`–`V8`) and `frontend/` 100% untouched.
+- **Canonical 10-File Non-Markdown `raw_digest` SHA-256:** `6d34f397c23cad3090a6734f041eb9cd34afc8caf08eea1e84fee42f5bc24ef1`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `eval/synthetic/tests/test_generator.py` (`4/4`), `TG-037/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `75/75` Vitest + `format:check`/`lint`/`typecheck`/`vite build`, `506/506` Maven unit (`0` CI warnings, NFR-08 PASS), Compose config, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `4.77 MB`).
+- **Current Status:** Submitted to a fresh isolated read-only `research` subagent for independent Round 1 `SEC-STD-001` audit. Accepted progress remains `36/58` (`Phase 5 7/7 COMPLETE`, `Phase 6 0/7`) pending `REVIEW_PASS` and local commit. [Task brief](tasks/TG-037/TASK-BRIEF.md) · [Implementation report](tasks/TG-037/IMPLEMENTATION-REPORT.md)
+
+---
+
 ## TG-036 v0.2.1 ACCEPTED — 36/58 (Phase 5 COMPLETE — MVP Gate PASSED · PO Option 2 Active → Phase 6 `TG-037`)
 
 - **Branch / Parent:** `feature/TG-036-job-recommendation-ui-demo-4` (parent `429174158d0d988dc3cba1e490fa08c0a45e76dc`).

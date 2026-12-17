@@ -59,6 +59,8 @@ TG-035 v0.1.0 received delegated technical acceptance on 2026-12-17 after isolat
 
 TG-036 v0.2.1 received delegated technical acceptance on 2026-12-17 after isolated Round 3 REVIEW_PASS (`8/8` `SEC-STD-001` PASS) and host-verified Live MVP Demo #4 under PO Option 2. Accepted progress is **36/58**, **Phase 5 7/7 COMPLETE**, and **M5.2 3/3 COMPLETE (MVP Gate PASSED)**. Live MVP Demo #4 on disposable Docker Compose `tg036demo` verified `project_budget (cap_usd = 20.000000)` and `cost_entry = 0` (`USD 0.00`) under mock AI with paid dispatch disabled. Incremental spend, cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-036 independent review](coordination/tasks/TG-036/REVIEW-REPORT.md) · [Demo #4 evidence](coordination/tasks/TG-036/DEMO-4-EVIDENCE.md)
 
+TG-037 v0.2.1 received delegated technical acceptance on 2026-12-17 after isolated Round 3 REVIEW_PASS (`8/8` `SEC-STD-001` PASS) under PO Option 2. Accepted progress is **37/58**, **Phase 6 1/7**, and **M6.1 1/3**. Full-scale `10,000`-profile / `1,000`-job / `300`-CV synthetic generation ran strictly offline in pure Python stdlib with zero network or paid AI calls. Incremental spend, cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-037 independent review](coordination/tasks/TG-037/REVIEW-REPORT.md)
+
 ## 2026-12-01 — TG-016 v0.1.0
 
 Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.
