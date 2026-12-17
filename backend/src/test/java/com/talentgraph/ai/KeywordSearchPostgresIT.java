@@ -154,11 +154,17 @@ class KeywordSearchPostgresIT {
         assertThat(all.at("/items/0/description").asText()).contains(KEYWORD);
         assertThat(all.at("/items/0/companyId").asText()).isEqualTo(SITE.toString());
         assertMode(result(search(JOBS, candidate, KEYWORD)), "KEYWORD_FALLBACK", true);
-        assertMode(
-            result(search(JOBS, candidate, KEYWORD).param("mode", "SEMANTIC_ONLY")),
-            "KEYWORD_FALLBACK",
-            true
+        var semantic = result(
+            search(JOBS, candidate, KEYWORD)
+                .param("mode", "SEMANTIC_ONLY")
+                .param("skills", SKILL_A.toString(), SKILL_B.toString())
         );
+        assertThat(semantic.path("retrievalMode").asText()).isEqualTo("SEMANTIC_ONLY");
+        assertThat(semantic.path("degraded").asBoolean()).isFalse();
+        assertThat(semantic.path("degradedReason").isNull()).isTrue();
+        assertThat(semantic.path("scoringVersion").asText()).isEqualTo("semantic-cosine-1");
+        assertThat(semantic.path("modelVersion").asText()).isEqualTo(MOCK_EMBEDDING_SPACE);
+        assertThat(ids(semantic, "jobId")).isEmpty();
         assertThat(
             ids(result(search(JOBS, candidate, null).param("skills", SKILL_A.toString())), "jobId")
         ).containsExactly(JOB_TIE_A, JOB_TIE_B, JOB_TOP);
@@ -394,12 +400,21 @@ class KeywordSearchPostgresIT {
         setOptIn(candidate, 0, true);
         String route = profiles(SITE);
         var before = projection(id);
+        UUID document = profileDocument(id);
+        assertThat(materialization.materialize(document).outcome()).isEqualTo(CREATED);
+        var semanticBefore = result(search(route, recruiter, KEYWORD).param("mode", "SEMANTIC_ONLY"));
+        assertThat(semanticBefore.path("retrievalMode").asText()).isEqualTo("SEMANTIC_ONLY");
+        assertThat(ids(semanticBefore, "profileId")).containsExactly(id);
         putPrivateFacts(candidate);
         var after = projection(id);
         assertThat(after.authorizedText()).isEqualTo(before.authorizedText());
         assertThat(after.ftsVector()).isEqualTo(before.ftsVector());
         assertThat(after.contentHash()).isEqualTo(before.contentHash());
         assertThat(after.sourceRevision()).isEqualTo(5L);
+        assertThat(materialization.materialize(document).outcome()).isEqualTo(REUSED);
+        assertThat(result(search(route, recruiter, KEYWORD).param("mode", "SEMANTIC_ONLY"))).isEqualTo(
+            semanticBefore
+        );
         assertThat(ids(result(search(route, recruiter, "privatejasmine")), "profileId")).isEmpty();
         JsonNode visible = result(search(route, recruiter, KEYWORD));
         assertThat(ids(visible, "profileId")).containsExactly(id);
@@ -407,8 +422,16 @@ class KeywordSearchPostgresIT {
         assertThat(
             ids(result(search(route, recruiter, null).param("skills", MISSING_SKILL.toString())), "profileId")
         ).isEmpty();
-        setOptIn(candidate, exerciseSupportedSkillMutation(candidate, recruiter, id, route), false);
+        long revision = exerciseSupportedSkillMutation(candidate, recruiter, id, route);
+        assertThat(materialization.materialize(document).outcome()).isEqualTo(CREATED);
+        assertThat(
+            ids(result(search(route, recruiter, KEYWORD).param("mode", "SEMANTIC_ONLY")), "profileId")
+        ).containsExactly(id);
+        setOptIn(candidate, revision, false);
         assertThat(ids(result(search(route, recruiter, KEYWORD)), "profileId")).isEmpty();
+        assertThat(
+            ids(result(search(route, recruiter, KEYWORD).param("mode", "SEMANTIC_ONLY")), "profileId")
+        ).isEmpty();
     }
 
     @Test

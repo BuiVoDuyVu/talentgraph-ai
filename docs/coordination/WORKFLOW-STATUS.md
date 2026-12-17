@@ -2,6 +2,44 @@
 
 2026-12-17 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-032 v0.2.0 ACCEPTED — 32/58 (PO Option 2 Temporary Delegation Active → `TG-033`)
+
+- **Branch / Parent:** `feature/TG-032-semantic-search` (parent `3f921ed6cee305aee861ec81e6416990e5998db0`).
+- **Independent Round 2 Verdict (`1351a547-1d12-4f2e-af01-3acee3fed946`):** **`REVIEW_PASS`** on exact 17-file SHA-256 `raw_digest` `bd874c2f97b35414eee94b660ecf1fca3903ad21b781495f27ac49eaa5e07904` (`4/4` Round 1 findings verified `CLOSED`, `0` open findings, `0` regressions, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Live Gates (`USD 0.00 / USD 20.00`):** `452/452` Maven unit (`0` CI warnings, NFR-08 PASS), `102/102` live PostgreSQL 18 + `pgvector` IT (`0` CI warnings, NFR-08 PASS), `69/69` Vitest (`15/15` files) + `format:check`/`lint`/`typecheck`/`vite build`, `TG-032/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), Gitleaks (`0` leaks). `V1`–`V8`, `RoutePolicy.java`, `frontend/`, 6 frozen Phase 1 docs, and 4 archives untouched.
+- **Progress:** `32/58` ACCEPTED (`Phase 5` `3/7`, `M5.1` `3/4`; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-032 v0.2.0` locally, create & checkout `feature/TG-033-hybrid-search-rrf`, and continue Phase 5 (`TG-033` Hybrid Search & RRF) autonomously under PO Option 2 until Codex quota resets. [Independent review](tasks/TG-032/REVIEW-REPORT.md) · [Implementation report](tasks/TG-032/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-032 v0.2.0 READY_FOR_REVIEW — Round 2 (PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-032-semantic-search` at parent `3f921ed6cee305aee861ec81e6416990e5998db0` (`TG-031 v0.2.0 ACCEPTED`).
+- **Operating Mode:** Codex completed `TG-032 v0.1.0` implementation and `@DirtiesContext(AFTER_CLASS)` before hitting its weekly usage limit. Under PO's standing **Option 2** delegation (no paid API key switch), Antigravity verified `v0.1.0`, conducted Round 1 independent `SEC-STD-001` review via isolated read-only `research` subagent `1351a547-1d12-4f2e-af01-3acee3fed946` (`CHANGES_REQUESTED`: `0` CRITICAL, `0` HIGH, `1` MEDIUM, `3` LOW), remediated all four findings (`TG32-R1-M1`, `TG32-R1-L1`..`TG32-R1-L3`, including live `pgvector` self-cosine `(e.vec <=> e.vec)` float32-norm validation), and re-ran the full live gate suite.
+- **Canonical 17-File Non-Markdown `raw_digest` SHA-256:** `bd874c2f97b35414eee94b660ecf1fca3903ad21b781495f27ac49eaa5e07904`.
+- **Verified Live Gates (`2026-12-17`, `USD 0.00 / USD 20.00`, `AI_PROVIDER_MODE=mock`, `AI_PAID_DISPATCH_ENABLED=false`):**
+  - Maven unit: **`452/452` PASS** (`0` CI warnings, NFR-08 PASS).
+  - Live PostgreSQL 18 + `pgvector` IT (`V1`–`V8`): **`102/102` PASS** (`0` CI warnings, NFR-08 PASS).
+  - Frontend `format:check`, `lint`, `typecheck`, **`69/69` Vitest (`15/15` files)**, `vite build`: ALL PASS.
+  - Governance & security: `TG-032/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `489` files / `4.23 MB`): ALL PASS.
+  - Baselines untouched: `V1`–`V8`, 6 frozen Phase 1 docs, 4 Phase 1 archives, `RoutePolicy.java`, `frontend/`, 7-module DAG.
+- **Current Status:** Submitted to isolated reviewer `1351a547-1d12-4f2e-af01-3acee3fed946` for Round 2 independent `SEC-STD-001` audit. Accepted progress remains `31/58` (Phase 5 `2/7`, `M5.1` `2/4`) pending `REVIEW_PASS` and local commit. [Implementation report](tasks/TG-032/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-032/REVIEW-REPORT.md)
+
+---
+
+## TG-032 Task Brief v1.0.0 Published — Execution & DB Slot Handed to Codex (`31/58`, Phase 5 `3/7` → `TG-032`)
+
+- **Branch / Parent:** `feature/TG-032-semantic-search` from `TG-031 v0.2.0 ACCEPTED` commit `3f921ed6cee305aee861ec81e6416990e5998db0` (accepted progress `31/58`, Phase 5 `2/7`, `M5.1` `2/4`, cumulative spend `USD 0.00`, `V1`–`V8` applied, `USD 20.00` ceiling active, `SEC-STD-001` mandatory).
+- **Specification Published by Antigravity:** [TG-032 Task Brief v1.0.0](tasks/TG-032/TASK-BRIEF.md) — Semantic Search (`pgvector` Exact Cosine Retrieval, Compatible Vector Enforcement & Transparent Fallback; `FR-12`, `FR-20`, `AC-12a/b`, `AC-20a/b`, `TG-005`, `TG-006`, `TG-007`, `ADR-010`, `SEC-STD-001`).
+- **Key Implementation Contracts for Codex:**
+  1. **Zero Module Cycles, Zero New Migrations, Zero New Routes & Zero Frontend Changes:** Keep `V1`–`V8`, `RoutePolicy.java`, and `frontend/` byte-identical to `3f921ed`. Keep `discovery -> [identity, shared]`, `aiusage -> [shared]`, `shared -> []`. Public browse `GET /api/v1/jobs` stays strictly keyword-only (zero embeddings/AI).
+  2. **AuthZ-First & Transaction-Free Query Embedding:** On `mode=SEMANTIC_ONLY`, validate filters, live scope (`hasLiveProfile` / `requireActiveCompanyMember`), and HMAC cursor BEFORE invoking `EmbeddingProviderPort.embed(...)`. Assert `!TransactionSynchronizationManager.isActualTransactionActive()` during embedding, redact query via `ProjectionText.searchable(...)`, use fresh random opaque `UUID.randomUUID() + ":1"` key, validate via `EmbeddingVectorCodec`, and use zero cross-request query cache (`TG-046`). When `query == null`, make `0` provider calls and order compatible-vector rows by `id ASC`.
+  3. **Exact `pgvector <=>` Retrieval & Visibility Recheck (`REPEATABLE_READ`):** Re-verify live authorization/eligibility inside `REPEATABLE_READ`, inner-join compatible `embedding` (`model_version`, `dimensions`, `content_hash = sd.content_hash`, `vector_dims`, `vector_norm > 0`, `<> 'NaN'::float8`), compute `ROUND(GREATEST(0.0, LEAST(2.0, (e.vec <=> q.vec)))::numeric, 6)`, order `cosine_distance ASC, id ASC` with exact keyset predicate and model-space-bound HMAC cursor, returning `retrievalMode = "SEMANTIC_ONLY"`, `degraded = false`, `degradedReason = null`, `scoringVersion = "semantic-cosine-1"`, `modelVersion = activeModelSpace`.
+  4. **Transparent Fallback & Dual Outage:** Any semantic failure on `SEMANTIC_ONLY` degrades to authorized `200 KEYWORD_FALLBACK` (`degraded = true`, `degradedReason = "SEMANTIC_UNAVAILABLE"`, `scoringVersion = "keyword-fts-1"`, `modelVersion = null`; incompatible semantic cursors rejected `400 INVALID_CURSOR`). Healthy `SEMANTIC_ONLY` does NOT require keyword availability; dual outage returns redacted `503 SEARCH_UNAVAILABLE` (`retryable = true`, single `Cache-Control: no-store`). `HYBRID` stays on `KEYWORD_FALLBACK` until `TG-033`.
+  5. **Verifier & Gates:** Add `docs/coordination/tasks/TG-032/verify.py` (100% ASCII, typed, `< 30`-line functions, chaining `TG-031/verify.py`, checking `V1`–`V8`/`RoutePolicy.java`/`frontend/` vs `3f921ed`, 7-module DAG, `TG-032` artifacts, and zero embedding/`<=>` references in `CompanyAndJobService.java`), unit + live PostgreSQL 18/`pgvector` ITs, run all gates (`0` CI warnings, NFR-08 PASS, `USD 0.00`), publish `docs/coordination/tasks/TG-032/IMPLEMENTATION-REPORT.md` (with `raw_digest` SHA-256), and return execution/DB slot as **`TG-032 v0.1.0 READY_FOR_REVIEW`** before local commit.
+
+---
+
 ## TG-031 v0.2.0 ACCEPTED — 31/58
 
 On 2026-12-17, delegated technical acceptance for `TG-031 v0.2.0` was recorded and committed locally on `feature/TG-031-embedding-generation` (recovering cleanly after a transient Codex client stream disconnect interrupted Codex's commit turn) on the exact independently reviewed 21-file SHA-256 `raw_digest` fingerprint `4ac61f6663ca0c1c4b390f78f8d891030755b41ac71c259a7c9ef97e99cbeb3a`. All three Round 1 findings were closed, all eight SEC-STD-001 dimensions passed, and independent verification passed 423/423 Maven unit tests, 89/89 live PostgreSQL 18/`pgvector` integration tests, and 69/69 Vitest tests with zero CI warnings, zero Gitleaks leaks, and zero Trivy HIGH/CRITICAL findings. [Independent review](tasks/TG-031/REVIEW-REPORT.md) · [Implementation report](tasks/TG-031/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)

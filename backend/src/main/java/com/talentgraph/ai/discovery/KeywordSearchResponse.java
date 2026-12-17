@@ -24,4 +24,21 @@ record KeywordSearchResponse<T>(
             new PageMeta(filters.limit(), nextCursor != null, nextCursor)
         );
     }
+
+    static <T> KeywordSearchResponse<T> semantic(
+        SearchFilters filters,
+        String modelSpace,
+        List<T> items,
+        String nextCursor
+    ) {
+        return new KeywordSearchResponse<>(
+            "SEMANTIC_ONLY",
+            false,
+            null,
+            "semantic-cosine-1",
+            modelSpace,
+            items,
+            new PageMeta(filters.limit(), nextCursor != null, nextCursor)
+        );
+    }
 }

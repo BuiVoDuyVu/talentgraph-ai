@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.talentgraph.ai.administration.AdministrationService;
 import com.talentgraph.ai.discovery.EmbeddingMaterializationService;
@@ -536,12 +537,18 @@ class ProfilesAndAdminIT {
             assertThat(attachSearchVector(profileId)).isEqualTo(docId);
             String oldHash = documentHash(docId);
             expectProfileHits(companyId, recruiter.token(), "Finchboat Docker", 1);
+            assertThat(
+                semanticProfile(companyId, recruiter.token(), "Finchboat Docker", profileId)
+            ).hasValueSatisfying(item -> assertThat(item.path("skills").toString()).contains("Docker"));
 
             send(
                 delete("/api/v1/resumes/" + resumeId).header("Authorization", "Bearer " + candidate.token())
             ).andExpect(status().isAccepted());
             expectProfileHits(companyId, recruiter.token(), "Finchboat Docker", 0);
             expectProfileHits(companyId, recruiter.token(), "Finchboat Kubernetes", 1);
+            assertThat(
+                semanticProfile(companyId, recruiter.token(), "Finchboat Docker", profileId)
+            ).isEmpty();
             assertThat(
                 db.queryForObject(
                     "SELECT source_revision FROM search_document WHERE id = ?",
@@ -565,6 +572,11 @@ class ProfilesAndAdminIT {
                     docId
                 )
             ).isEqualTo(documentHash(docId));
+            assertThat(
+                semanticProfile(companyId, recruiter.token(), "Finchboat Kubernetes", profileId)
+            ).hasValueSatisfying(item ->
+                assertThat(item.path("skills").toString()).contains("Kubernetes").doesNotContain("Docker")
+            );
         } finally {
             db.update("DELETE FROM membership WHERE company_id = ?", companyId);
             db.update("DELETE FROM company WHERE id = ?", companyId);
@@ -576,15 +588,20 @@ class ProfilesAndAdminIT {
     @Test
     void profileDeletionRevokesMaterializedEmbeddingInTheRequestTransaction() throws Exception {
         var candidate = createAndSignIn("embedding-profile-delete", "CANDIDATE");
+        var recruiter = createAndSignIn("embedding-deletion-reader", "RECRUITER");
         UUID profileId = provenance.seedVerifiedSyntheticProfile(
             candidate.accountId(),
             "Synthetic Cleanup Engineer",
             "Da Nang",
             "MID"
         );
+        UUID company = linkSearchCompany(recruiter.accountId());
         try {
             optInFromRevisionZero(candidate.token());
             UUID document = materializeProfile(profileId);
+            assertThat(
+                semanticProfile(company, recruiter.token(), "Synthetic Cleanup Engineer", profileId)
+            ).isPresent();
             send(
                 delete("/api/v1/profile")
                     .header("Authorization", "Bearer " + candidate.token())
@@ -607,7 +624,12 @@ class ProfilesAndAdminIT {
             assertThat(embeddingMaterialization.materialize(document).outcome()).isEqualTo(
                 STALE_OR_INELIGIBLE
             );
+            assertThat(
+                semanticProfile(company, recruiter.token(), "Synthetic Cleanup Engineer", profileId)
+            ).isEmpty();
         } finally {
+            db.update("DELETE FROM membership WHERE company_id = ?", company);
+            db.update("DELETE FROM company WHERE id = ?", company);
             resetRevocationFixture();
         }
     }
@@ -677,6 +699,25 @@ class ProfilesAndAdminIT {
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items.length()").value(count));
+    }
+
+    private Optional<JsonNode> semanticProfile(UUID company, String token, String query, UUID profile)
+        throws Exception {
+        var response = send(
+            get("/api/v1/companies/" + company + "/search/profiles")
+                .header("Authorization", "Bearer " + token)
+                .param("mode", "SEMANTIC_ONLY")
+                .param("query", query)
+        )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.retrievalMode").value("SEMANTIC_ONLY"))
+            .andReturn()
+            .getResponse();
+        assertThat(response.getHeaders("Cache-Control")).containsExactly("no-store");
+        for (JsonNode item : json.readTree(response.getContentAsByteArray()).path("items")) {
+            if (profile.toString().equals(item.path("profileId").asText())) return Optional.of(item);
+        }
+        return Optional.empty();
     }
 
     @ParameterizedTest

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.talentgraph.ai.identity.ActorRole;
 import com.talentgraph.ai.identity.ActorView;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
+import com.talentgraph.ai.identity.LiveSessionReader;
 import com.talentgraph.ai.shared.api.GlobalExceptionHandler;
 import com.talentgraph.ai.shared.api.KeysetCursor;
 import com.talentgraph.ai.shared.ports.CompanyScopeAuthorizer;
@@ -49,9 +50,12 @@ class KeywordSearchServiceTest {
         factory.addBean("transactionManager", manager);
         var service = new KeywordSearchService(
             repository,
+            mock(JdbcSemanticSearchRepository.class),
             mock(CompanyScopeAuthorizer.class),
             mock(ProfileProjectionReader.class),
-            mock(KeysetCursor.class),
+            mock(LiveSessionReader.class),
+            new SearchCursor(mock(KeysetCursor.class)),
+            mock(SemanticQueryEmbedding.class),
             factory.getBeanProvider(PlatformTransactionManager.class)
         );
         MockMvcBuilders.standaloneSetup(
