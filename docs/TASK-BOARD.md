@@ -1,6 +1,6 @@
 # Task board
 
-Snapshot on 2026-12-15. Full Autonomous Development — Final Acceptance Only. Accepted 30/58, Phase 5 1/7, M5.1 1/4, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-17. Full Autonomous Development — Final Acceptance Only. Accepted 31/58, Phase 5 2/7, M5.1 2/4, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
@@ -8,7 +8,9 @@ CR-002 v0.2.0 received delegated technical acceptance on 2026-12-10 after indepe
 
 TG-029 v0.2.0 received delegated technical acceptance on 2026-12-11 after Antigravity's Round 2 SEC-STD-001 REVIEW_PASS and independently verified Live Phase 4 Demo #3. Cumulative spend is USD 0.00. [TG-029 review](coordination/tasks/TG-029/REVIEW-REPORT.md) · [Demo #3 evidence](coordination/tasks/TG-029/DEMO-3-EVIDENCE.md)
 
-TG-030 v0.2.0 Keyword Search Baseline is ACCEPTED after Antigravity's independent Round 2 SEC-STD-001 REVIEW_PASS. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. TG-031 Embedding Generation is next and awaits its task brief. [TG-030 independent review](coordination/tasks/TG-030/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-030/IMPLEMENTATION-REPORT.md)
+TG-030 v0.2.0 Keyword Search Baseline is ACCEPTED after Antigravity's independent Round 2 SEC-STD-001 REVIEW_PASS. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-030 independent review](coordination/tasks/TG-030/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-030/IMPLEMENTATION-REPORT.md)
+
+TG-031 v0.2.0 Embedding Generation is ACCEPTED after Antigravity's independent Round 2 SEC-STD-001 REVIEW_PASS. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-031 independent review](coordination/tasks/TG-031/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-031/IMPLEMENTATION-REPORT.md)
 
 ## TG-005 Database Design and ERD
 
@@ -106,7 +108,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | Milestone | ID | Task | Status |
 |---|---|---|---|
 | M5.1 | TG-030 | Keyword Search Baseline | ACCEPTED |
-| M5.1 | TG-031 | Embedding Generation | PLANNED |
+| M5.1 | TG-031 | Embedding Generation | ACCEPTED |
 | M5.1 | TG-032 | Semantic Search | PLANNED |
 | M5.1 | TG-033 | Hybrid Search & RRF | PLANNED |
 | M5.2 | TG-034 | Matching Engine | PLANNED |

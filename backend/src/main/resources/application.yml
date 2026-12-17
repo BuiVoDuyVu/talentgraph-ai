@@ -71,6 +71,10 @@ app:
     lease-seconds: ${PROCESSING_LEASE_SECONDS:120}
     max-attempts: ${PROCESSING_MAX_ATTEMPTS:3}
     batch-size: ${PROCESSING_BATCH_SIZE:2}
+  embedding:
+    scheduler-enabled: ${EMBEDDING_SCHEDULER_ENABLED:true}
+    poll-interval-ms: ${EMBEDDING_POLL_INTERVAL_MS:5000}
+    batch-size: ${EMBEDDING_BATCH_SIZE:10}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   taxonomy:

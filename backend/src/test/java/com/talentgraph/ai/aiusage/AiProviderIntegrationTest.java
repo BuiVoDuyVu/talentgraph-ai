@@ -351,6 +351,7 @@ class AiProviderIntegrationTest {
         try (TieredAiProviderGateway gateway = buildMockGateway()) {
             String activeSpace = gateway.activeEmbeddingModelSpace();
             assertThat(activeSpace).isEqualTo("mock:hash-1536:v1:1536");
+            assertThat(gateway.activeEmbeddingDimensions()).isEqualTo(1536);
 
             EmbeddingResponse singleResp = gateway.embed(
                 new EmbeddingRequest("Java", activeSpace, 1536, true, true, null)
@@ -1215,14 +1216,33 @@ class AiProviderIntegrationTest {
         );
     }
 
+    @Test
+    void exposesTheConfiguredModelSpaceAndEmbeddingDimensions() {
+        int dimensions = 32;
+        try (TieredAiProviderGateway gateway = buildMockGateway(dimensions)) {
+            String modelSpace = gateway.activeEmbeddingModelSpace();
+            assertThat(modelSpace).isEqualTo("mock:hash-1536:v1:32");
+            assertThat(gateway.activeEmbeddingDimensions()).isEqualTo(dimensions);
+            var response = gateway.embed(
+                new EmbeddingRequest("Java", modelSpace, dimensions, true, true, null)
+            );
+            assertThat(response.success()).isTrue();
+            assertThat(response.vector()).hasSize(dimensions);
+        }
+    }
+
     private TieredAiProviderGateway buildMockGateway() {
+        return buildMockGateway(1536);
+    }
+
+    private TieredAiProviderGateway buildMockGateway(int dimensions) {
         AiBudgetProperties budget = new AiBudgetProperties(
             "mock",
             false,
             new BigDecimal("20.000000"),
             "gpt-4o-mini",
             "text-embedding-3-small",
-            1536
+            dimensions
         );
         AiProviderProperties props = new AiProviderProperties(
             "https://api.openai.com",

@@ -1,8 +1,15 @@
 package com.talentgraph.ai;
 
+import static com.talentgraph.ai.discovery.EmbeddingMaterializationService.Outcome.CREATED;
+import static com.talentgraph.ai.discovery.EmbeddingMaterializationService.Outcome.GATE_DENIED;
+import static com.talentgraph.ai.discovery.EmbeddingMaterializationService.Outcome.REUSED;
+import static com.talentgraph.ai.discovery.EmbeddingMaterializationService.Outcome.TRANSIENT_FAILURE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -13,10 +20,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.talentgraph.ai.aiusage.provider.TieredAiProviderGateway;
 import com.talentgraph.ai.discovery.DiscoveryProjectionPort;
+import com.talentgraph.ai.discovery.EmbeddingMaterializationService;
 import com.talentgraph.ai.discovery.ProfileProjectionPort;
 import com.talentgraph.ai.identity.AdminPopulationGuard;
 import com.talentgraph.ai.profiles.SyntheticProfileProvenance;
+import com.talentgraph.ai.shared.ports.EmbeddingProviderPort.EmbeddingRequest;
+import com.talentgraph.ai.shared.ports.EmbeddingProviderPort.EmbeddingResponse;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +39,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +71,7 @@ class KeywordSearchPostgresIT {
     private static final String CONTACT_EMAIL = "demo@example.invalid";
     private static final String WILDCARD_LOCATION = "Studio %_\\ East";
     private static final String PLAIN_LOCATION = "Studio AX\\ East";
+    private static final String MOCK_EMBEDDING_SPACE = "mock:hash-1536:v1:1536";
     private static final UUID SITE = fixtureId(1);
     private static final UUID OTHER_SITE = fixtureId(2);
     private static final UUID DISABLED_SITE = fixtureId(3);
@@ -89,8 +103,14 @@ class KeywordSearchPostgresIT {
     @Autowired
     Flyway flyway;
 
+    @Autowired
+    EmbeddingMaterializationService materialization;
+
     @MockitoSpyBean
     ProfileProjectionPort profileSkills;
+
+    @MockitoSpyBean
+    TieredAiProviderGateway embeddingProvider;
 
     private final List<UUID> accountIds = new ArrayList<>();
     private final List<UUID> companyIds = new ArrayList<>();
@@ -215,6 +235,9 @@ class KeywordSearchPostgresIT {
     @Test
     void closesSuppressesAndDisablesJobsThroughGovernedHttpMutations() throws Exception {
         seedJobs();
+        UUID closedEmbedding = embedJob(JOB_TIE_A);
+        UUID suppressedEmbedding = embedJob(JOB_TIE_B);
+        UUID companyEmbedding = embedJob(JOB_TOP);
         var candidate = candidateWithProfile();
         var recruiter = signIn("RECRUITER");
         var admin = signIn("ADMIN");
@@ -224,6 +247,7 @@ class KeywordSearchPostgresIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(Map.of("expectedRevision", 0)))
         ).andExpect(status().isOk());
+        assertThat(vectorCount(closedEmbedding)).isZero();
         assertThat(ids(result(search(JOBS, candidate, KEYWORD)), "jobId")).containsExactly(
             JOB_TOP,
             JOB_TIE_B
@@ -234,12 +258,14 @@ class KeywordSearchPostgresIT {
             Map.of("expectedRevision", 0, "contentRevision", 1, "reasonCode", "POLICY_VIOLATION")
         );
         assertThat(ids(result(search(JOBS, candidate, KEYWORD)), "jobId")).containsExactly(JOB_TOP);
+        assertThat(vectorCount(suppressedEmbedding)).isZero();
         recordModeration(
             patch("/api/v1/admin/companies/" + SITE),
             admin,
             Map.of("expectedRevision", 0, "enabled", false, "reasonCode", "POLICY_VIOLATION")
         );
         assertThat(ids(result(search(JOBS, candidate, KEYWORD)), "jobId")).isEmpty();
+        assertThat(vectorCount(companyEmbedding)).isZero();
         assertThat(
             db.queryForObject(
                 """
@@ -256,6 +282,7 @@ class KeywordSearchPostgresIT {
     @Test
     void excludesAnEditedJobFromSearchImmediately() throws Exception {
         seedJobs();
+        UUID originalEmbedding = embedJob(JOB_TIE_A);
         var candidate = candidateWithProfile();
         var recruiter = signIn("RECRUITER");
         member(SITE, recruiter);
@@ -276,6 +303,7 @@ class KeywordSearchPostgresIT {
         assertThat(
             db.queryForObject("SELECT count(*) FROM search_document WHERE job_id = ?", Long.class, JOB_TIE_A)
         ).isZero();
+        assertThat(vectorCount(originalEmbedding)).isZero();
     }
 
     @Test
@@ -397,6 +425,179 @@ class KeywordSearchPostgresIT {
         assertThat(body.path("retryable").asBoolean()).isTrue();
         assertThat(body.path("message").asText()).isEqualTo("Search temporarily unavailable.");
         assertThat(body.toString()).doesNotContain("synthetic-private-sql-message");
+    }
+
+    @Test
+    void embeddingUsesOnlyRedactedProfileProjectionAndReusesItAfterNonSkillEdit() throws Exception {
+        var owner = signIn("CANDIDATE");
+        UUID profile = verifiedOptedInProfile(owner, KEYWORD + " " + CONTACT_EMAIL);
+        putPrivateFacts(owner);
+        UUID document = profileDocument(profile);
+        Projection before = projection(profile);
+        assertThat(materialization.materialize(document).outcome()).isEqualTo(CREATED);
+        assertThat(vectorCount(document)).isEqualTo(1);
+
+        addProjectFact(owner, 5);
+        Projection after = projection(profile);
+        assertThat(after.sourceRevision()).isEqualTo(before.sourceRevision() + 1);
+        assertThat(after.contentHash()).isEqualTo(before.contentHash());
+        assertThat(vectorCount(document)).isEqualTo(1);
+        assertThat(materialization.materialize(document).outcome()).isEqualTo(REUSED);
+        assertEquivalentRedactedRequest(owner, profile, document, before);
+
+        setOptIn(owner, 6, false);
+        assertThat(vectorCount(document)).isZero();
+    }
+
+    @Test
+    void keywordSearchSurvivesProviderFailuresAfterProfileAndJobUpdates() throws Exception {
+        seedJobs();
+        var candidate = signIn("CANDIDATE");
+        var recruiter = signIn("RECRUITER");
+        member(SITE, recruiter);
+        UUID profile = verifiedOptedInProfile(candidate, KEYWORD);
+        UUID document = profileDocument(profile);
+        assertThat(materialization.materialize(document).outcome()).isEqualTo(CREATED);
+        UUID jobDocument = editAndRepublishEmbeddedJob(recruiter);
+
+        send(
+            auth(post("/api/v1/profile/facts"), candidate)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(skillBody(1, "orchidfresh"))
+        ).andExpect(status().isCreated());
+        assertThat(vectorCount(document)).isZero();
+        doReturn(
+            EmbeddingResponse.transientFailure(
+                "BUDGET_GATE_UNAVAILABLE",
+                MOCK_EMBEDDING_SPACE,
+                "mock",
+                BigDecimal.ZERO,
+                false
+            ),
+            EmbeddingResponse.gateDenied("BUDGET_EXECUTION_GATE_DISABLED", MOCK_EMBEDDING_SPACE, "mock")
+        )
+            .when(embeddingProvider)
+            .embed(any());
+        assertThat(materialization.materialize(document).outcome()).isEqualTo(TRANSIENT_FAILURE);
+        assertThat(materialization.materialize(jobDocument).outcome()).isEqualTo(GATE_DENIED);
+        assertThat(vectorCount(document)).isZero();
+        assertThat(vectorCount(jobDocument)).isZero();
+        assertThat(
+            ids(result(search(profiles(SITE), recruiter, "orchidfresh")), "profileId")
+        ).containsExactly(profile);
+        assertThat(ids(result(search(profiles(SITE), recruiter, KEYWORD)), "profileId")).containsExactly(
+            profile
+        );
+        assertThat(ids(result(search(JOBS, candidate, "orchidfresh")), "jobId")).containsExactly(JOB_TOP);
+    }
+
+    private UUID editAndRepublishEmbeddedJob(Actor recruiter) throws Exception {
+        UUID previous = embedJob(JOB_TOP);
+        var input = jobInput("orchidfresh", PLAIN_LOCATION).put("expectedRevision", 0);
+        send(
+            auth(put(companyJobs(SITE) + "/" + JOB_TOP), recruiter)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(input))
+        ).andExpect(status().isOk());
+        assertThat(vectorCount(previous)).isZero();
+        recordModeration(
+            post("/api/v1/admin/jobs/" + JOB_TOP + "/clearance"),
+            signIn("ADMIN"),
+            Map.of("expectedRevision", 1, "contentRevision", 2, "reasonCode", "CONTENT_REVIEW_CLEARED")
+        );
+        send(
+            auth(post(companyJobs(SITE) + "/" + JOB_TOP + "/publish"), recruiter)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("expectedRevision", 2)))
+        ).andExpect(status().isOk());
+        UUID current = jobDocument(JOB_TOP);
+        assertThat(current).isNotEqualTo(previous);
+        return current;
+    }
+
+    private void assertEquivalentRedactedRequest(
+        Actor owner,
+        UUID profile,
+        UUID document,
+        Projection before
+    ) {
+        var requests = ArgumentCaptor.forClass(EmbeddingRequest.class);
+        verify(embeddingProvider).embed(requests.capture());
+        var request = requests.getValue();
+        assertThat(request.redactedCanonicalText())
+            .isEqualTo(before.authorizedText())
+            .doesNotContain(CONTACT_EMAIL, "privatejasmine");
+        assertThat(request.operationKey())
+            .matches("[0-9a-f-]{36}:1")
+            .doesNotContain(
+                profile.toString(),
+                document.toString(),
+                owner.accountId().toString(),
+                before.contentHash(),
+                MOCK_EMBEDDING_SPACE
+            );
+    }
+
+    private UUID verifiedOptedInProfile(Actor owner, String headline) throws Exception {
+        UUID id = provenance.seedVerifiedSyntheticProfile(
+            owner.accountId(),
+            headline,
+            PLAIN_LOCATION,
+            "ENTRY"
+        );
+        profileIds.add(id);
+        setOptIn(owner, 0, true);
+        return id;
+    }
+
+    private void addProjectFact(Actor owner, long revision) throws Exception {
+        send(
+            auth(post("/api/v1/profile/facts"), owner)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    json.writeValueAsBytes(
+                        Map.of(
+                            "expectedRevision",
+                            revision,
+                            "action",
+                            "MANUAL",
+                            "factType",
+                            "PROJECT",
+                            "value",
+                            "Synthetic non-skill edit",
+                            "assertionStatus",
+                            "SUPPORTED"
+                        )
+                    )
+                )
+        ).andExpect(status().isCreated());
+    }
+
+    private UUID embedJob(UUID jobId) {
+        UUID doc = jobDocument(jobId);
+        assertThat(materialization.materialize(doc).outcome()).isEqualTo(CREATED);
+        assertThat(vectorCount(doc)).isEqualTo(1);
+        return doc;
+    }
+
+    private UUID jobDocument(UUID jobId) {
+        return db.queryForObject("SELECT id FROM search_document WHERE job_id = ?", UUID.class, jobId);
+    }
+
+    private UUID profileDocument(UUID profileId) {
+        return db.queryForObject(
+            "SELECT id FROM search_document WHERE profile_id = ?",
+            UUID.class,
+            profileId
+        );
+    }
+
+    private int vectorCount(UUID document) {
+        return db.queryForObject(
+            "SELECT count(*) FROM embedding WHERE document_id = ?",
+            Integer.class,
+            document
+        );
     }
 
     private static UUID fixtureId(int suffix) {

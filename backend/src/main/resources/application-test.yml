@@ -7,6 +7,8 @@ spring:
 app:
   processing:
     scheduler-enabled: false
+  embedding:
+    scheduler-enabled: false
   ai:
     provider-mode: mock
     paid-dispatch-enabled: false

@@ -170,12 +170,14 @@ public class TieredAiProviderGateway
     @Override
     public String activeEmbeddingModelSpace() {
         if ("mock".equals(budgetProps.providerMode())) {
-            return MockEmbeddingProvider.modelSpaceForDimensions(budgetProps.embeddingDimensions());
+            return MockEmbeddingProvider.modelSpaceForDimensions(activeEmbeddingDimensions());
         }
-        return OpenAiHttpProvider.modelSpaceFor(
-            budgetProps.embeddingModel(),
-            budgetProps.embeddingDimensions()
-        );
+        return OpenAiHttpProvider.modelSpaceFor(budgetProps.embeddingModel(), activeEmbeddingDimensions());
+    }
+
+    @Override
+    public int activeEmbeddingDimensions() {
+        return budgetProps.embeddingDimensions();
     }
 
     @Override

@@ -1,11 +1,14 @@
 package com.talentgraph.ai;
 
+import static com.talentgraph.ai.discovery.EmbeddingMaterializationService.Outcome.CREATED;
+import static com.talentgraph.ai.discovery.EmbeddingMaterializationService.Outcome.STALE_OR_INELIGIBLE;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.talentgraph.ai.administration.AdministrationService;
+import com.talentgraph.ai.discovery.EmbeddingMaterializationService;
 import com.talentgraph.ai.identity.ActorRole;
 import com.talentgraph.ai.identity.ActorView;
 import com.talentgraph.ai.identity.AdminPopulationGuard;
@@ -13,6 +16,7 @@ import com.talentgraph.ai.identity.AuthenticatedPrincipal;
 import com.talentgraph.ai.profiles.CleanupProcessor;
 import com.talentgraph.ai.profiles.SyntheticProfileProvenance;
 import com.talentgraph.ai.shared.revocation.LocalRevocationJournal;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.*;
@@ -78,6 +82,9 @@ class ProfilesAndAdminIT {
 
     @Autowired
     Flyway flyway;
+
+    @Autowired
+    EmbeddingMaterializationService embeddingMaterialization;
 
     private final String prefix = "it18-" + UUID.randomUUID() + "-";
     private final String fixturePass = "TG18#" + UUID.randomUUID();
@@ -421,14 +428,7 @@ class ProfilesAndAdminIT {
                 verifiedProfileId
             )
         ).containsExactlyInAnyOrder("demo-1", "demo\u200B-1");
-        int embedded = db.update(
-            """
-            INSERT INTO embedding(document_id, model_version, content_hash, vec, dimensions)
-            SELECT id, 'mock-v1', content_hash, '[1,0]'::vector, 2 FROM search_document WHERE id = ?
-            """,
-            docId
-        );
-        assertThat(embedded).isOne();
+        assertThat(materializeProfile(verifiedProfileId)).isEqualTo(docId);
 
         // Explicit opt-out synchronously removes search_document and cascaded embedding.
         send(
@@ -532,7 +532,9 @@ class ProfilesAndAdminIT {
         try {
             seedWorkerProfileFacts(profileId, resumeId);
             optInFromRevisionZero(candidate.token());
-            UUID docId = attachSearchVector(profileId);
+            UUID docId = materializeProfile(profileId);
+            assertThat(attachSearchVector(profileId)).isEqualTo(docId);
+            String oldHash = documentHash(docId);
             expectProfileHits(companyId, recruiter.token(), "Finchboat Docker", 1);
 
             send(
@@ -554,13 +556,86 @@ class ProfilesAndAdminIT {
                     docId
                 )
             ).isZero();
+            assertThat(documentHash(docId)).isNotEqualTo(oldHash);
+            assertThat(embeddingMaterialization.materialize(docId).outcome()).isEqualTo(CREATED);
+            assertThat(
+                db.queryForObject(
+                    "SELECT content_hash FROM embedding WHERE document_id = ?",
+                    String.class,
+                    docId
+                )
+            ).isEqualTo(documentHash(docId));
         } finally {
             db.update("DELETE FROM membership WHERE company_id = ?", companyId);
             db.update("DELETE FROM company WHERE id = ?", companyId);
             // This test writes the singleton cursor. Restore it with the isolated journal before later suites start.
-            db.update("UPDATE revocation_cursor SET last_sequence = 0, last_mac_hex = NULL WHERE id = 1");
-            journal.resetForEmptyCursorTest();
+            resetRevocationFixture();
         }
+    }
+
+    @Test
+    void profileDeletionRevokesMaterializedEmbeddingInTheRequestTransaction() throws Exception {
+        var candidate = createAndSignIn("embedding-profile-delete", "CANDIDATE");
+        UUID profileId = provenance.seedVerifiedSyntheticProfile(
+            candidate.accountId(),
+            "Synthetic Cleanup Engineer",
+            "Da Nang",
+            "MID"
+        );
+        try {
+            optInFromRevisionZero(candidate.token());
+            UUID document = materializeProfile(profileId);
+            send(
+                delete("/api/v1/profile")
+                    .header("Authorization", "Bearer " + candidate.token())
+                    .header("X-Profile-Id", profileId.toString())
+            ).andExpect(status().isAccepted());
+            assertThat(
+                db.queryForObject(
+                    "SELECT count(*) FROM search_document WHERE id = ?",
+                    Integer.class,
+                    document
+                )
+            ).isZero();
+            assertThat(
+                db.queryForObject(
+                    "SELECT count(*) FROM embedding WHERE document_id = ?",
+                    Integer.class,
+                    document
+                )
+            ).isZero();
+            assertThat(embeddingMaterialization.materialize(document).outcome()).isEqualTo(
+                STALE_OR_INELIGIBLE
+            );
+        } finally {
+            resetRevocationFixture();
+        }
+    }
+
+    private void resetRevocationFixture() throws IOException {
+        db.update("UPDATE revocation_cursor SET last_sequence = 0, last_mac_hex = NULL WHERE id = 1");
+        journal.resetForEmptyCursorTest();
+    }
+
+    private UUID materializeProfile(UUID profileId) {
+        UUID document = db.queryForObject(
+            "SELECT id FROM search_document WHERE profile_id = ?",
+            UUID.class,
+            profileId
+        );
+        assertThat(embeddingMaterialization.materialize(document).outcome()).isEqualTo(CREATED);
+        assertThat(
+            db.queryForObject("SELECT count(*) FROM embedding WHERE document_id = ?", Integer.class, document)
+        ).isEqualTo(1);
+        return document;
+    }
+
+    private String documentHash(UUID document) {
+        return db.queryForObject(
+            "SELECT content_hash FROM search_document WHERE id = ?",
+            String.class,
+            document
+        );
     }
 
     private UUID linkSearchCompany(UUID recruiterId) {

@@ -15,6 +15,8 @@ public record AiBudgetProperties(
 ) {
     public static final BigDecimal MAX_LIFETIME_CAP_USD = new BigDecimal("20.000000");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final int MIN_EMBEDDING_DIMENSIONS = 1;
+    private static final int MAX_EMBEDDING_DIMENSIONS = 4096;
 
     public enum BudgetAlertLevel {
         NONE(0),
@@ -61,6 +63,11 @@ public record AiBudgetProperties(
         }
         if ("mock".equals(providerMode) && paidDispatchEnabled) {
             throw new IllegalArgumentException("Mock mode requires paid dispatch to be disabled");
+        }
+        if (
+            embeddingDimensions < MIN_EMBEDDING_DIMENSIONS || embeddingDimensions > MAX_EMBEDDING_DIMENSIONS
+        ) {
+            throw new IllegalArgumentException("Embedding dimensions must be in [1, 4096]");
         }
         if (
             lifetimeCapUsd == null ||

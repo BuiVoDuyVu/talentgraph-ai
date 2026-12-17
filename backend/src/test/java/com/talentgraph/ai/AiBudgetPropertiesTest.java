@@ -70,6 +70,9 @@ class AiBudgetPropertiesTest {
             "app.ai.lifetime-cap-usd=-1",
             "app.ai.provider-mode=unknown",
             "app.ai.paid-dispatch-enabled=true",
+            "app.ai.embedding-dimensions=-1",
+            "app.ai.embedding-dimensions=0",
+            "app.ai.embedding-dimensions=4097",
             "app.cors.allowed-origins=http://localhost:5173,https://*.example",
         }
     )
@@ -81,6 +84,19 @@ class AiBudgetPropertiesTest {
         assertThatThrownBy(() -> binder.bind(cors ? "app.cors" : "app.ai", type)).isInstanceOf(
             BindException.class
         );
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { 1, 4096 })
+    void acceptsInclusiveEmbeddingDimensionBounds(int dimensions) {
+        runner
+            .withPropertyValues("app.ai.embedding-dimensions=" + dimensions)
+            .run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context.getBean(AiBudgetProperties.class).embeddingDimensions()).isEqualTo(
+                    dimensions
+                );
+            });
     }
 
     @ParameterizedTest

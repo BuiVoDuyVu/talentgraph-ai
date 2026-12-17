@@ -13,5 +13,7 @@ public interface AiModelRouterPort {
 
     String activeEmbeddingModelSpace();
 
+    int activeEmbeddingDimensions();
+
     boolean isPaidDispatchConfigured();
 }

@@ -10,6 +10,8 @@ spring:
 app:
   processing:
     scheduler-enabled: false
+  embedding:
+    scheduler-enabled: false
   cleanup:
     scheduler-enabled: false
   storage:

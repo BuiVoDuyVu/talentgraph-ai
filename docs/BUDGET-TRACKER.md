@@ -47,6 +47,8 @@ TG-029 v0.2.0 received delegated technical acceptance on 2026-12-11 after indepe
 
 TG-030 v0.2.0 received delegated technical acceptance on 2026-12-15 after independent Round 2 REVIEW_PASS. Accepted progress is 30/58, Phase 5 1/7 and M5.1 1/4. Keyword search used local synthetic fixtures with mock AI configured and paid dispatch disabled. Incremental spend, cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-030 independent review](coordination/tasks/TG-030/REVIEW-REPORT.md)
 
+TG-031 v0.2.0 received delegated technical acceptance on 2026-12-17 after independent Round 2 REVIEW_PASS. Accepted progress is 31/58, Phase 5 2/7 and M5.1 2/4. Embedding generation and `pgvector` materialization used local synthetic fixtures with mock AI configured and paid dispatch disabled. Incremental spend, cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-031 independent review](coordination/tasks/TG-031/REVIEW-REPORT.md)
+
 ## 2026-12-01 — TG-016 v0.1.0
 
 Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.

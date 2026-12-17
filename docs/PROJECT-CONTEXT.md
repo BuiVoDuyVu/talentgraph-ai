@@ -2,6 +2,10 @@
 
 TalentGraph AI is a synthetic recruitment and explainable search portfolio for Bùi Võ Duy Vũ's Software Engineer Intern applications. The quality target is junior-level or stronger engineering supported by inspectable artifacts. Candidates review extraction evidence and explore jobs. Recruiters manage fictional workflows manually. Admins moderate and inspect redacted usage.
 
+## Delivery snapshot on 2026-12-17
+
+TG-031 v0.2.0 received delegated technical acceptance after Antigravity's independent Round 2 SEC-STD-001 REVIEW_PASS (following a transient Codex client stream disconnect prior to commit). Embedding generation uses three-phase asynchronous `pgvector` materialization (`REPEATABLE_READ` read -> transaction-free `EmbeddingProviderPort` call with random `<uuid>:1` keys -> `READ_COMMITTED` `TG-005` post-lock fence and prune-before-insert), strict finite/positive `float32` + `double` vector validation, content-hash idempotency, and fail-closed paid-retry halt. Accepted roadmap progress is 31/58, Phase 5 is 2/7 and M5.1 is 2/4. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. TG-032 Semantic Search is next. [TG-031 independent review](coordination/tasks/TG-031/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-031/IMPLEMENTATION-REPORT.md)
+
 ## Delivery snapshot on 2026-12-15
 
 TG-030 v0.2.0 received delegated technical acceptance after Antigravity's independent Round 2 SEC-STD-001 REVIEW_PASS. Keyword search uses synchronous eligible job and profile projections, privacy-filtered full-text search and deterministic keyset pagination. Accepted roadmap progress is 30/58, Phase 5 is 1/7 and M5.1 is 1/4. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. TG-031 Embedding Generation is next and awaits Antigravity's task brief. [TG-030 independent review](coordination/tasks/TG-030/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-030/IMPLEMENTATION-REPORT.md)
