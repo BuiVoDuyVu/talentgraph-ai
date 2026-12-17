@@ -2,6 +2,47 @@
 
 2026-12-17 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-036 v0.2.1 ACCEPTED — 36/58 (Phase 5 COMPLETE — MVP Gate PASSED · PO Option 2 Active → Phase 6 `TG-037`)
+
+- **Branch / Parent:** `feature/TG-036-job-recommendation-ui-demo-4` (parent `429174158d0d988dc3cba1e490fa08c0a45e76dc`).
+- **Independent Round 3 Verdict (`abc5bec2-8845-418c-8bb1-6c49d974b148`):** **`REVIEW_PASS`** on exact 16-file SHA-256 `raw_digest` `8ac339eade7a31542510231b4a2096ace5dcb433fbc2c190f32f8c5d4f6d56de` (`9/9` cumulative findings closed, `0` open findings, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Live MVP Intermediate Technical Demo #4 (`tg036demo`, `BROWSER_HOST_FACTS`, `USD 0.00`):** **EXECUTED_AND_VERIFIED** at Desktop `1440×960` and Mobile `390×844` (`C6` 4/4 components including live `1536`-dim `pgvector` `Semantic similarity`, `SUPPORTED`/`CONFIRMED_MISSING`/`UNKNOWN` gaps, `C5` `HYBRID`/`KEYWORD_ONLY`/Save/`Inspect fit`, `R3` `HYBRID`/`KEYWORD_ONLY`/`Inspect live`/`Add to shortlist` -> `R5`, `0` console/page/`>= 500` errors, `0px` horizontal overflow, `project_budget cap_usd = 20.000000`, `cost_entry = 0`, clean teardown with `0` leftovers). [Demo #4 evidence](tasks/TG-036/DEMO-4-EVIDENCE.md)
+- **Verified Automated Gates (`USD 0.00 / USD 20.00`):** `75/75` Vitest (`16/16` files) + `format:check`/`lint`/`typecheck`/`vite build`, `506/506` Maven unit (`0` CI warnings, NFR-08 PASS; `backend/` byte-identical to accepted `TG-035` `116/116` PG 18 IT baseline), `TG-036/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), Gitleaks (`0` leaks).
+- **Progress:** **`36/58` ACCEPTED** (**Phase 5 `7/7 COMPLETE`**, `M5.1 4/4 COMPLETE`, **`M5.2 3/3 COMPLETE` — MVP Gate PASSED**; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-036 v0.2.1` locally, create & checkout `feature/TG-037-synthetic-data-generator`, and open **Phase 6 (Data Engineering & Evaluation)** with `TG-037` Reproducible Synthetic Data Generator. [Independent review](tasks/TG-036/REVIEW-REPORT.md) · [Implementation report](tasks/TG-036/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-036 v0.2.1 READY_FOR_REVIEW — Round 3 + Live MVP Demo #4 (PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-036-job-recommendation-ui-demo-4` from `TG-035 v0.1.0 ACCEPTED` commit `429174158d0d988dc3cba1e490fa08c0a45e76dc`.
+- **Round 2 Remediation:** Closed single Round 2 finding `TG36-R2-M1` (`MEDIUM`) by replacing unemitted `text-surface/85` on `C6`'s dark `bg-navy-deep` advisory disclaimer (`CandidateRecommendationsPanel.tsx:223`) with solid theme token `text-lavender` (`#EDE9FE` on `#080D20` = `16.25:1`, verified `.text-lavender{color:var(--tg-lavender)}` emitted in compiled `frontend/dist/assets/index-DE3A-Uz9.css` and `tg036demo-frontend-1`) and asserting `p.text-lavender` in `DiscoveryUi.test.tsx` (`6/6`, total `75/75` Vitest).
+- **Canonical 16-File Non-Markdown `raw_digest` SHA-256:** `8ac339eade7a31542510231b4a2096ace5dcb433fbc2c190f32f8c5d4f6d56de`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `75/75` Vitest (`16/16` files) + `format:check`/`lint`/`typecheck`/`vite build`, `506/506` Maven unit (`0` CI warnings, NFR-08 PASS; `backend/` byte-identical to accepted `TG-035`), `TG-036/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `528` files / `4.68 MB`).
+- **Current Status:** Submitted to isolated reviewer `abc5bec2-8845-418c-8bb1-6c49d974b148` for Round 3 `SEC-STD-001` `REVIEW_PASS` while Live MVP Demo #4 browser QA executes on `tg036demo` (`http://localhost:5173`, `USD 0.00`). [Implementation report](tasks/TG-036/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-036/REVIEW-REPORT.md)
+
+---
+
+## TG-036 v0.2.0 READY_FOR_REVIEW — Round 2 + Live MVP Demo #4 (PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-036-job-recommendation-ui-demo-4` from `TG-035 v0.1.0 ACCEPTED` commit `429174158d0d988dc3cba1e490fa08c0a45e76dc`.
+- **Remediations:** Closed all 8 Round 1 findings (`TG36-R1-M1` `profileRevision` explanation reset, `TG36-R1-M2` `.inspector-dark` `10.67:1` focus contrast + `C5 -> C6` focus return & job title, `TG36-R1-M3` `min-w-0`/`break-all` mobile reflow, `TG36-R1-M4` `R3` `executeSearch` stale `inspected` eviction, `TG36-R1-M5` `C5` `toggleSaved` `savedSeqRef` fencing, `TG36-R1-L1` `lastRefreshRef` single shortlist load, `TG36-R1-L2` `encodeURIComponent` + clean `422` non-retry UX, `TG36-R1-L3` full `R3 S2/S3`, `C5` modes/`>20` UUIDs & Round 1 regression tests).
+- **Canonical 16-File Non-Markdown `raw_digest` SHA-256:** `f3009ad5c24698258fde989ad5c47d8c3f2cdd17ed62b81885067e8754b1cd0d`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `74/74` Vitest (`16/16` files) + `format:check`/`lint`/`typecheck`/`vite build`, `506/506` Maven unit (`0` CI warnings, NFR-08 PASS; `backend/` byte-identical to accepted `TG-035`), `TG-036/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `527` files / `4.68 MB`).
+- **Current Status:** Submitted to isolated reviewer `abc5bec2-8845-418c-8bb1-6c49d974b148` for Round 2 `SEC-STD-001` audit while spinning up disposable Docker Compose `tg036demo` for Live MVP Demo #4. [Implementation report](tasks/TG-036/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-036/REVIEW-REPORT.md)
+
+---
+
+## TG-036 v0.1.0 READY_FOR_REVIEW — Round 1 + Live MVP Demo #4 (PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-036-job-recommendation-ui-demo-4` from `TG-035 v0.1.0 ACCEPTED` commit `429174158d0d988dc3cba1e490fa08c0a45e76dc`.
+- **Operating Mode:** Implemented under PO's standing **Option 2** delegation while Codex is on weekly quota cooldown (`USD 0.00 / USD 20.00`, `AI_PROVIDER_MODE=mock`, `AI_PAID_DISPATCH_ENABLED=false`).
+- **Canonical 16-File Non-Markdown `raw_digest` SHA-256:** `ed1e6015295e7724817a0eff1410d4a0dbef66290ed84d84870ae4b36fdf965a`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `73/73` Vitest (`16/16` files) + `format:check`/`lint`/`typecheck`/`vite build`, `506/506` Maven unit (`0` CI warnings, NFR-08 PASS; `backend/` byte-identical to accepted `TG-035` `116/116` PG 18 IT baseline), `TG-036/verify.py`, `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `docker compose config --quiet`, Trivy (`0` HIGH/CRITICAL), CI-parity Gitleaks (`0` leaks across `526` files / `4.66 MB`).
+- **Current Status:** Submitted to a fresh isolated read-only `research` subagent for independent Round 1 `SEC-STD-001` audit while preparing disposable Docker Compose (`tg036demo`) for Live MVP Intermediate Technical Demo #4. Accepted progress remains `35/58` (`Phase 5 6/7`, `M5.2 2/3`) pending `REVIEW_PASS`, Demo #4 evidence, and local commit. [Task brief](tasks/TG-036/TASK-BRIEF.md) · [Implementation report](tasks/TG-036/IMPLEMENTATION-REPORT.md)
+
+---
+
 ## TG-035 v0.1.0 ACCEPTED — 35/58 (`M5.2` 2/3 · PO Option 2 Active → `TG-036` MVP Gate)
 
 - **Branch / Parent:** `feature/TG-035-explainable-score` (parent `b1370928d603d3ebb113db11688364256762cb67`).

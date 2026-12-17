@@ -93,6 +93,7 @@ function baseCandidateRoutes(url: string, method: string, profileRevision = 0): 
   if (
     url.startsWith("/api/v1/saved-jobs") ||
     url.startsWith("/api/v1/me/applications") ||
+    url.startsWith("/api/v1/recommendations/jobs") ||
     url.startsWith("/api/v1/cleanups")
   ) {
     return Response.json({ items: [], page: { limit: 20, hasMore: false, nextCursor: null } });

@@ -1,4 +1,14 @@
-import { Check, CircleHelp, FileCheck, FileInput, FileSearch, ListFilter, X } from "lucide-react";
+import {
+  Check,
+  CircleHelp,
+  Compass,
+  FileCheck,
+  FileInput,
+  FileSearch,
+  ListFilter,
+  Sparkles,
+  X,
+} from "lucide-react";
 
 const positive = "bg-emerald-soft text-emerald-text";
 const negative = "bg-error-soft text-error-text";
@@ -12,6 +22,11 @@ const statuses = {
   SUPPORTED: [Check, "Supported", positive],
   CONFIRMED_MISSING: [X, "Confirmed missing", negative],
   UNKNOWN: [CircleHelp, "Unknown", neutral],
+  AVAILABLE: [Check, "Available", positive],
+  UNAVAILABLE: [CircleHelp, "Unavailable", warning],
+  HYBRID: [Sparkles, "Hybrid RRF", accent],
+  SEMANTIC_ONLY: [Compass, "Semantic only", accent],
+  KEYWORD_ONLY: [ListFilter, "Keyword only", neutral],
   KEYWORD_FALLBACK: [ListFilter, "Keyword fallback", warning],
   SUBMITTED: [FileInput, "Submitted", neutral],
   IN_REVIEW: [FileSearch, "In review", accent],

@@ -15,6 +15,8 @@ import {
   type ProfileFact,
 } from "../../lib/api";
 import { useAuth } from "../auth/AuthProvider";
+import { CandidateJobSearchPanel } from "../discovery/CandidateJobSearchPanel";
+import { CandidateRecommendationsPanel } from "../discovery/CandidateRecommendationsPanel";
 import { CandidateResumesPanel } from "../resumes/CandidateResumesPanel";
 import { CandidateApplicationsPanel } from "./CandidateApplicationsPanel";
 import { CandidateCleanupPanel } from "./CandidateCleanupPanel";
@@ -59,7 +61,21 @@ export function CandidateProfileWorkspace() {
   const [skillId, setSkillId] = useState("");
   const [taxonomyVersion, setTaxonomyVersion] = useState("v1");
   const [cleanupRefreshToken, setCleanupRefreshToken] = useState(0);
+  const [inspectJobId, setInspectJobId] = useState<string | null>(null);
+  const [inspectJobTitle, setInspectJobTitle] = useState<string | null>(null);
+  const [inspectJobSeq, setInspectJobSeq] = useState(0);
+  const inspectTriggerRef = useRef<HTMLButtonElement | null>(null);
   const profileSeqRef = useRef(0);
+
+  const handleInspectJobFromSearch = useCallback(
+    (jobId: string, jobTitle: string, trigger: HTMLButtonElement | null) => {
+      inspectTriggerRef.current = trigger;
+      setInspectJobId(jobId);
+      setInspectJobTitle(jobTitle);
+      setInspectJobSeq((n) => n + 1);
+    },
+    [],
+  );
 
   const handleActivityCorrelationId = useCallback((cid: string | null) => {
     if (cid) setCorrelationId(cid);
@@ -543,6 +559,18 @@ export function CandidateProfileWorkspace() {
             >
               <a
                 className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender"
+                href="#cand-recommendations"
+              >
+                AI Matching
+              </a>
+              <a
+                className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender"
+                href="#cand-search"
+              >
+                Hybrid search
+              </a>
+              <a
+                className="inline-flex min-h-11 items-center rounded-r-sm border border-border bg-surface px-3 font-medium text-violet-dark hover:bg-lavender"
                 href="#cand-dashboard"
               >
                 Dashboard
@@ -578,6 +606,18 @@ export function CandidateProfileWorkspace() {
                 Cleanup receipts
               </a>
             </nav>
+            <CandidateRecommendationsPanel
+              profileRevision={profile.revision}
+              externalInspectJobId={inspectJobId}
+              externalInspectJobTitle={inspectJobTitle}
+              externalInspectTriggerRef={inspectTriggerRef}
+              externalInspectSeq={inspectJobSeq}
+              onCorrelationId={handleActivityCorrelationId}
+            />
+            <CandidateJobSearchPanel
+              onInspectJob={handleInspectJobFromSearch}
+              onCorrelationId={handleActivityCorrelationId}
+            />
             <CandidateApplicationsPanel onCorrelationId={handleActivityCorrelationId} />
             <CandidateResumesPanel
               profileId={profile.profileId}

@@ -77,6 +77,52 @@ export interface AiUsageCostEntry {
   actualSettledUsd: string | null;
 }
 export type RetrievalMode = "HYBRID" | "SEMANTIC_ONLY" | "KEYWORD_FALLBACK" | "KEYWORD_ONLY";
+export type SearchMode = "HYBRID" | "SEMANTIC_ONLY" | "KEYWORD_ONLY";
+
+export interface SearchResponse<T> extends Page<T> {
+  retrievalMode: RetrievalMode;
+  degraded: boolean;
+  degradedReason: string | null;
+  scoringVersion: string;
+  modelVersion: string | null;
+}
+
+export type MatchComponentStatus = "AVAILABLE" | "UNKNOWN" | "UNAVAILABLE";
+
+export interface MatchComponent {
+  status: MatchComponentStatus;
+  score: number | null;
+  reason: string;
+  evidence: string[];
+}
+
+export interface RecommendationView {
+  job: JobPublic;
+  fit: MatchComponent;
+  scoringVersion: string;
+}
+
+export type SkillGapStatus = "SUPPORTED" | "CONFIRMED_MISSING" | "UNKNOWN";
+
+export interface SkillGapView {
+  canonicalSkillId: string;
+  taxonomyVersion: string;
+  status: SkillGapStatus;
+  reason: string;
+  learningDirection: string | null;
+}
+
+export interface MatchExplanationView {
+  jobId: string;
+  scoringVersion: string;
+  components: {
+    skill: MatchComponent;
+    semantic: MatchComponent;
+    experience: MatchComponent;
+    other: MatchComponent;
+  };
+  gaps: SkillGapView[];
+}
 
 export type ExperienceBand = "ENTRY" | "MID" | "SENIOR";
 export type EmploymentType = "INTERN" | "FULL_TIME" | "PART_TIME" | "CONTRACT";
