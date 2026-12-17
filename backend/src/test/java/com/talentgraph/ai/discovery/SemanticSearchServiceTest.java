@@ -102,6 +102,7 @@ class SemanticSearchServiceTest {
             sessions,
             new SearchCursor(hmac),
             new SemanticQueryEmbedding(router, provider),
+            new SearchProperties(100),
             beans.getBeanProvider(PlatformTransactionManager.class)
         );
         when(router.activeProviderId()).thenReturn("mock");
@@ -150,12 +151,14 @@ class SemanticSearchServiceTest {
         verifyNoInteractions(provider, semantic);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = { "KEYWORD_ONLY", "HYBRID" })
-    void keywordModesUseTheirExistingEnvelopeWithoutEmbedding(String mode) {
-        var response = search.jobs(CANDIDATE, Map.of("mode", value(mode), "query", value("java")));
-        if (mode.equals("HYBRID")) assertFallback(response);
-        else assertThat(response.retrievalMode()).isEqualTo("KEYWORD_ONLY");
+    @Test
+    void keywordOnlyUsesExistingEnvelopeWithoutEmbedding() {
+        var response = search.jobs(CANDIDATE, Map.of("mode", value("KEYWORD_ONLY"), "query", value("java")));
+        assertThat(response.retrievalMode()).isEqualTo("KEYWORD_ONLY");
+        assertThat(response.degraded()).isFalse();
+        assertThat(response.degradedReason()).isNull();
+        assertThat(response.scoringVersion()).isEqualTo("keyword-fts-1");
+        assertThat(response.modelVersion()).isNull();
         verifyNoInteractions(provider, semantic, router);
     }
 
@@ -369,7 +372,7 @@ class SemanticSearchServiceTest {
     @ParameterizedTest
     @ValueSource(strings = { "-0.000001", "2.000001", "NaN", "1.00000" })
     void rejectsSignedButMalformedDistanceBeforeProvider(String distance) {
-        var scope = new SearchCursor.Scope(
+        var scope = SearchCursor.Scope.semantic(
             "CANDIDATE:" + ACCOUNT,
             ROUTE,
             SearchFilters.parse(withQuery("java"), true),

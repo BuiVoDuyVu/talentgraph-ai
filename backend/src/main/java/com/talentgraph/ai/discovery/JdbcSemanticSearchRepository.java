@@ -67,11 +67,52 @@ class JdbcSemanticSearchRepository {
         probe(JdbcSearchCorpus.PROFILE, filters, new VectorQuery(modelSpace, dimensions, encodedVector));
     }
 
+    List<UUID> jobIds(
+        SearchFilters filters,
+        String modelSpace,
+        int dimensions,
+        String encodedVector,
+        int poolSize
+    ) {
+        return fetchIds(
+            JdbcSearchCorpus.JOB,
+            filters,
+            new VectorQuery(modelSpace, dimensions, encodedVector),
+            poolSize
+        );
+    }
+
+    List<UUID> profileIds(
+        SearchFilters filters,
+        String modelSpace,
+        int dimensions,
+        String encodedVector,
+        int poolSize
+    ) {
+        return fetchIds(
+            JdbcSearchCorpus.PROFILE,
+            filters,
+            new VectorQuery(modelSpace, dimensions, encodedVector),
+            poolSize
+        );
+    }
+
     private void probe(Corpus corpus, SearchFilters filters, VectorQuery vector) {
         var query = new Query(vector.encoded() != null);
         query.selectCompatible(corpus, filters, vector);
         query.addProbe();
         jdbc.query(query.sql.toString(), (row, index) -> 1, query.args.toArray());
+    }
+
+    private List<UUID> fetchIds(Corpus corpus, SearchFilters filters, VectorQuery vector, int poolSize) {
+        var query = new Query(vector.encoded() != null);
+        query.selectCompatible(corpus, filters, vector);
+        query.addPool(poolSize);
+        return jdbc.query(
+            query.sql.toString(),
+            (row, index) -> row.getObject("id", UUID.class),
+            query.args.toArray()
+        );
     }
 
     private <T> List<Hit<T>> fetch(
@@ -139,6 +180,14 @@ class JdbcSemanticSearchRepository {
         void addProbe() {
             sql.append("), hits AS (").append(ranked ? RANKED_HITS : UNRANKED_HITS).append(") ");
             sql.append("SELECT 1 FROM hits LIMIT 1");
+        }
+
+        void addPool(int poolSize) {
+            sql.append("), hits AS (").append(ranked ? RANKED_HITS : UNRANKED_HITS).append(") ");
+            sql.append("SELECT id FROM hits ");
+            sql.append(ranked ? " ORDER BY cosine_distance ASC, id ASC " : " ORDER BY id ASC ");
+            sql.append("LIMIT ?");
+            args.add(poolSize);
         }
 
         void addPage(int limit, Key after) {

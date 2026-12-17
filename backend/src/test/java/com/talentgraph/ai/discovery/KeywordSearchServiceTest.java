@@ -56,6 +56,7 @@ class KeywordSearchServiceTest {
             mock(LiveSessionReader.class),
             new SearchCursor(mock(KeysetCursor.class)),
             mock(SemanticQueryEmbedding.class),
+            new SearchProperties(100),
             factory.getBeanProvider(PlatformTransactionManager.class)
         );
         MockMvcBuilders.standaloneSetup(
@@ -63,7 +64,11 @@ class KeywordSearchServiceTest {
         )
             .setControllerAdvice(new GlobalExceptionHandler(Clock.systemUTC()))
             .build()
-            .perform(get("/api/v1/search/jobs").requestAttr("authenticatedPrincipal", principal))
+            .perform(
+                get("/api/v1/search/jobs")
+                    .param("mode", "KEYWORD_ONLY")
+                    .requestAttr("authenticatedPrincipal", principal)
+            )
             .andExpect(status().isServiceUnavailable())
             .andExpect(header().string("Cache-Control", "no-store"))
             .andExpect(jsonPath("$.errorCode").value("SEARCH_UNAVAILABLE"))

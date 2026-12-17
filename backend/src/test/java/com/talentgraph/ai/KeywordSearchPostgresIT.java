@@ -153,7 +153,13 @@ class KeywordSearchPostgresIT {
         assertMode(all, KEYWORD_ONLY, false);
         assertThat(all.at("/items/0/description").asText()).contains(KEYWORD);
         assertThat(all.at("/items/0/companyId").asText()).isEqualTo(SITE.toString());
-        assertMode(result(search(JOBS, candidate, KEYWORD)), "KEYWORD_FALLBACK", true);
+        JsonNode hybrid = result(search(JOBS, candidate, KEYWORD));
+        assertThat(hybrid.path("retrievalMode").asText()).isEqualTo("HYBRID");
+        assertThat(hybrid.path("degraded").asBoolean()).isFalse();
+        assertThat(hybrid.path("degradedReason").isNull()).isTrue();
+        assertThat(hybrid.path("scoringVersion").asText()).isEqualTo("hybrid-rrf-1");
+        assertThat(hybrid.path("modelVersion").asText()).isEqualTo(MOCK_EMBEDDING_SPACE);
+        assertThat(ids(hybrid, "jobId")).containsExactly(JOB_TOP, JOB_TIE_A, JOB_TIE_B);
         var semantic = result(
             search(JOBS, candidate, KEYWORD)
                 .param("mode", "SEMANTIC_ONLY")
@@ -254,15 +260,21 @@ class KeywordSearchPostgresIT {
                 .content(json.writeValueAsBytes(Map.of("expectedRevision", 0)))
         ).andExpect(status().isOk());
         assertThat(vectorCount(closedEmbedding)).isZero();
+        assertThat(
+            ids(result(search(JOBS, candidate, KEYWORD).param("mode", KEYWORD_ONLY)), "jobId")
+        ).containsExactly(JOB_TOP, JOB_TIE_B);
         assertThat(ids(result(search(JOBS, candidate, KEYWORD)), "jobId")).containsExactly(
-            JOB_TOP,
-            JOB_TIE_B
+            JOB_TIE_B,
+            JOB_TOP
         );
         recordModeration(
             post("/api/v1/admin/jobs/" + JOB_TIE_B + "/suppression"),
             admin,
             Map.of("expectedRevision", 0, "contentRevision", 1, "reasonCode", "POLICY_VIOLATION")
         );
+        assertThat(
+            ids(result(search(JOBS, candidate, KEYWORD).param("mode", KEYWORD_ONLY)), "jobId")
+        ).containsExactly(JOB_TOP);
         assertThat(ids(result(search(JOBS, candidate, KEYWORD)), "jobId")).containsExactly(JOB_TOP);
         assertThat(vectorCount(suppressedEmbedding)).isZero();
         recordModeration(
@@ -270,6 +282,9 @@ class KeywordSearchPostgresIT {
             admin,
             Map.of("expectedRevision", 0, "enabled", false, "reasonCode", "POLICY_VIOLATION")
         );
+        assertThat(
+            ids(result(search(JOBS, candidate, KEYWORD).param("mode", KEYWORD_ONLY)), "jobId")
+        ).isEmpty();
         assertThat(ids(result(search(JOBS, candidate, KEYWORD)), "jobId")).isEmpty();
         assertThat(vectorCount(companyEmbedding)).isZero();
         assertThat(
@@ -403,8 +418,11 @@ class KeywordSearchPostgresIT {
         UUID document = profileDocument(id);
         assertThat(materialization.materialize(document).outcome()).isEqualTo(CREATED);
         var semanticBefore = result(search(route, recruiter, KEYWORD).param("mode", "SEMANTIC_ONLY"));
+        var hybridBefore = result(search(route, recruiter, KEYWORD));
         assertThat(semanticBefore.path("retrievalMode").asText()).isEqualTo("SEMANTIC_ONLY");
+        assertThat(hybridBefore.path("retrievalMode").asText()).isEqualTo("HYBRID");
         assertThat(ids(semanticBefore, "profileId")).containsExactly(id);
+        assertThat(ids(hybridBefore, "profileId")).containsExactly(id);
         putPrivateFacts(candidate);
         var after = projection(id);
         assertThat(after.authorizedText()).isEqualTo(before.authorizedText());
@@ -415,7 +433,10 @@ class KeywordSearchPostgresIT {
         assertThat(result(search(route, recruiter, KEYWORD).param("mode", "SEMANTIC_ONLY"))).isEqualTo(
             semanticBefore
         );
-        assertThat(ids(result(search(route, recruiter, "privatejasmine")), "profileId")).isEmpty();
+        assertThat(result(search(route, recruiter, KEYWORD))).isEqualTo(hybridBefore);
+        assertThat(
+            ids(result(search(route, recruiter, "privatejasmine").param("mode", KEYWORD_ONLY)), "profileId")
+        ).isEmpty();
         JsonNode visible = result(search(route, recruiter, KEYWORD));
         assertThat(ids(visible, "profileId")).containsExactly(id);
         assertThat(visible.at("/items/0/skills").isEmpty()).isTrue();

@@ -238,7 +238,7 @@ class SemanticSearchPostgresIT {
         error(get(PUBLIC_JOBS).param("mode", SEMANTIC), 400, "INVALID_REQUEST");
         assertFallback(ok(semantic(JOBS, candidate, "demo@example.invalid")));
         ok(search(JOBS, candidate, QUERY).param("mode", "KEYWORD_ONLY"));
-        ok(search(JOBS, candidate, QUERY).param("mode", "HYBRID"));
+        ok(search(JOBS, candidate, null).param("mode", "HYBRID"));
         verify(provider, never()).embed(any());
     }
 

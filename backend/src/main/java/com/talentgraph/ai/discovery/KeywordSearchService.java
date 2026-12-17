@@ -3,6 +3,7 @@ package com.talentgraph.ai.discovery;
 import com.talentgraph.ai.discovery.JdbcKeywordSearchRepository.Hit;
 import com.talentgraph.ai.discovery.JdbcKeywordSearchRepository.Key;
 import com.talentgraph.ai.discovery.JdbcKeywordSearchRepository.ProfileRow;
+import com.talentgraph.ai.discovery.ReciprocalRankFusion.FusedEntry;
 import com.talentgraph.ai.discovery.SearchCursor.Continuation;
 import com.talentgraph.ai.discovery.SearchCursor.Scope;
 import com.talentgraph.ai.discovery.SemanticQueryEmbedding.Model;
@@ -13,11 +14,13 @@ import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.ports.CompanyScopeAuthorizer;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader.ProfileProjection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
@@ -41,6 +44,7 @@ class KeywordSearchService {
     private final LiveSessionReader sessions;
     private final SearchCursor cursors;
     private final SemanticQueryEmbedding embeddings;
+    private final SearchProperties searchProperties;
     private final ObjectProvider<PlatformTransactionManager> transactions;
 
     KeywordSearchService(
@@ -51,6 +55,7 @@ class KeywordSearchService {
         LiveSessionReader sessions,
         SearchCursor cursors,
         SemanticQueryEmbedding embeddings,
+        SearchProperties searchProperties,
         ObjectProvider<PlatformTransactionManager> transactions
     ) {
         this.keyword = keyword;
@@ -60,6 +65,7 @@ class KeywordSearchService {
         this.sessions = sessions;
         this.cursors = cursors;
         this.embeddings = embeddings;
+        this.searchProperties = searchProperties;
         this.transactions = transactions;
     }
 
@@ -73,7 +79,11 @@ class KeywordSearchService {
             JOB_ROUTE,
             () -> authorizeJobSearch(principal),
             keyword::jobs,
+            keyword::jobIds,
+            keyword::probeJobs,
+            keyword::jobsByIds,
             semantic::jobs,
+            semantic::jobIds,
             semantic::probeJobs,
             Function.identity()
         );
@@ -91,7 +101,11 @@ class KeywordSearchService {
             PROFILE_ROUTE,
             () -> authorizeProfileSearch(principal, companyId),
             keyword::profiles,
+            keyword::profileIds,
+            keyword::probeProfiles,
+            keyword::profilesByIds,
             semantic::profiles,
+            semantic::profileIds,
             semantic::probeProfiles,
             this::hydrate
         );
@@ -119,6 +133,9 @@ class KeywordSearchService {
         try {
             Preparation<R> initial = inSnapshot(() -> prepare(target, parameters, jobs));
             if (initial.keywordPage() != null) return initial.keywordPage();
+            if ("HYBRID".equals(initial.scope().filters().mode())) {
+                return hybridOrFallback(target, initial.scope());
+            }
             return semanticOrFallback(target, initial.scope());
         } catch (DataAccessException | TransactionException unavailable) {
             throw ApiException.keywordSearchUnavailable();
@@ -132,10 +149,10 @@ class KeywordSearchService {
     ) {
         target.authorize().run();
         var filters = SearchFilters.parse(parameters, jobs);
-        var scope = new Scope(target.subject(), target.route(), filters, null);
-        KeywordSearchResponse<R> page = "SEMANTIC_ONLY".equals(filters.mode())
-            ? null
-            : keywordPage(target, scope, cursors.decode(scope));
+        var scope = Scope.keyword(target.subject(), target.route(), filters);
+        KeywordSearchResponse<R> page = "KEYWORD_ONLY".equals(filters.mode())
+            ? keywordPage(target, scope, cursors.decode(scope))
+            : null;
         return new Preparation<>(scope, page);
     }
 
@@ -143,7 +160,7 @@ class KeywordSearchService {
         Scope semanticScope = embeddings
             .activeModel()
             .map(model ->
-                new Scope(keywordScope.subject(), keywordScope.route(), keywordScope.filters(), model)
+                Scope.semantic(keywordScope.subject(), keywordScope.route(), keywordScope.filters(), model)
             )
             .orElse(null);
         Continuation cursor = cursors.preflight(keywordScope, semanticScope);
@@ -154,6 +171,32 @@ class KeywordSearchService {
         return inSnapshot(() -> {
             target.authorize().run();
             if (cursor.semantic() != null) throw SearchCursor.invalid();
+            return keywordPage(target, keywordScope, cursor.fallback());
+        });
+    }
+
+    private <T, R> KeywordSearchResponse<R> hybridOrFallback(Target<T, R> target, Scope keywordScope) {
+        int poolSize = searchProperties.hybridPoolSize();
+        Scope hybridScope = embeddings
+            .activeModel()
+            .map(model ->
+                Scope.hybrid(
+                    keywordScope.subject(),
+                    keywordScope.route(),
+                    keywordScope.filters(),
+                    model,
+                    poolSize
+                )
+            )
+            .orElse(null);
+        Continuation cursor = cursors.preflightHybrid(keywordScope, hybridScope);
+        if (hybridScope != null) {
+            var response = attemptHybrid(target, hybridScope, cursor);
+            if (response.isPresent()) return response.get();
+        }
+        return inSnapshot(() -> {
+            target.authorize().run();
+            if (cursor.hybrid() != null) throw SearchCursor.invalid();
             return keywordPage(target, keywordScope, cursor.fallback());
         });
     }
@@ -169,6 +212,21 @@ class KeywordSearchService {
         try {
             return inSnapshot(() -> semanticPage(target, scope, cursor, vector));
         } catch (DataAccessException | TransactionException unavailable) {
+            return Optional.empty();
+        }
+    }
+
+    private <T, R> Optional<KeywordSearchResponse<R>> attemptHybrid(
+        Target<T, R> target,
+        Scope scope,
+        Continuation cursor
+    ) {
+        String query = scope.filters().query();
+        String vector = query == null ? null : embeddings.encode(query, scope.model()).orElse(null);
+        if (query != null && vector == null) return Optional.empty();
+        try {
+            return inSnapshot(() -> hybridPage(target, scope, cursor, vector));
+        } catch (SemanticSqlUnavailable unavailable) {
             return Optional.empty();
         }
     }
@@ -194,6 +252,50 @@ class KeywordSearchService {
         return Optional.of(
             KeywordSearchResponse.semantic(scope.filters(), model.space(), items, page.nextCursor())
         );
+    }
+
+    private <T, R> Optional<KeywordSearchResponse<R>> hybridPage(
+        Target<T, R> target,
+        Scope scope,
+        Continuation cursor,
+        String vector
+    ) {
+        target.authorize().run();
+        Model model = scope.model();
+        if (embeddings.activeModel().filter(model::equals).isEmpty()) return Optional.empty();
+        if (cursor.fallback() != null) {
+            try {
+                target.semanticProbe().probe(scope.filters(), model.space(), model.dimensions(), vector);
+            } catch (DataAccessException | TransactionException unavailable) {
+                throw new SemanticSqlUnavailable(unavailable);
+            }
+            target.keywordProbe().accept(scope.filters());
+            throw SearchCursor.invalid();
+        }
+        List<UUID> semanticIds;
+        try {
+            semanticIds = target
+                .semanticIds()
+                .fetch(scope.filters(), model.space(), model.dimensions(), vector, scope.poolSize());
+        } catch (DataAccessException | TransactionException unavailable) {
+            throw new SemanticSqlUnavailable(unavailable);
+        }
+        List<UUID> keywordIds = target.keywordIds().apply(scope.filters(), scope.poolSize());
+        var fused = ReciprocalRankFusion.fuse(keywordIds, semanticIds, scope.poolSize());
+        var remaining = ReciprocalRankFusion.after(fused, cursor.hybrid());
+        int limit = scope.filters().limit();
+        boolean hasMore = remaining.size() > limit;
+        var visible = hasMore ? remaining.subList(0, limit) : remaining;
+        var visibleIds = visible.stream().map(FusedEntry::id).toList();
+        var loaded = visibleIds.isEmpty() ? Map.<UUID, T>of() : target.loadByIds().apply(visibleIds);
+        List<T> ordered = new ArrayList<>(visibleIds.size());
+        for (UUID id : visibleIds) {
+            T row = loaded.get(id);
+            if (row != null) ordered.add(row);
+        }
+        var items = target.output().apply(ordered);
+        String next = hasMore ? cursors.encodeHybrid(scope, visible.getLast()) : null;
+        return Optional.of(KeywordSearchResponse.hybrid(scope.filters(), model.space(), items, next));
     }
 
     private <T, R> KeywordSearchResponse<R> keywordPage(Target<T, R> target, Scope scope, Key cursor) {
@@ -238,6 +340,13 @@ class KeywordSearchService {
         return new Results<>(visible.stream().map(Hit::value).toList(), next);
     }
 
+    private static final class SemanticSqlUnavailable extends RuntimeException {
+
+        private SemanticSqlUnavailable(Throwable cause) {
+            super(cause);
+        }
+    }
+
     @FunctionalInterface
     private interface SemanticRead<T> {
         List<Hit<T>> fetch(
@@ -246,6 +355,17 @@ class KeywordSearchService {
             String modelSpace,
             int dimensions,
             String vector
+        );
+    }
+
+    @FunctionalInterface
+    private interface SemanticPoolRead {
+        List<UUID> fetch(
+            SearchFilters filters,
+            String modelSpace,
+            int dimensions,
+            String vector,
+            int poolSize
         );
     }
 
@@ -259,7 +379,11 @@ class KeywordSearchService {
         String route,
         Runnable authorize,
         BiFunction<SearchFilters, Key, List<Hit<T>>> keyword,
+        BiFunction<SearchFilters, Integer, List<UUID>> keywordIds,
+        Consumer<SearchFilters> keywordProbe,
+        Function<List<UUID>, Map<UUID, T>> loadByIds,
         SemanticRead<T> semantic,
+        SemanticPoolRead semanticIds,
         SemanticProbe semanticProbe,
         Function<List<T>, List<R>> output
     ) {}

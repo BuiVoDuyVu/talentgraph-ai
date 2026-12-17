@@ -41,4 +41,21 @@ record KeywordSearchResponse<T>(
             new PageMeta(filters.limit(), nextCursor != null, nextCursor)
         );
     }
+
+    static <T> KeywordSearchResponse<T> hybrid(
+        SearchFilters filters,
+        String modelSpace,
+        List<T> items,
+        String nextCursor
+    ) {
+        return new KeywordSearchResponse<>(
+            "HYBRID",
+            false,
+            null,
+            "hybrid-rrf-1",
+            modelSpace,
+            items,
+            new PageMeta(filters.limit(), nextCursor != null, nextCursor)
+        );
+    }
 }

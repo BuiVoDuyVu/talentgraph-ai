@@ -75,6 +75,8 @@ app:
     scheduler-enabled: ${EMBEDDING_SCHEDULER_ENABLED:true}
     poll-interval-ms: ${EMBEDDING_POLL_INTERVAL_MS:5000}
     batch-size: ${EMBEDDING_BATCH_SIZE:10}
+  search:
+    hybrid-pool-size: ${SEARCH_HYBRID_POOL_SIZE:100}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
   taxonomy:
