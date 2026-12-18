@@ -2,6 +2,36 @@
 
 2026-12-18 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-040 v0.2.0 ACCEPTED — 40/58 (Phase 6 `M6.2` 1/4 · PO Option 2 Active → `TG-041`)
+
+- **Branch / Parent:** `feature/TG-040-search-quality-metrics` (parent `fd506d58aa9b34c740c1707c6e64d3eaffd73459`).
+- **Independent Round 2 Verdict (`625c2fa3-a5d5-417e-bac6-3d5a3a4705ba`):** **`REVIEW_PASS`** on exact 10-file SHA-256 `raw_digest` `c64fefc0ba276675c18fab4baefd1e0f8e0e91c8cf4173d5032e8e384d346b2b` (`5/5` Round 1 findings closed, `0` open findings, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `TG-040/verify.py` (`4/4` TG-040 + `4/4` TG-039 + `5/5` TG-038 + `6/6` TG-037 + `TG-036` + `CR-002` + AST allowlist + 2-run byte-identical ASCII `--mode self-check`), `verify_cr002.py`, `test_scheduler.py`, Gitleaks (`0` leaks across `5.08 MB`). `backend/` (`V1`–`V8`, `demo-1.json`, `mvp-1.json`), `frontend/`, `fixtures/synthetic/`, 6 frozen docs, and 4 archives untouched.
+- **Progress:** **`40/58` ACCEPTED** (**Phase 6 `4/7`**, **`M6.2 Ranking Evaluation` `1/4`**; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-040 v0.2.0` locally, create & checkout `feature/TG-041-ranking-experiments`, and deliver `TG-041` Ranking & Model Experiments (comparable Keyword `plainto_tsquery` / BM25 vs Semantic `mock:hash-1536` / `eval-1` TF-IDF vs Hybrid RRF `k = 20, 40, 60, 80, 100` ablation on `TG-039` held-out split + Stage 1 Without-vs-With Quality Gate ablation). [Independent review](tasks/TG-040/REVIEW-REPORT.md) · [Implementation report](tasks/TG-040/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-040 v0.2.0 READY_FOR_REVIEW — Round 2 (Phase 6 `M6.2` 1/4 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-040-search-quality-metrics` from `TG-039 v0.2.1 ACCEPTED` commit `fd506d58aa9b34c740c1707c6e64d3eaffd73459`.
+- **Round 1 Remediations (`5/5` Fixed):** Closed `TG40-R1-H1` (strict path rejection of leading/trailing whitespace, `Cc`/`Cf`/`Cs`, wildcards, embedded colons, drive-relative paths, non-absolute resolved paths + `json.dumps(..., allow_nan=False)` before `mkdir`), `TG40-R1-M1` (`load_ranking_run_jsonl()` exact key set `{"queryId", "rankedDocumentIds"}`, safe trimmed `queryId`, `_validate_ranked_doc_ids()`), `TG40-R1-M2` (`0 <= seed <= MAX_SEED`, safe trimmed IDs, cross-split qrel & `documentType` parity across both splits, zero cross-split document overlap), `TG40-R1-M3` (O(1)-memory Lentz continued-fraction regularized incomplete beta `I_x(a, b)` with exact `a == 1`/`b == 1` fast paths and `-expm1(log(alpha/2)/n)` boundaries -> sub-ms at `n = 100,000`), and `TG40-R1-L1` (uniform `is_safe_trimmed_string` across `ranking.py`/`screening.py`/`cli.py`, fail-closed unknown `query_metadata`, comprehensive negative regression tests).
+- **Canonical 10-File Non-Markdown `raw_digest` SHA-256:** `c64fefc0ba276675c18fab4baefd1e0f8e0e91c8cf4173d5032e8e384d346b2b`.
+- **Verified Automated Gates (`2026-12-18`, `USD 0.00 / USD 20.00`):** `eval/metrics/tests/test_metrics.py` (`4/4` PASS), `TG-040/verify.py` (chaining `TG-039` -> `TG-038` -> `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `--mode self-check` (`10/10` PASS), CI-parity Gitleaks (`0` leaks across `5.08 MB`).
+- **Current Status:** Submitted to isolated reviewer `625c2fa3-a5d5-417e-bac6-3d5a3a4705ba` for Round 2 `SEC-STD-001` `REVIEW_PASS`. [Implementation report](tasks/TG-040/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-040/REVIEW-REPORT.md)
+
+---
+
+## TG-040 v0.1.0 READY_FOR_REVIEW — Round 1 (Phase 6 `M6.2` 1/4 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-040-search-quality-metrics` from `TG-039 v0.2.1 ACCEPTED` commit `fd506d58aa9b34c740c1707c6e64d3eaffd73459`.
+- **Scope Delivered:** Pure-stdlib offline Search Quality Metrics & Stage 1 CV Screening Evaluator (`eval/metrics/`): exact TREC/Järvelin–Kekäläinen `Precision@K`, `Recall@K`, `MRR`/`MRR@K`, graded `DCG@K`/`IDCG@K`/`nDCG@K` with duplicate-doc anti-gaming & split/task breakdowns; Stage 1 8×8 `V7` confusion matrix, 15-category breakdown, `FR-26` `SUSPECTED_SPAM` FP tracking, and pure-stdlib exact **Clopper–Pearson** + **Wilson score** 95% binomial CIs (`NFR-12`); hardened offline CLI (`--mode self-check` & `--mode evaluate-run` verifying `TG-039` manifest SHA-256/`bundleSha256` parity and blocking cross-split leakage); authorized `"math"` stdlib AST allowlist alignment across `TG-037..040/verify.py`; `4/4` golden/integration/security tests; and `TG-040/verify.py`. `backend/`, `frontend/`, and `fixtures/synthetic/` 100% untouched.
+- **Canonical 10-File Non-Markdown `raw_digest` SHA-256:** `4340e2896eaccb192d841ebf5d8c761e13cd963284f352140d4f3f15c18e4539`.
+- **Verified Automated Gates (`2026-12-18`, `USD 0.00 / USD 20.00`):** `eval/metrics/tests/test_metrics.py` (`4/4` in `9.076s`), `TG-040/verify.py` (chaining `TG-039` -> `TG-038` -> `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `--mode self-check` (`10/10` exact analytical checks PASS), CI-parity Gitleaks (`0` leaks across `5.07 MB`).
+- **Current Status:** Submitted to a fresh isolated read-only `research` subagent for independent Round 1 `SEC-STD-001` audit. Accepted progress remains `39/58` (`Phase 6 3/7`, `M6.1 3/3 COMPLETE`) pending `REVIEW_PASS` and local commit. [Task brief](tasks/TG-040/TASK-BRIEF.md) · [Implementation report](tasks/TG-040/IMPLEMENTATION-REPORT.md)
+
+---
+
 ## TG-039 v0.2.1 ACCEPTED — 39/58 (Phase 6 `M6.1` 3/3 COMPLETE · PO Option 2 Active → `TG-040`)
 
 - **Branch / Parent:** `feature/TG-039-labeled-evaluation-dataset` (parent `8afd35a6dc00fb2067a46538418ad1e62c5dee7c`).

@@ -1,6 +1,6 @@
 # Task board
 
-Snapshot on 2026-12-18. Full Autonomous Development — Final Acceptance Only. Accepted 39/58, Phase 6 3/7, M6.1 3/3 COMPLETE, Phase 5 7/7 COMPLETE (MVP Gate PASSED), M5.1 4/4 COMPLETE, M5.2 3/3 COMPLETE, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-18. Full Autonomous Development — Final Acceptance Only. Accepted 40/58, Phase 6 4/7, M6.2 1/4, M6.1 3/3 COMPLETE, Phase 5 7/7 COMPLETE (MVP Gate PASSED), M5.1 4/4 COMPLETE, M5.2 3/3 COMPLETE, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
@@ -27,6 +27,8 @@ TG-037 v0.2.1 Reproducible Synthetic Data Generator (`10,000` profiles / `1,000`
 TG-038 v0.2.0 Versioned Skill Taxonomy (`eval-1`, `80` skills, `252` keys, `120`-case normalization evidence) is ACCEPTED after isolated Round 2 SEC-STD-001 REVIEW_PASS (`8/8` `SEC-STD-001` PASS, `M6.1` 2/3, Phase 6 2/7, implemented under PO Option 2 during Codex quota cooldown). Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-038 independent review](coordination/tasks/TG-038/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-038/IMPLEMENTATION-REPORT.md)
 
 TG-039 v0.2.1 Labeled Evaluation Dataset (`48` curated queries, independent `0/1/2/3` qrels, `15`-category `V7` CV evaluation labels, fail-closed `14`-check zero-leakage & manifest parity auditor) is ACCEPTED after isolated Round 3 SEC-STD-001 REVIEW_PASS (`8/8` `SEC-STD-001` PASS, **`M6.1` 3/3 COMPLETE**, Phase 6 3/7, implemented under PO Option 2 during Codex quota cooldown). Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-039 independent review](coordination/tasks/TG-039/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-039/IMPLEMENTATION-REPORT.md)
+
+TG-040 v0.2.0 Search Quality Metrics & Stage 1 Screening Evaluator (`Precision@K`, `Recall@K`, `MRR`, graded `nDCG@K`, 8×8 `V7` confusion matrix, `FR-26` spam FP, Wilson & O(1)-memory Lentz exact Clopper–Pearson 95% CIs) is ACCEPTED after isolated Round 2 SEC-STD-001 REVIEW_PASS (`8/8` `SEC-STD-001` PASS, `M6.2` 1/4, Phase 6 4/7, implemented under PO Option 2 during Codex quota cooldown). Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-040 independent review](coordination/tasks/TG-040/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-040/IMPLEMENTATION-REPORT.md)
 
 ## TG-005 Database Design and ERD
 

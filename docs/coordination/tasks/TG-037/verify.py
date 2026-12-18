@@ -52,6 +52,7 @@ ALLOWED_TOP_IMPORTS = frozenset(
         "hashlib",
         "io",
         "json",
+        "math",
         "os",
         "pathlib",
         "random",
