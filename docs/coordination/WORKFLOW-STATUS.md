@@ -1,6 +1,46 @@
 # Current shared workspace handoff
 
-2026-12-17 · Full Autonomous Development — Final Acceptance Only.
+2026-12-18 · Full Autonomous Development — Final Acceptance Only.
+
+## TG-039 v0.2.1 ACCEPTED — 39/58 (Phase 6 `M6.1` 3/3 COMPLETE · PO Option 2 Active → `TG-040`)
+
+- **Branch / Parent:** `feature/TG-039-labeled-evaluation-dataset` (parent `8afd35a6dc00fb2067a46538418ad1e62c5dee7c`).
+- **Independent Round 3 Verdict (`dfe1393c-3913-44c7-8add-607d720cb4db`):** **`REVIEW_PASS`** on exact 7-file SHA-256 `raw_digest` `6b450cbf9e62aafafbe017d449b3d1c1b727a52730734e13d2d361708cf98bc4` (`8/8` cumulative findings closed, `0` open findings, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `TG-039/verify.py` (`4/4` TG-039 tests + `5/5` TG-038 tests + `6/6` TG-037 tests + `TG-036` + `CR-002` + AST allowlist + 2-run deterministic CLI with per-file & `bundleSha256` parity), `verify_cr002.py`, `test_scheduler.py`, `small` (`3,828` qrels, `df1269fc...`) & `full` `10k/1k` (`27,379` qrels, `5ff3f1db...`) byte-identical double runs (`14/14` audit PASS), Gitleaks (`0` leaks). `backend/` (`V1`–`V8`, `demo-1.json`, `mvp-1.json`), `frontend/`, `fixtures/synthetic/`, 6 frozen docs, and 4 archives untouched.
+- **Progress:** **`39/58` ACCEPTED** (**Phase 6 `3/7`**, **Milestone `M6.1 Dataset Engineering` `3/3 COMPLETE`**; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-039 v0.2.1` locally, create & checkout `feature/TG-040-search-quality-metrics`, and open **Milestone `M6.2 Ranking Evaluation`** (`TG-040` Search Quality Metrics: verified `Precision@K`, `Recall@K`, `MRR`, `nDCG@K`, and Stage 1 CV Screening Confusion Matrix + Wilson/Clopper-Pearson 95% binomial FPR confidence intervals). [Independent review](tasks/TG-039/REVIEW-REPORT.md) · [Implementation report](tasks/TG-039/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-039 v0.2.1 READY_FOR_REVIEW — Round 3 (Phase 6 `M6.1` 3/3 COMPLETE · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-039-labeled-evaluation-dataset` from `TG-038 v0.2.0 ACCEPTED` commit `8afd35a6dc00fb2067a46538418ad1e62c5dee7c`.
+- **Round 2 Residual Remediation (`1/1` Fixed):** Closed `TG39-R2-L1` (`isinstance(..., str)` guards on all set/dict/frozenset lookups in `audit_labeled_dataset_files()` & `DatasetBuildConfig.preset`, plus negative regression tests for unhashable JSON fields `[]` in `test_standalone_auditor_fail_closed_checks()`).
+- **Canonical 7-File Non-Markdown `raw_digest` SHA-256:** `6b450cbf9e62aafafbe017d449b3d1c1b727a52730734e13d2d361708cf98bc4`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `eval/dataset/tests/test_dataset.py` (`4/4` PASS), `TG-039/verify.py` (chaining `TG-038` -> `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, `test_scheduler.py`.
+- **Current Status:** Submitted to isolated reviewer `dfe1393c-3913-44c7-8add-607d720cb4db` for Round 3 `SEC-STD-001` `REVIEW_PASS`. [Implementation report](tasks/TG-039/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-039/REVIEW-REPORT.md)
+
+---
+
+## TG-039 v0.2.0 READY_FOR_REVIEW — Round 2 (Phase 6 `M6.1` 3/3 COMPLETE · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-039-labeled-evaluation-dataset` from `TG-038 v0.2.0 ACCEPTED` commit `8afd35a6dc00fb2067a46538418ad1e62c5dee7c`.
+- **Round 1 Remediations (`7/7` Fixed):** Closed `TG39-R1-H1` (strict duplicate-key/`NaN` JSON parser, full 5-file + `bundleSha256` + `counts` corpus verification, boolean `discoveryOptIn` enforcement, clean `ValueError` / `rc=2` on malformed corpus), `TG39-R1-H2` (`corpus_dir` `_validate_safe_path()`, overlap/self-overwrite blocking, `seed`/`preset`/`taxonomy` provenance parity), `TG39-R1-H3` (`taxonomy_path` `_validate_safe_path()` blocking `\\?\`/`\\.\`/`//`/UNC/symlinks), `TG39-R1-H4` (fail-closed `audit_labeled_dataset_files()` covering empty splits, `manifestSha256Parity` with strict non-`bool` integer & corrupt-JSON/UTF-8 handling, fail-closed `opted_out_profile_ids=None`, qrel domain/type/grade/queryId validation, non-empty CV `textSha256` cross-split check, 3-file cohort scan, bounded reads), `TG39-R1-M1` (`DATASET_PRESETS` locked to `small` & `full`), `TG39-R1-M2` (aligned `Q-PRO-024` `ENTRY` & all 48 queries' `required_skills` + full `validate_eval_queries()`), and `TG39-R1-L1` (ASCII-safe `_safe_stderr()`, `4/4` tests including mid-stream FD-cleanup after writer open, `TG-039/verify.py` per-file byte & `bundleSha256` verification).
+- **Canonical 7-File Non-Markdown `raw_digest` SHA-256:** `26937fa14ff613d4ab8d7b296f3a65c93a8620211a0b3fa49fd2f71e39052644`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `eval/dataset/tests/test_dataset.py` (`4/4` in `18.354s`), `TG-039/verify.py` (chaining `TG-038` -> `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `small` (`3,828` qrels, `bundleSha256 = df1269fc...`) & `full` `10k/1k` (`27,379` qrels, `bundleSha256 = 5ff3f1db...`) byte-identical double runs (`14/14` audit PASS), CI-parity Gitleaks (`0` leaks across `4.98 MB`).
+- **Current Status:** Submitted to isolated reviewer `dfe1393c-3913-44c7-8add-607d720cb4db` for Round 2 `SEC-STD-001` `REVIEW_PASS`. [Implementation report](tasks/TG-039/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-039/REVIEW-REPORT.md)
+
+---
+
+## TG-039 v0.1.0 READY_FOR_REVIEW — Round 1 (Phase 6 `M6.1` 3/3 COMPLETE · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-039-labeled-evaluation-dataset` from `TG-038 v0.2.0 ACCEPTED` commit `8afd35a6dc00fb2067a46538418ad1e62c5dee7c`.
+- **Scope Delivered:** Deterministic independent labeled evaluation dataset builder (`eval/dataset/`): `48` curated natural-language queries (`24` `JOB_SEARCH` + `24` `PROFILE_SEARCH`, `16` `calibration` / `32` `held_out`), independent graded qrels (`0/1/2/3`) strictly isolated by split (`0` query/doc overlap, `0` opted-out private profiles in positive recruiter qrels; `small` = `3,819` qrels / `90` CV labels, `full` `10k/1k` = `27,398` qrels / `300` CV labels, 100% byte-identical across runs), 10-check automated leakage auditor, cryptographic corpus-manifest verification, atomic staging + `_validate_safe_path()` containment, `3/3` test suites, and AST-enforced `TG-039/verify.py`. `backend/`, `frontend/`, and `fixtures/synthetic/` 100% untouched.
+- **Canonical 7-File Non-Markdown `raw_digest` SHA-256:** `fcc0f5cc877d59a2b4d28628a6b07b3006181af2f559aa7481199a0b9ea39ec5`.
+- **Verified Automated Gates (`2026-12-17`, `USD 0.00 / USD 20.00`):** `eval/dataset/tests/test_dataset.py` (`3/3`), `TG-039/verify.py` (chaining `TG-038` -> `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, `small` + `full` double-run determinism (`10/10` audit checks PASS), CI-parity Gitleaks (`0` leaks across `4.95 MB`).
+- **Current Status:** Submitted to a fresh isolated read-only `research` subagent for independent Round 1 `SEC-STD-001` audit. Accepted progress remains `38/58` (`Phase 6 2/7`, `M6.1 2/3`) pending `REVIEW_PASS` and local commit. [Task brief](tasks/TG-039/TASK-BRIEF.md) · [Implementation report](tasks/TG-039/IMPLEMENTATION-REPORT.md)
+
+---
 
 ## TG-038 v0.2.0 ACCEPTED — 38/58 (Phase 6 `M6.1` 2/3 · PO Option 2 Active → `TG-039`)
 
