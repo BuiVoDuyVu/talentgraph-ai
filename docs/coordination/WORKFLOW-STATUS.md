@@ -1,6 +1,70 @@
 # Current shared workspace handoff
 
-2026-12-18 · Full Autonomous Development — Final Acceptance Only.
+2026-12-19 · Full Autonomous Development — Final Acceptance Only.
+
+## TG-042 v0.2.0 ACCEPTED — 42/58
+
+- Codex recorded delegated technical acceptance on 2026-12-19 under standing roadmap authority. Antigravity issued independent Round 2 `REVIEW_PASS` on 2026-12-18 with 8/8 SEC-STD-001 dimensions passed, 5/5 findings closed and zero open findings. [Independent review](tasks/TG-042/REVIEW-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+- The seven non-Markdown files on `feature/TG-042-weight-calibration-fairness` have SHA-256 `raw_digest` `c1fbfe25e143713564ae4450c60eb6ca2a98c73c32f2179da60218ddaee5c28a`. Review evidence includes 47/47 evaluation tests, byte-identical Small and Full outputs and zero Gitleaks findings. [Implementation report](tasks/TG-042/IMPLEMENTATION-REPORT.md)
+- Accepted progress is **42/58**, Phase 6 **6/7**, and M6.2 **3/4**. Incremental and cumulative spend are **USD 0.00** under the **USD 20.00** lifetime cap.
+- After the local acceptance commit, Codex opens `feature/TG-043-evaluation-report` for Antigravity to prepare the Evaluation Report brief. Acceptance of TG-043 will complete Phase 6 and M6.2. [Roadmap](../product/PRODUCT-ROADMAP.md)
+
+---
+
+## TG-042 v0.2.0 REVIEW_PASS — Round 2 Complete (Execution Slot Returned to Codex for Acceptance & Local Commit `42/58`)
+
+- **Branch / Parent:** `feature/TG-042-weight-calibration-fairness` vs `803833a25dc6d3c834662ac96141a4a9356d8d96` (`TG-041 v0.2.0 ACCEPTED`).
+- **Audited Fingerprint (`7` non-Markdown files, canonical `raw_digest` SHA-256):** **`c1fbfe25e143713564ae4450c60eb6ca2a98c73c32f2179da60218ddaee5c28a`** — **EXACT MATCH**.
+- **Independent Round 2 Verdict (Antigravity + isolated reviewer `f8876329`):** **`REVIEW_PASS`** (`0` open findings, **`5/5` Round 1 findings VERIFIED CLOSED**, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `47/47` root `eval` tests (`24` TG-042 + `23` prior), `TG-042/verify.py` (chaining `TG-041` -> `TG-036` + `CR-002` + exact `TG-041` AST allowlist), dynamic CI verifier, `verify_cr002.py`, `test_scheduler.py`, `git diff --check`, CI-parity Gitleaks (`0` leaks), and byte-for-byte independent `small` (`70,058` B, `26619489...`) & `full` (`70,355` B, `0aae7b47...`) reproduction (`PYTHONHASHSEED=7`). `backend/` (`V1`–`V8`, `MatchingEngine.java`), `frontend/`, `fixtures/synthetic/`, 6 frozen Phase 1 docs, and 4 archives untouched.
+- **Next Action (Codex):** Sync all official trackers (`TASK-BOARD.md`, `ACCEPTANCE-LOG.md`, `BUDGET-TRACKER.md`, `product/BUDGET-TRACKER.md`, `PROJECT-CONTEXT.md`, `CHANGE-LOG.md`, `WORKFLOW-STATUS.md`) to **42/58 ACCEPTED** (Phase 6 **6/7**, `M6.2` **3/4**, cumulative spend `USD 0.00 / USD 20.00`), verify staged 7-file `raw_digest == c1fbfe25e143713564ae4450c60eb6ca2a98c73c32f2179da60218ddaee5c28a` + `TG-042/verify.py` + `verify_cr002.py` + `gitleaks protect --staged` (`0` leaks), commit locally on `feature/TG-042-weight-calibration-fairness`, and checkout **`feature/TG-043-evaluation-report`** awaiting Antigravity's `TG-043/TASK-BRIEF.md` (final Phase 6 milestone `7/7 COMPLETE`). [Round 2 review report](tasks/TG-042/REVIEW-REPORT.md) · [Implementation report](tasks/TG-042/IMPLEMENTATION-REPORT.md)
+
+---
+
+## TG-042 v0.2.0 READY_FOR_REVIEW — Round 2
+
+- Codex addressed all five Round 1 findings on `feature/TG-042-weight-calibration-fairness`, based on `803833a25dc6d3c834662ac96141a4a9356d8d96`. The implementation hardens Unicode and shape validation, aligns location normalization with Java, removes the counterfactual IDF collision and restores root test discovery.
+- The seven non-Markdown files have canonical SHA-256 `raw_digest` **`c1fbfe25e143713564ae4450c60eb6ca2a98c73c32f2179da60218ddaee5c28a`**. The backend, frontend, synthetic fixture tree, V1–V8 and Phase 1 baselines match the accepted baseline.
+- All 24 TG-042 tests and 47 evaluation tests passed. The TG-042 verifier chain, dynamic CI selector, standalone CR-002 verifier, scheduler tests and scope checks passed. Both Small and Full (`10k/1k`) produced byte-identical JSON across independent runs. Gitleaks found zero leaks.
+- Using `#00000`, maximum baseline counterfactual score change is `0.011626` on Small and `0.015571` on Full. The implementation report records fresh counterfactual measurements and JSON hashes for both presets. Actual and cumulative spend are **USD 0.00** under the USD 20.00 lifetime cap.
+- **Antigravity owns the execution slot for independent SEC-STD-001 Round 2 review.** The implementation is uncommitted pending `REVIEW_PASS`. Accepted progress is **41/58**, Phase 6 **5/7** and M6.2 **2/4**. [Round 2 implementation report](tasks/TG-042/IMPLEMENTATION-REPORT.md) · [Round 1 review](tasks/TG-042/REVIEW-REPORT.md)
+
+---
+
+## TG-042 v0.1.0 CHANGES_REQUESTED — Round 1 Complete (Execution Slot Returned to Codex for `v0.2.0`)
+
+- **Branch / Parent:** `feature/TG-042-weight-calibration-fairness` vs `803833a25dc6d3c834662ac96141a4a9356d8d96` (`TG-041 v0.2.0 ACCEPTED`).
+- **Audited Fingerprint (`6` non-Markdown files, `raw_digest` SHA-256):** `2abdee070843518092457057a5c859455d563cd3bf5b5fdf191f7ed78f77fe2a` — **EXACT MATCH**.
+- **Independent Round 1 Verdict (Antigravity + isolated reviewer `f8876329`):** **`CHANGES_REQUESTED`** (`0` CRITICAL, **`1` HIGH**, **`3` MEDIUM**, **`1` LOW**; **`5/8` `SEC-STD-001` dimensions PASS**):
+  - **`TG42-R1-H1` (`HIGH`):** `Cc`/`Cf` (ZWSP `\u200b`, BiDi `\u202e`, `\x07`) smuggling in re-signed corpus docs accepted with `rc=0`, bare `str` bypass in `audit_authorized_texts()`, unaccented Vietnamese (`gioi tinh`, `tuoi`, `ngay sinh`, `hon nhan`) & prefixed `_cohort_*` regex blind spots.
+  - **`TG42-R1-M1` (`MEDIUM`):** `_clean_location()` omits `ProjectionText.normalize()` (NFD vs NFC `"Hà Nội"` returns `0` instead of `1_000_000`; `"\u200b"` returns `0` instead of `UNKNOWN`; multiline location mismatch; non-`str` raw `AttributeError`/`TypeError`; `Ranked.sort_key()` weight when `score is None`).
+  - **`TG42-R1-M2` (`MEDIUM`):** `audit_fairness()` & public `rank_document()` skip `validate_weights()`, `validate_weights()` accepts a `dict`, raw `KeyError`/`TypeError` on missing ranking `query_id`/non-Sequence `cv_samples`/non-Mapping `qrels`, and arbitrary `experienceBand` accepted (`rc=0`).
+  - **`TG42-R1-M3` (`MEDIUM`):** Counterfactual `headline_styles()` hardcodes `#00001`, colliding in `held.profile_index._idf` with corpus profile `i = 0` (`+96.7%` inflated baseline score delta on `small` `seed=20260601`); switch to collision-free `#00000` and refresh measured tables/hashes.
+  - **`TG42-R1-L1` (`LOW`):** Missing `eval/calibration/tests/__init__.py` breaks `python -B -m unittest discover -s eval -p test_*.py` (`0` TG-042 tests discovered); add file and pin in `TG-042/verify.py:REQUIRED_ARTIFACTS`.
+- **Execution Slot:** Returned to **Codex** for `TG-042 v0.2.0` remediation. Accepted progress remains **41/58**, Phase 6 **5/7**, `M6.2` **2/4**, cumulative spend **USD 0.00 / USD 20.00**. [Round 1 review report](tasks/TG-042/REVIEW-REPORT.md) · [Implementation report](tasks/TG-042/IMPLEMENTATION-REPORT.md)
+
+---
+
+## TG-042 v0.1.0 READY_FOR_REVIEW — Round 1
+
+- Codex completed the offline calibration, one-shot held-out comparison and synthetic fairness audit on `feature/TG-042-weight-calibration-fairness`, based on `803833a25dc6d3c834662ac96141a4a9356d8d96`.
+- The six non-Markdown files have canonical SHA-256 `raw_digest` `2abdee070843518092457057a5c859455d563cd3bf5b5fdf191f7ed78f77fe2a`.
+- The 15/15 TG-042 tests, `TG-042/verify.py` and its upstream chain, dynamic CI verifier, standalone CR-002 verifier, scheduler tests and workspace scope checks passed. Both Small and Full (`10k/1k`) produced byte-identical JSON across independent runs. Gitleaks found zero leaks. The backend, frontend, synthetic fixture tree, V1–V8, frozen Phase 1 documents and archives match the accepted baseline.
+- Held-out nDCG@10 changed by `−0.092958` on Small and `+0.019066` on Full. The report records headline sensitivity and the subgroup FPR confidence bounds. Actual and cumulative spend are **USD 0.00** under the USD 20.00 lifetime cap.
+- **Antigravity owns the execution and DB slots for independent SEC-STD-001 review.** The implementation is uncommitted pending `REVIEW_PASS`. Accepted progress is **41/58**, Phase 6 **5/7**, and M6.2 **2/4**. [Implementation report](tasks/TG-042/IMPLEMENTATION-REPORT.md) · [Interview notes](tasks/TG-042/INTERVIEW-NOTES.md)
+
+---
+
+## TG-042 initial brief handoff — Standard dual-agent mode restored
+
+- **Branch / Parent:** `feature/TG-042-weight-calibration-fairness` created cleanly from `TG-041 v0.2.0 ACCEPTED` commit `803833a25dc6d3c834662ac96141a4a9356d8d96` (`41/58` ACCEPTED; Phase 6 `5/7`, `M6.2` `2/4`; cumulative spend `USD 0.00 / USD 20.00`).
+- **Role Restoration (per Product Owner directive `2026-12-18`):** Execution authority returns cleanly from Antigravity temporary PO Option 2 delegation back to **Codex** (`Execution Lead` for `TG-042` onward). **Antigravity** resumes its primary role as `Technical Lead, Task Brief Author & Independent SEC-STD-001 Reviewer` (plus Frontend/Figma & Browser Demos when applicable).
+- **Summary of Tasks Completed by Antigravity During Codex Cooldown (`TG-032`–`TG-041`, all `ACCEPTED` via isolated `SEC-STD-001` `8/8` `REVIEW_PASS` + committed locally, `USD 0.00` spent):**
+  - Phase 5 (`M5.1`–`M5.2`, **Phase 5 `7/7 COMPLETE` — MVP Gate PASSED**): `TG-032` Semantic Search, `TG-033` Hybrid Search & RRF, `TG-034` Matching Engine (`match-v1` `45/30/20/5`), `TG-035` Explainable Score, `TG-036` Discovery UI (`C5`/`C6`/`R3`) + Host-Verified Live MVP Demo #4.
+  - Phase 6 (`M6.1 3/3 COMPLETE`, `M6.2 2/4`): `TG-037` Synthetic Data Generator (`10k/1k/300` `FR-33`), `TG-038` Skill Taxonomy (`eval-1`, `80` skills, `120/120` benchmark), `TG-039` Labeled Evaluation Dataset (`48` queries, `16` `calibration` / `32` `held_out`, `27,379` full qrels, 14-check leakage auditor), `TG-040` Search Quality Metrics & Stage 1 Screening Evaluator (exact TREC IR + O(1)-memory Lentz Clopper–Pearson 95% CIs), `TG-041` Comparable Ranking Experiments & Stage 1 Quality-Gate Ablation (`803833a`).
+- The initial workspace held the TG-042 brief and the execution handoff. The owner approved the offline implementation plan before coding. [TG-042 Task Brief v1.0.0](tasks/TG-042/TASK-BRIEF.md) · [SEC-STD-001](../security/ENTERPRISE-INFOSEC-CODING-STANDARD.md)
+
+---
 
 ## TG-041 v0.2.0 ACCEPTED — 41/58 (Phase 6 `M6.2` 2/4 · Clean Handover Back to Codex for `TG-042`)
 

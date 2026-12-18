@@ -69,6 +69,8 @@ TG-040 v0.2.0 received delegated technical acceptance on 2026-12-18 after isolat
 
 TG-041 v0.2.0 received delegated technical acceptance on 2026-12-18 after isolated Round 2 REVIEW_PASS (`8/8` `SEC-STD-001` PASS) under PO Option 2 prior to clean Codex execution handover for `TG-042`. Accepted progress is **41/58**, **Phase 6 5/7**, and **M6.2 2/4**. Comparable Keyword/Semantic/Hybrid RRF ranking experiments and Without-vs-With Stage 1 Quality Gate ablation on `small` and `full` (`10k/1k`) `held_out` ran strictly offline in pure Python stdlib with zero network or paid AI calls (all Stage 2 cost-avoidance figures are labeled `MODEL_PROJECTION_ONLY_NOT_ACTUAL_SPEND`). Incremental spend, cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-041 independent review](coordination/tasks/TG-041/REVIEW-REPORT.md)
 
+TG-042 v0.2.0 received delegated technical acceptance on 2026-12-19 after independent Round 2 REVIEW_PASS. Accepted progress is **42/58**, **Phase 6 6/7**, and **M6.2 3/4**. Offline calibration and the synthetic fairness audit incurred USD 0.00 incremental spend. Cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-042 independent review](coordination/tasks/TG-042/REVIEW-REPORT.md)
+
 ## 2026-12-01 — TG-016 v0.1.0
 
 Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.
