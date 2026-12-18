@@ -2,6 +2,37 @@
 
 2026-12-18 · Full Autonomous Development — Final Acceptance Only.
 
+## TG-041 v0.2.0 ACCEPTED — 41/58 (Phase 6 `M6.2` 2/4 · Clean Handover Back to Codex for `TG-042`)
+
+- **Branch / Parent:** `feature/TG-041-ranking-experiments` (parent `0467ee79a63885bb28e2771b16bd9cfd6f0d3a92`).
+- **Independent Round 2 Verdict (`7cc936cc-a51e-4b6c-9497-434b3403b88d`):** **`REVIEW_PASS`** on exact 8-file SHA-256 `raw_digest` `7b4e09aab74f8f4f5cfe56cd26db3a854dea5df06c158094f978160e40c3c864` (`5/5` Round 1 findings closed, `0` open findings, **`8/8` `SEC-STD-001` dimensions PASS**, `66/66` adversarial probes PASS).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `TG-041/verify.py` (`4/4` TG-041 + `4/4` TG-040 + `4/4` TG-039 + `5/5` TG-038 + `6/6` TG-037 + `TG-036` + `CR-002` + AST allowlist + 2-run byte-identical `small` CLI), `verify_cr002.py`, `test_scheduler.py`, byte-identical `small` (`01d65d4d...`) & `full` (`c816f56a...`) double runs, Gitleaks (`0` leaks across `5.21 MB`). `backend/` (`V1`–`V8`, `demo-1.json`, `mvp-1.json`), `frontend/`, `fixtures/synthetic/`, 6 frozen docs, and 4 archives untouched.
+- **Progress:** **`41/58` ACCEPTED** (**Phase 6 `5/7`**, **`M6.2 Ranking Evaluation` `2/4`**; cumulative spend `USD 0.00 / USD 20.00`).
+- **Next Action:** Commit `TG-041 v0.2.0` locally, create & checkout `feature/TG-042-weight-calibration-fairness`, publish `TG-042/TASK-BRIEF.md`, and hand execution authority cleanly back to **Codex** (restoring the normal Codex = Execution / Antigravity = Brief & Independent `SEC-STD-001` Reviewer workflow per Product Owner directive). [Independent review](tasks/TG-041/REVIEW-REPORT.md) · [Implementation report](tasks/TG-041/IMPLEMENTATION-REPORT.md) · [Acceptance log](../product/ACCEPTANCE-LOG.md)
+
+---
+
+## TG-041 v0.2.0 READY_FOR_REVIEW — Round 2 (Phase 6 `M6.2` 2/4 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-041-ranking-experiments` from `TG-040 v0.2.0 ACCEPTED` commit `0467ee79a63885bb28e2771b16bd9cfd6f0d3a92`.
+- **Round 1 Remediations (`5/5` Fixed):** Closed `TG41-R1-H1` (full `normalize_cv_text()` `TextNormalizer.java` mirror blocking zero-width `\u200b`/BiDi `\u202e` smuggling & CRLF dup drift, Unicode `L*`/`Nd` repeated-run spam & `SimHash64` parity, uint64 `hamming64`), `TG41-R1-H2` (strict `ValueError` schema/duplicate/boolean/taskType validation in `retrievers.py`, TOCTOU-free `_read_verified_queries_jsonl()` and opted-out/cross-split `_verify_qrels_against_authorized_corpus()` in `cli.py`), `TG41-R1-M1` (canonical lowercase UUIDs in `rrf_fuse()`, validated `search_*()` args & sorted `dist==1.0` padding, `NaN`/`Inf` rejection in `sparse_cosine_similarity()`, Java `Character.isWhitespace` parity in `mock_hash1536_sparse()`), `TG41-R1-M2` (fail-closed `run_stage1_ablation()` & same-split `duplicateOfSampleId` check, exact integer micro-USD ceiling matching `AiCostEstimator.java`), and `TG41-R1-L1` (`_` in `TECH_TOKEN_RE` + 100% `eval-1` mapped key expansion including `pg_vector`, non-directory ancestor check in `_preflight_output_json()`, non-`bool` spend assertion in `TG-041/verify.py`).
+- **Canonical 8-File Non-Markdown `raw_digest` SHA-256:** `7b4e09aab74f8f4f5cfe56cd26db3a854dea5df06c158094f978160e40c3c864`.
+- **Verified Automated Gates (`2026-12-18`, `USD 0.00 / USD 20.00`):** `test_experiments.py` (`4/4` PASS), `TG-041/verify.py` (chaining `TG-040` -> `TG-039` -> `TG-038` -> `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, byte-identical `small` (`01d65d4d...`) & `full` (`c816f56a...`) double runs, CI-parity Gitleaks (`0` leaks across `5.21 MB`).
+- **Current Status:** Resubmitted to isolated reviewer `7cc936cc-a51e-4b6c-9497-434b3403b88d` for Round 2 `SEC-STD-001` `REVIEW_PASS`. Accepted progress remains `40/58` pending `REVIEW_PASS` and local commit (followed by clean `TG-042` handoff to Codex). [Implementation report](tasks/TG-041/IMPLEMENTATION-REPORT.md) · [Review report](tasks/TG-041/REVIEW-REPORT.md)
+
+---
+
+## TG-041 v0.1.0 READY_FOR_REVIEW — Round 1 (Phase 6 `M6.2` 2/4 · PO Option 2 Temporary Delegation)
+
+- **Branch / Parent:** `feature/TG-041-ranking-experiments` from `TG-040 v0.2.0 ACCEPTED` commit `0467ee79a63885bb28e2771b16bd9cfd6f0d3a92`.
+- **Scope Delivered:** Comparable offline Keyword (`keyword_pg_fts`, `keyword_bm25`) vs Semantic (`semantic_mock_hash1536`, `semantic_tfidf_eval1`) vs Hybrid RRF (`k = 20, 40, 60, 80, 100`) ranking experiments and Without-vs-With Stage 1 CV Quality Gate ablation (`eval/experiments/{__init__,retrievers,stage1_ablation,cli}.py`, `eval/experiments/tests/test_experiments.py`, `TG-041/verify.py`) plus zero-semantics-change internal validation deduplication in `eval/metrics/ranking.py`. `backend/` (`V1`–`V8`, `demo-1.json`, `mvp-1.json`), `frontend/`, and `fixtures/synthetic/` 100% untouched.
+- **Measured `full` (`10k/1k`, `held_out`) Highlights (`USD 0.00` actual spend):** `hybrid_rrf_bm25_eval1_k60` achieved `P@10 = 0.890625`, `P@5 = 0.931250`, `MRR = 1.000000`, `nDCG@10 = 0.650239` (outperforming `keyword_bm25` `P@10 = 0.840625`, `keyword_pg_fts` `0.000000`, `semantic_mock_hash1536` `0.081250`, and `semantic_tfidf_eval1` `nDCG@10 = 0.625329`); Stage 1 ablation avoided `84/210` (`40.00%`) Stage 2 calls, blocked `14/14` prompt injections (`0` reaching Stage 2), `0/126` legitimate CV FPR (`0` `FR-26` spam FP, Clopper–Pearson 95% CI `[0.0, 0.0289]`), median latency `1.68–1.72 ms` (`NFR-11` `< 500 ms` PASS), and `38.44%` modeled Stage 2 spend avoidance (`MODEL_PROJECTION_ONLY_NOT_ACTUAL_SPEND`).
+- **Canonical 8-File Non-Markdown `raw_digest` SHA-256:** `2cceb93ed1a24ce0be169fcfb8a5f26555e03018441ba52c826861d4fdda9978`.
+- **Verified Automated Gates (`2026-12-18`, `USD 0.00 / USD 20.00`):** `test_experiments.py` (`4/4` PASS), `TG-041/verify.py` (chaining `TG-040` -> `TG-039` -> `TG-038` -> `TG-037` -> `TG-036` -> `CR-002`), `verify_cr002.py`, dynamic CI latest verifier, `test_scheduler.py`, byte-identical `small` (`0a97ffaa...`) & `full` (`6c9b6e70...`) double runs, CI-parity Gitleaks (`0` leaks across `5.17 MB`).
+- **Current Status:** Submitted to a fresh isolated read-only `research` subagent for independent Round 1 `SEC-STD-001` audit. Accepted progress remains `40/58` pending `REVIEW_PASS` and local commit (followed by clean `TG-042` handoff to Codex). [Task brief](tasks/TG-041/TASK-BRIEF.md) · [Implementation report](tasks/TG-041/IMPLEMENTATION-REPORT.md)
+
+---
+
 ## TG-040 v0.2.0 ACCEPTED — 40/58 (Phase 6 `M6.2` 1/4 · PO Option 2 Active → `TG-041`)
 
 - **Branch / Parent:** `feature/TG-040-search-quality-metrics` (parent `fd506d58aa9b34c740c1707c6e64d3eaffd73459`).

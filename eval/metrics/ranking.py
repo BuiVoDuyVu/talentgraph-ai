@@ -69,6 +69,68 @@ def _ensure_finite(value: float, label: str) -> float:
     return value
 
 
+def _precision_at_k_validated(ranked: tuple[str, ...], clean_qrels: dict[str, int], k_val: int, min_grade: int) -> float:
+    hits = sum(1 for doc_id in ranked[:k_val] if clean_qrels.get(doc_id, 0) >= min_grade)
+    return _ensure_finite(hits / k_val, f"precision@{k_val}")
+
+
+def _recall_at_k_validated(
+    ranked: tuple[str, ...],
+    clean_qrels: dict[str, int],
+    k_val: int,
+    min_grade: int,
+    *,
+    total_relevant: int | None = None,
+) -> float:
+    rel_total = (
+        total_relevant
+        if total_relevant is not None
+        else sum(1 for grade in clean_qrels.values() if grade >= min_grade)
+    )
+    if rel_total == 0:
+        return 0.0
+    hits = sum(1 for doc_id in ranked[:k_val] if clean_qrels.get(doc_id, 0) >= min_grade)
+    return _ensure_finite(hits / rel_total, f"recall@{k_val}")
+
+
+def _reciprocal_rank_validated(
+    ranked: tuple[str, ...], clean_qrels: dict[str, int], k_val: int | None, min_grade: int
+) -> float:
+    window = ranked if k_val is None else ranked[:k_val]
+    for rank, doc_id in enumerate(window, start=1):
+        if clean_qrels.get(doc_id, 0) >= min_grade:
+            return _ensure_finite(1.0 / rank, "reciprocal_rank")
+    return 0.0
+
+
+def _dcg_at_k_validated(ranked: tuple[str, ...], clean_qrels: dict[str, int], k_val: int) -> float:
+    total = 0.0
+    for rank, doc_id in enumerate(ranked[:k_val], start=1):
+        rel = clean_qrels.get(doc_id, 0)
+        if rel > 0:
+            total += ((1 << rel) - 1) / math.log2(rank + 1)
+    return _ensure_finite(total, f"dcg@{k_val}")
+
+
+def _idcg_at_k_validated(clean_qrels: dict[str, int], k_val: int) -> float:
+    positive_grades = sorted((g for g in clean_qrels.values() if g > 0), reverse=True)[:k_val]
+    total = 0.0
+    for rank, rel in enumerate(positive_grades, start=1):
+        total += ((1 << rel) - 1) / math.log2(rank + 1)
+    return _ensure_finite(total, f"idcg@{k_val}")
+
+
+def _ndcg_at_k_validated(ranked: tuple[str, ...], clean_qrels: dict[str, int], k_val: int) -> float:
+    ideal = _idcg_at_k_validated(clean_qrels, k_val)
+    if ideal == 0.0:
+        return 0.0
+    actual = _dcg_at_k_validated(ranked, clean_qrels, k_val)
+    ratio = actual / ideal
+    if ratio > 1.0 and ratio - 1.0 <= 1e-12:
+        ratio = 1.0
+    return _ensure_finite(ratio, f"ndcg@{k_val}")
+
+
 def precision_at_k(
     ranked_doc_ids: Sequence[str],
     qrels: Mapping[str, int],
@@ -81,8 +143,7 @@ def precision_at_k(
     min_grade = _validate_min_grade(min_relevant_grade)
     ranked = _validate_ranked_doc_ids(ranked_doc_ids)
     clean_qrels = _validate_qrels(qrels)
-    hits = sum(1 for doc_id in ranked[:k_val] if clean_qrels.get(doc_id, 0) >= min_grade)
-    return _ensure_finite(hits / k_val, f"precision@{k_val}")
+    return _precision_at_k_validated(ranked, clean_qrels, k_val, min_grade)
 
 
 def recall_at_k(
@@ -97,11 +158,7 @@ def recall_at_k(
     min_grade = _validate_min_grade(min_relevant_grade)
     ranked = _validate_ranked_doc_ids(ranked_doc_ids)
     clean_qrels = _validate_qrels(qrels)
-    total_relevant = sum(1 for grade in clean_qrels.values() if grade >= min_grade)
-    if total_relevant == 0:
-        return 0.0
-    hits = sum(1 for doc_id in ranked[:k_val] if clean_qrels.get(doc_id, 0) >= min_grade)
-    return _ensure_finite(hits / total_relevant, f"recall@{k_val}")
+    return _recall_at_k_validated(ranked, clean_qrels, k_val, min_grade)
 
 
 def reciprocal_rank(
@@ -116,11 +173,7 @@ def reciprocal_rank(
     min_grade = _validate_min_grade(min_relevant_grade)
     ranked = _validate_ranked_doc_ids(ranked_doc_ids)
     clean_qrels = _validate_qrels(qrels)
-    window = ranked if k_val is None else ranked[:k_val]
-    for rank, doc_id in enumerate(window, start=1):
-        if clean_qrels.get(doc_id, 0) >= min_grade:
-            return _ensure_finite(1.0 / rank, "reciprocal_rank")
-    return 0.0
+    return _reciprocal_rank_validated(ranked, clean_qrels, k_val, min_grade)
 
 
 def dcg_at_k(ranked_doc_ids: Sequence[str], qrels: Mapping[str, int], k: int) -> float:
@@ -128,23 +181,14 @@ def dcg_at_k(ranked_doc_ids: Sequence[str], qrels: Mapping[str, int], k: int) ->
     k_val = _validate_k(k)
     ranked = _validate_ranked_doc_ids(ranked_doc_ids)
     clean_qrels = _validate_qrels(qrels)
-    total = 0.0
-    for rank, doc_id in enumerate(ranked[:k_val], start=1):
-        rel = clean_qrels.get(doc_id, 0)
-        if rel > 0:
-            total += ((1 << rel) - 1) / math.log2(rank + 1)
-    return _ensure_finite(total, f"dcg@{k_val}")
+    return _dcg_at_k_validated(ranked, clean_qrels, k_val)
 
 
 def idcg_at_k(qrels: Mapping[str, int], k: int) -> float:
     """Compute ideal graded DCG@K over all positive qrels sorted descending."""
     k_val = _validate_k(k)
     clean_qrels = _validate_qrels(qrels)
-    positive_grades = sorted((g for g in clean_qrels.values() if g > 0), reverse=True)[:k_val]
-    total = 0.0
-    for rank, rel in enumerate(positive_grades, start=1):
-        total += ((1 << rel) - 1) / math.log2(rank + 1)
-    return _ensure_finite(total, f"idcg@{k_val}")
+    return _idcg_at_k_validated(clean_qrels, k_val)
 
 
 def ndcg_at_k(ranked_doc_ids: Sequence[str], qrels: Mapping[str, int], k: int) -> float:
@@ -152,14 +196,7 @@ def ndcg_at_k(ranked_doc_ids: Sequence[str], qrels: Mapping[str, int], k: int) -
     k_val = _validate_k(k)
     ranked = _validate_ranked_doc_ids(ranked_doc_ids)
     clean_qrels = _validate_qrels(qrels)
-    ideal = idcg_at_k(clean_qrels, k_val)
-    if ideal == 0.0:
-        return 0.0
-    actual = dcg_at_k(ranked, clean_qrels, k_val)
-    ratio = actual / ideal
-    if ratio > 1.0 and ratio - 1.0 <= 1e-12:
-        ratio = 1.0
-    return _ensure_finite(ratio, f"ndcg@{k_val}")
+    return _ndcg_at_k_validated(ranked, clean_qrels, k_val)
 
 
 def _aggregate_query_rows(rows: list[dict[str, Any]], ks: tuple[int, ...]) -> dict[str, Any]:
@@ -258,13 +295,16 @@ def evaluate_ranking_run(
         if rel_count == 0:
             zero_relevant_query_ids.append(qid)
 
-        p_map = {str(k): precision_at_k(ranked, qrels_for_q, k, min_relevant_grade=min_grade) for k in validated_ks}
-        r_map = {str(k): recall_at_k(ranked, qrels_for_q, k, min_relevant_grade=min_grade) for k in validated_ks}
-        mrr_k_map = {
-            str(k): reciprocal_rank(ranked, qrels_for_q, k=k, min_relevant_grade=min_grade) for k in validated_ks
+        p_map = {str(k): _precision_at_k_validated(ranked, qrels_for_q, k, min_grade) for k in validated_ks}
+        r_map = {
+            str(k): _recall_at_k_validated(ranked, qrels_for_q, k, min_grade, total_relevant=rel_count)
+            for k in validated_ks
         }
-        ndcg_map = {str(k): ndcg_at_k(ranked, qrels_for_q, k) for k in validated_ks}
-        mrr_full = reciprocal_rank(ranked, qrels_for_q, k=None, min_relevant_grade=min_grade)
+        mrr_k_map = {
+            str(k): _reciprocal_rank_validated(ranked, qrels_for_q, k, min_grade) for k in validated_ks
+        }
+        ndcg_map = {str(k): _ndcg_at_k_validated(ranked, qrels_for_q, k) for k in validated_ks}
+        mrr_full = _reciprocal_rank_validated(ranked, qrels_for_q, None, min_grade)
 
         row: dict[str, Any] = {
             "mrr": mrr_full,
