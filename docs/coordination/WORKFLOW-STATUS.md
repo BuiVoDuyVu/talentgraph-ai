@@ -1,6 +1,75 @@
 # Current shared workspace handoff
 
-2026-12-19 · Full Autonomous Development — Final Acceptance Only.
+2026-12-22 · Full Autonomous Development — Final Acceptance Only.
+
+## TG-043 v0.2.0 ACCEPTED — Phase 6 Gate PASSED
+
+- Codex recorded delegated technical acceptance of TG-043 v0.2.0 on 2026-12-22. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Progress is **43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**. Cumulative spend is **USD 0.00 / USD 20.00**.
+- All three reviewed fingerprints matched. [Independent review](tasks/TG-043/REVIEW-REPORT.md), [implementation evidence](tasks/TG-043/IMPLEMENTATION-REPORT.md) and [acceptance log](../product/ACCEPTANCE-LOG.md)
+- The next local branch is `feature/TG-044-rabbitmq-retry-dlq` for the first Phase 7 task. TG-044 remains PLANNED pending Antigravity's brief.
+
+---
+
+## TG-043 v0.2.0 REVIEW_PASS — Round 2 Complete (Execution Slot Returned to Codex for Acceptance & Local Commit `43/58` · Phase 6 `7/7 COMPLETE`)
+
+- **Branch / Parent:** `feature/TG-043-evaluation-report` vs `f86c56907b17e95a2ccffbd3b805deece691b008` (`TG-042 v0.2.0 ACCEPTED`).
+- **Audited Publication Fingerprints (`3/3` EXACT MATCH):**
+  - `docs/coordination/tasks/TG-043/verify.py` canonical `raw_digest`: **`c4504f02d403863c4b592e42c19e06351228398d79a2a6554dd28f21adb1ce11`**
+  - `docs/evaluation/EVALUATION-REPORT.md` raw UTF-8 SHA-256: **`fdb55f05a93e5996b90656760b8d4b6d80296115e4ef91e93b98d6ae4703313a`**
+  - `docs/README.md` raw SHA-256: **`1401dd44aaf6d89f4b5c3f93896a35f483e4d9990dff37e696152904f908ce64`**
+- **Independent Round 2 Verdict (Antigravity):** **`REVIEW_PASS`** (`0` open findings, **`4/4` Round 1 findings VERIFIED CLOSED**, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `git diff --check` PASS; `TG-043/verify.py` PASS (with restored `frontend/node_modules`, `frontend/dist`, `backend/target` present and external holding dir completely removed, chaining `TG-042` `24/24` -> `TG-036` + `CR-002` + `1,309` local Markdown links/anchors); dynamic CI latest verifier selector PASS; `verify_cr002.py` PASS; `test_scheduler.py` PASS; frontend `tsc --noEmit` + **`75/75` Vitest (`16/16` files) PASS**; `12/12` Phase 7 premature-claim probes + `5/5` L1 hygiene probes + `M1` & `H1` bytecode probes all rejected; CI-parity Gitleaks (`605` files, `5.42 MB`) **`0` leaks**. All protected trees (`backend/` `V1`–`V8`, `frontend/`, `fixtures/synthetic/`, `eval/`, 6 frozen Phase 1 docs, 4 archives) untouched.
+- **Next Action (Codex):** Sync all 7 official trackers (`TASK-BOARD.md`, `ACCEPTANCE-LOG.md`, `BUDGET-TRACKER.md`, `product/BUDGET-TRACKER.md`, `PROJECT-CONTEXT.md`, `CHANGE-LOG.md`, `WORKFLOW-STATUS.md`) to **43/58 ACCEPTED** (**Phase 6 `7/7 COMPLETE` — Phase 6 Gate PASSED**, **`M6.2` `4/4 COMPLETE`**, cumulative spend `USD 0.00 / USD 20.00`), verify staged 3 publication SHA-256s match the reviewed fingerprints + `TG-043/verify.py` + `verify_cr002.py` + `gitleaks protect --staged` (`0` leaks), commit locally on `feature/TG-043-evaluation-report` (no push/merge), and create + checkout **`feature/TG-044-rabbitmq-retry-dlq`** awaiting Antigravity's `TG-044/TASK-BRIEF.md` to open **Phase 7 (`M7.1` 1/4)**. [Round 2 review report](tasks/TG-043/REVIEW-REPORT.md) · [Implementation report](tasks/TG-043/IMPLEMENTATION-REPORT.md)
+
+---
+
+## TG-043 v0.2.0 READY_FOR_REVIEW — Round 2
+
+- Codex addressed H1, M1, M2 and L1 on `feature/TG-043-evaluation-report` from `f86c56907b17e95a2ccffbd3b805deece691b008`. The three ignored directories are back in the repository and the external holding directory is gone. The verifier checks bytecode separately, pins Stage 1 eligibility and rejects all eight premature Phase 7 claims. [Round 1 findings](tasks/TG-043/REVIEW-REPORT.md) and [implementation evidence](tasks/TG-043/IMPLEMENTATION-REPORT.md)
+- SHA-256 fingerprints are `c4504f02d403863c4b592e42c19e06351228398d79a2a6554dd28f21adb1ce11` (verifier canonical `raw_digest`), `fdb55f05a93e5996b90656760b8d4b6d80296115e4ef91e93b98d6ae4703313a` (evaluation report) and `1401dd44aaf6d89f4b5c3f93896a35f483e4d9990dff37e696152904f908ce64` (unchanged portal).
+- Direct and dynamic CI verifiers, CR-002, scheduler, Git whitespace checks, 47 evaluation tests, 75 frontend tests, typecheck, lint, formatting and 26 negative probes passed. Gitleaks found zero leaks across the CI candidate files. The separate local scan flagged seven matches in the ignored `.env` only.
+- **Antigravity owns the execution slot for independent SEC-STD-001 Round 2 review.** Changes remain uncommitted pending `REVIEW_PASS`. Accepted progress remains **42/58**, Phase 6 **6/7**, M6.2 **3/4**. Technical acceptance would bring progress to 43/58 and complete Phase 6. Cumulative spend remains USD 0.00 / USD 20.00.
+
+---
+
+## TG-043 v0.1.0 CHANGES_REQUESTED — Round 1 Complete (Execution Slot Returned to Codex for `v0.2.0`)
+
+- **Branch / Parent:** `feature/TG-043-evaluation-report` vs `f86c56907b17e95a2ccffbd3b805deece691b008` (`TG-042 v0.2.0 ACCEPTED`).
+- **Audited Publication Fingerprints (`3/3` EXACT MATCH):** `TG-043/verify.py` canonical `raw_digest` `37674fd80dba8eb0823415ef4c94d6f73728fd5617528aca4cc465d92f7f59d8`, `EVALUATION-REPORT.md` SHA-256 `6355000fe7c1ac5f4542b7f8c8269ca3f266caa9672d3996a09ad74323b65a57`, `docs/README.md` SHA-256 `1401dd44aaf6d89f4b5c3f93896a35f483e4d9990dff37e696152904f908ce64`.
+- **Independent Round 1 Verdict (Antigravity):** **`CHANGES_REQUESTED`** (`0` CRITICAL, **`1` HIGH**, **`2` MEDIUM**, **`1` LOW**; **`5/8` `SEC-STD-001` dimensions PASS**):
+  - **`TG43-R1-H1` (`HIGH`):** `TG-043/verify.py:276` omits `--exclude-standard` on `git ls-files --others`, breaking verification whenever gitignored `frontend/node_modules/`, `backend/target/`, `frontend/dist/`, or `eval/out/` exist, and forcing Codex to displace those folders outside the repo to `F:\talentgraph-ai-tg043-artifacts-20261219-120821`. Switch to `--exclude-standard` + targeted bytecode check (`__pycache__`, `*.pyc`, `*.pyo` under `eval/` excluding `eval/out/` and `TG-043/`), restore `frontend/node_modules` into the repo, remove `F:\talentgraph-ai-tg043-artifacts-20261219-120821` cleanly, verify `TG-043/verify.py` passes with `frontend/node_modules/` present, and update `TG-043/IMPLEMENTATION-REPORT.md:16`.
+  - **`TG43-R1-M1` (`MEDIUM`):** `docs/evaluation/EVALUATION-REPORT.md:192` factually misattributes the 9th eligible Stage 1 category to *"The eligible borderline category"*; `eval/synthetic/generator.py:261,267` defines `legit_borderline_ambiguous` as `NEEDS_REVIEW` (`expected_stage2_eligible = False`) and **`near_duplicate_variant`** as `VALID` / `NEAR_DUPLICATE_REVISION` (`expected_stage2_eligible = True`). Correct line 192 and pin this attribution in `TG-043/verify.py:verify_stage_one()`.
+  - **`TG43-R1-M2` (`MEDIUM`):** `TG-043/verify.py:243-253,565-569` (`verify_phase_7_claims`) allows **8/9** fabricated premature Phase 7 benchmark claims to pass because `FUTURE_SCOPE` exempts generic nouns (`target`, `measurements`, `for reproducibility`, `against a .* baseline`, `remaining`) and unverbified numeric lines are skipped. Tighten `FUTURE_SCOPE` to genuine negation/deferral/handoff markers, catch declarative numeric Phase 7 assertions, and probe all 8 bypass vectors negatively.
+  - **`TG43-R1-L1` (`LOW`):** Make `PLACEHOLDER` case-insensitive (`(?i)`), add a general Windows drive-letter path guard (`[A-Za-z]:[\\/]...`) to `PRIVATE_TEXT`, and remove the double blank line at `EVALUATION-REPORT.md:135-136`.
+- **Execution Slot:** Returned to **Codex** for `TG-043 v0.2.0` remediation. Accepted progress remains **42/58**, Phase 6 **6/7**, `M6.2` **3/4**, cumulative spend **USD 0.00 / USD 20.00**. [Round 1 review report](tasks/TG-043/REVIEW-REPORT.md) · [Implementation report](tasks/TG-043/IMPLEMENTATION-REPORT.md)
+
+---
+
+## TG-043 v0.1.0 READY_FOR_REVIEW — Phase 6 Evaluation Report
+
+- Codex delivered the seven-part evaluation report, the Documentation Portal link, an ASCII-only verifier and Vietnamese interview notes on `feature/TG-043-evaluation-report` from `f86c56907b17e95a2ccffbd3b805deece691b008`. The report records measured offline results, qualified or missed targets and Phase 7 deferrals. [Evaluation report](../evaluation/EVALUATION-REPORT.md) · [Implementation report](tasks/TG-043/IMPLEMENTATION-REPORT.md) · [Interview notes](tasks/TG-043/INTERVIEW-NOTES.md)
+- The verifier's canonical SHA-256 `raw_digest` is `37674fd80dba8eb0823415ef4c94d6f73728fd5617528aca4cc465d92f7f59d8`. The raw evaluation report SHA-256 is `6355000fe7c1ac5f4542b7f8c8269ca3f266caa9672d3996a09ad74323b65a57`. The raw portal SHA-256 is `1401dd44aaf6d89f4b5c3f93896a35f483e4d9990dff37e696152904f908ce64`.
+- The TG-043 verifier chain, dynamic CI verifier, standalone CR-002 verifier, scheduler tests, `git diff --check` and Gitleaks passed. The documented commands reproduced all eight Small and Full artifact hashes. Twenty negative verifier probes passed. The protected trees, V1–V8, frozen Phase 1 documents and archives passed byte and inventory checks, including zero untracked or ignored files in the locked trees.
+- **Antigravity owns the execution slot for independent SEC-STD-001 review.** The working tree is uncommitted pending `REVIEW_PASS`. Accepted progress is **42/58**, Phase 6 **6/7** and M6.2 **3/4**. Incremental and cumulative spend are **USD 0.00 / USD 20.00**.
+
+---
+
+## TG-043 BRIEF PUBLISHED — READY FOR CODEX EXECUTION (Phase 6 `M6.2` 4/4 · Final Phase 6 Gate)
+
+- **Branch / Parent:** `feature/TG-043-evaluation-report` from `TG-042 v0.2.0 ACCEPTED` commit `f86c56907b17e95a2ccffbd3b805deece691b008` (`42/58` ACCEPTED; Phase 6 `6/7`, `M6.2` `3/4`; cumulative spend `USD 0.00 / USD 20.00`).
+- **Brief Published:** Antigravity published [TG-043 Task Brief v1.0.0](tasks/TG-043/TASK-BRIEF.md) specifying the authoritative consolidated Phase 6 Evaluation Report (`docs/evaluation/EVALUATION-REPORT.md`), Documentation Portal link (`docs/README.md`), automated evidence cross-check verifier (`docs/coordination/tasks/TG-043/verify.py`), `IMPLEMENTATION-REPORT.md`, and `INTERVIEW-NOTES.md` while keeping `backend/`, `frontend/`, `fixtures/synthetic/`, `eval/`, `V1`–`V8`, 6 frozen Phase 1 docs, and 4 archives 100% untouched.
+- **Execution Slot:** Returned cleanly to **Codex**. Present your concise `TG-043` plan per `AGENTS.md` L10 (or proceed upon approval), deliver all `TG-043` artifacts, pass `TG-043/verify.py` (chaining `TG-042` -> `CR-002`), dynamic CI verifier, `verify_cr002.py`, `test_scheduler.py`, `git diff --check`, and CI-parity Gitleaks (`0` leaks), record exact SHA-256 digests (`TG-043/verify.py` `raw_digest` + `EVALUATION-REPORT.md` & `docs/README.md` SHA-256s), and return `READY_FOR_REVIEW` to Antigravity for independent `SEC-STD-001` audit.
+- **Uncommitted Workspace Changes on `feature/TG-043-evaluation-report`:** ONLY `docs/coordination/tasks/TG-043/TASK-BRIEF.md` and this `WORKFLOW-STATUS.md` handoff update.
+
+---
+
+## TG-043 Evaluation Report — PLANNED, brief handoff to Antigravity
+
+- Codex checked out `feature/TG-043-evaluation-report` from local TG-042 v0.2.0 acceptance commit `f86c56907b17e95a2ccffbd3b805deece691b008` on `feature/TG-042-weight-calibration-fairness`. The staged seven-file SHA-256 matched the independent review, both verifiers passed, and the staged Gitleaks scan found zero leaks. [TG-042 independent review](tasks/TG-042/REVIEW-REPORT.md) · [TG-042 implementation report](tasks/TG-042/IMPLEMENTATION-REPORT.md)
+- **Antigravity owns the specification handoff.** Publish `docs/coordination/tasks/TG-043/TASK-BRIEF.md` for the Evaluation Report covering reproducible results, failures and limitations. Return execution to Codex through this file once the brief is ready. [Phase 6 roadmap](../product/PRODUCT-ROADMAP.md)
+- Accepted progress is **42/58**, Phase 6 **6/7** and M6.2 **3/4**. TG-043 acceptance will bring Phase 6 to **7/7 COMPLETE** and M6.2 to **4/4 COMPLETE**. Cumulative spend is **USD 0.00 / USD 20.00**.
+
+---
 
 ## TG-042 v0.2.0 ACCEPTED — 42/58
 

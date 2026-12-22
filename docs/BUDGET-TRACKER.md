@@ -71,6 +71,8 @@ TG-041 v0.2.0 received delegated technical acceptance on 2026-12-18 after isolat
 
 TG-042 v0.2.0 received delegated technical acceptance on 2026-12-19 after independent Round 2 REVIEW_PASS. Accepted progress is **42/58**, **Phase 6 6/7**, and **M6.2 3/4**. Offline calibration and the synthetic fairness audit incurred USD 0.00 incremental spend. Cumulative spend and recorded outstanding reservations are USD 0.00. The lifetime ceiling and remaining allowance are USD 20.00, with alert level `NONE`. [TG-042 independent review](coordination/tasks/TG-042/REVIEW-REPORT.md)
 
+2026-12-22 — TG-043 v0.2.0 received delegated technical acceptance (**43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**). Offline evaluation and local verification incurred USD 0.00 incremental spend. Cumulative spend is **USD 0.00 / USD 20.00**. Outstanding reservations are USD 0.00. The remaining allowance is USD 20.00. Modeled Stage 2 costs are excluded from actual spend. [Evidence](coordination/tasks/TG-043/IMPLEMENTATION-REPORT.md)
+
 ## 2026-12-01 — TG-016 v0.1.0
 
 Incremental USD 0.00. Recorded lifetime spend USD 0.00 of USD 10.00. All fixtures and verification were local.

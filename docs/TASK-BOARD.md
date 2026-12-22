@@ -1,6 +1,8 @@
 # Task board
 
-Snapshot on 2026-12-19. Full Autonomous Development — Final Acceptance Only. Accepted 42/58, Phase 6 6/7, M6.2 3/4, M6.1 3/3 COMPLETE, Phase 5 7/7 COMPLETE (MVP Gate PASSED), M5.1 4/4 COMPLETE, M5.2 3/3 COMPLETE, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-22. Full Autonomous Development — Final Acceptance Only. **43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**, M6.1 3/3 COMPLETE, Phase 5 7/7 COMPLETE (MVP Gate PASSED), M5.1 4/4 COMPLETE, M5.2 3/3 COMPLETE, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+
+TG-043 v0.2.0 received delegated technical acceptance on 2026-12-22. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Cumulative spend is **USD 0.00 / USD 20.00**. TG-044 RabbitMQ, Retry & DLQ is next. [Evaluation report](evaluation/EVALUATION-REPORT.md) and [independent review](coordination/tasks/TG-043/REVIEW-REPORT.md)
 
 TG-027 v0.2.1 received delegated technical acceptance after independent Round 3 REVIEW_PASS. Recorded cumulative spend is USD 0.00.
 
@@ -32,7 +34,7 @@ TG-040 v0.2.0 Search Quality Metrics & Stage 1 Screening Evaluator (`Precision@K
 
 TG-041 v0.2.0 Ranking & Model Experiments + Stage 1 Quality-Gate Ablation (12 comparable Keyword/Semantic/Hybrid RRF `k = 20..100` configurations on `10k/1k` `held_out`, honest `PRD.md` hypothesis check, Without-vs-With Stage 1 `FR-33` ablation blocking `14/14` prompt injections and avoiding `40.00%` Stage 2 calls / `38.44%` modeled spend at `0.00%` legitimate FPR) is ACCEPTED after isolated Round 2 SEC-STD-001 REVIEW_PASS (`7cc936cc`, `5/5` Round 1 findings closed, `8/8` `SEC-STD-001` PASS, `M6.2` 2/4, Phase 6 5/7, implemented under PO Option 2 prior to clean Codex handover for `TG-042`). Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [TG-041 independent review](coordination/tasks/TG-041/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-041/IMPLEMENTATION-REPORT.md)
 
-TG-042 v0.2.0 Weight Calibration & Fairness received delegated technical acceptance on 2026-12-19 after Antigravity's independent Round 2 SEC-STD-001 `REVIEW_PASS` on the exact seven-file fingerprint. The review verified all five Round 1 findings closed, 8/8 SEC-STD-001 dimensions passed, 47/47 evaluation tests passed, and Small and Full JSON reproduced byte for byte. Accepted progress is 42/58, Phase 6 6/7 and M6.2 3/4. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. TG-043 Evaluation Report is next. [Independent review](coordination/tasks/TG-042/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-042/IMPLEMENTATION-REPORT.md)
+TG-042 v0.2.0 Weight Calibration & Fairness received delegated technical acceptance on 2026-12-19 after Antigravity's independent Round 2 SEC-STD-001 `REVIEW_PASS` on the exact seven-file fingerprint. The review verified all five Round 1 findings closed, 8/8 SEC-STD-001 dimensions passed, 47/47 evaluation tests passed, and Small and Full JSON reproduced byte for byte. Accepted progress is 42/58, Phase 6 6/7 and M6.2 3/4. Cumulative spend is USD 0.00 under the USD 20.00 lifetime cap. [Independent review](coordination/tasks/TG-042/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-042/IMPLEMENTATION-REPORT.md)
 
 ## TG-005 Database Design and ERD
 
@@ -147,7 +149,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | M6.2 | TG-040 | Search Quality Metrics | ACCEPTED |
 | M6.2 | TG-041 | Ranking & Model Experiments | ACCEPTED |
 | M6.2 | TG-042 | Weight Calibration & Fairness | ACCEPTED |
-| M6.2 | TG-043 | Evaluation Report | PLANNED |
+| M6.2 | TG-043 | Evaluation Report | ACCEPTED |
 
 ## Phase 7 — Performance, Reliability & Security
 

@@ -2,6 +2,10 @@
 
 TalentGraph AI is a synthetic recruitment and explainable search portfolio for Bùi Võ Duy Vũ's Software Engineer Intern applications. The quality target is junior-level or stronger engineering supported by inspectable artifacts. Candidates review extraction evidence and explore jobs. Recruiters manage fictional workflows manually. Admins moderate and inspect redacted usage.
 
+## Delivery snapshot on 2026-12-22
+
+Codex recorded delegated technical acceptance of TG-043 v0.2.0 on 2026-12-22. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Progress is **43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**. Cumulative spend is **USD 0.00 / USD 20.00**. The [evaluation report](evaluation/EVALUATION-REPORT.md) consolidates synthetic offline results, missed targets and limitations. Live load, broker recovery and JVM timing evidence remain due in Phase 7. TG-044 RabbitMQ, Retry & DLQ opens M7.1. [Acceptance log](product/ACCEPTANCE-LOG.md)
+
 ## Delivery snapshot on 2026-12-19
 
 TG-042 v0.2.0 Weight Calibration & Fairness received delegated technical acceptance after Antigravity's independent Round 2 `REVIEW_PASS`. All eight SEC-STD-001 dimensions passed, all five Round 1 findings were closed, and all 47 evaluation tests passed. TG-042 delivers offline weight calibration and held-out ranking evaluation, a synthetic fairness audit, and reproducible Small and Full reports. Accepted roadmap progress is **42/58**, **Phase 6 is 6/7**, and **M6.2 Ranking Evaluation is 3/4**. Cumulative spend is **USD 0.00 / USD 20.00**. Antigravity will issue the TG-043 Evaluation Report brief to prepare the close of Phase 6. [TG-042 independent review](coordination/tasks/TG-042/REVIEW-REPORT.md) · [Implementation report](coordination/tasks/TG-042/IMPLEMENTATION-REPORT.md) · [Workflow handoff](coordination/WORKFLOW-STATUS.md)

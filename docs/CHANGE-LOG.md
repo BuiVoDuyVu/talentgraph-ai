@@ -324,3 +324,9 @@ Delegated technical acceptance recorded at **41/58**, **Phase 6 5/7**, and **M6.
 Delivered offline weight calibration, held-out ranking evaluation, and synthetic fairness audits. The Round 2 revision tightened Unicode and input validation, matched Java location normalization, resolved the counterfactual headline marker collision, and restored root test discovery. The independent SEC-STD-001 review issued `REVIEW_PASS` on the seven-file SHA-256 `raw_digest` `c1fbfe25e143713564ae4450c60eb6ca2a98c73c32f2179da60218ddaee5c28a`. All eight review dimensions passed, all five Round 1 findings closed, and no findings remain. The review confirmed 47/47 evaluation tests, byte-identical Small and Full reports, and zero Gitleaks findings. [TG-042 implementation report](coordination/tasks/TG-042/IMPLEMENTATION-REPORT.md) · [Independent review](coordination/tasks/TG-042/REVIEW-REPORT.md)
 
 Delegated technical acceptance brings the roadmap to **42/58**, Phase 6 to **6/7**, and M6.2 to **3/4** with cumulative spend of **USD 0.00 / USD 20.00**. Antigravity will issue the TG-043 Evaluation Report brief for the final task in Phase 6. [Workflow handoff](coordination/WORKFLOW-STATUS.md)
+
+## 2026-12-22 — TG-043 v0.2.0 ACCEPTED
+
+Published the Phase 6 evaluation report and linked it from the documentation portal. Round 2 restored ignored build directories, corrected the pooled Stage 1 eligibility explanation and tightened bytecode, Phase 7 claim and text hygiene checks. [Evaluation report](evaluation/EVALUATION-REPORT.md) and [independent review](coordination/tasks/TG-043/REVIEW-REPORT.md)
+
+Codex recorded delegated technical acceptance of TG-043 v0.2.0 on 2026-12-22. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Progress is **43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**. Cumulative spend is **USD 0.00 / USD 20.00**.

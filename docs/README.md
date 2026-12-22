@@ -25,6 +25,7 @@ Central index for all specifications, architecture diagrams, security baselines,
 | [product/PRD.md](product/PRD.md) | Product Requirements Document (`TG-001`) |
 | [product/MVP-SCOPE.md](product/MVP-SCOPE.md) | MVP vs deferred scope boundaries |
 | [product/PRODUCT-ROADMAP.md](product/PRODUCT-ROADMAP.md) | 8-phase, 58-task delivery plan (`TG-001`–`TG-058`) |
+| [evaluation/EVALUATION-REPORT.md](evaluation/EVALUATION-REPORT.md) | Phase 6 evidence, reproducible evaluation, missed targets, and the Phase 7 handoff |
 | [product/BUDGET-POLICY.md](product/BUDGET-POLICY.md) | Hard lifetime budget cap, envelopes, alert thresholds, and paid-AI gate |
 | [product/ACCEPTANCE-LOG.md](product/ACCEPTANCE-LOG.md) | Formal authorization, review, and acceptance audit trail |
 | [product/BUDGET-TRACKER.md](product/BUDGET-TRACKER.md) | Per-milestone budget acceptance log |
