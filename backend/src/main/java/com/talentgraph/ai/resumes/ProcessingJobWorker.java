@@ -323,87 +323,163 @@ public class ProcessingJobWorker {
      * incrementing generation and attempts and establishing a DB-clock lease_until.
      */
     public ClaimedJob claimNextDueJob() {
-        PlatformTransactionManager txManager = txManagerProvider.getIfAvailable();
-        if (txManager == null) {
+        return claim(null, null);
+    }
+
+    public enum ClaimState {
+        CLAIMED,
+        NOT_DUE_YET,
+        IN_FLIGHT_OR_LOCKED,
+        ALREADY_TERMINAL,
+        REVOKED_OR_MISSING,
+    }
+
+    public record ClaimOutcome(ClaimState state, ClaimedJob job, int attempts, long remainingDelayMs) {}
+
+    public ClaimOutcome claimJobById(UUID jobId) {
+        return claimJobById(jobId, null);
+    }
+
+    public ClaimOutcome claimJobById(UUID jobId, Integer version) {
+        java.util.Objects.requireNonNull(jobId);
+        ClaimedJob job = claim(jobId, version);
+        if (job != null) {
+            return new ClaimOutcome(ClaimState.CLAIMED, job, job.attempts(), 0);
+        }
+        return inspectMiss(jobId, version);
+    }
+
+    public boolean attemptsExhausted(UUID id) {
+        return Boolean.TRUE.equals(
+            db.queryForObject(
+                """
+                SELECT EXISTS (SELECT 1 FROM processing_job
+                    WHERE id = ? AND state = 'FAILED' AND safe_reason = 'ATTEMPTS_EXHAUSTED')
+                """,
+                Boolean.class,
+                id
+            )
+        );
+    }
+
+    private ClaimOutcome inspectMiss(UUID id, Integer version) {
+        var rows = db.query(
+            """
+            SELECT pj.state, pj.attempts,
+                   CEIL(EXTRACT(EPOCH FROM (pj.next_attempt_at - clock_timestamp())) * 1000) AS delay_ms
+            FROM processing_job pj
+            JOIN resume r ON r.id = pj.resume_id
+            JOIN profile p ON p.id = r.profile_id
+            WHERE pj.id = ? AND pj.processing_version = COALESCE(?, pj.processing_version)
+              AND r.revoked_at IS NULL AND p.revoked_at IS NULL
+            """,
+            (rs, i) -> classifyMiss(rs.getString("state"), rs.getInt("attempts"), rs.getLong("delay_ms")),
+            id,
+            version
+        );
+        return rows.isEmpty() ? new ClaimOutcome(ClaimState.REVOKED_OR_MISSING, null, 0, 0) : rows.getFirst();
+    }
+
+    ClaimOutcome classifyMiss(String state, int attempts, long delay) {
+        if ("PENDING".equals(state) && attempts < props.maxAttempts() && delay > 0) {
+            return new ClaimOutcome(ClaimState.NOT_DUE_YET, null, attempts, delay);
+        }
+        boolean busy =
+            "PROCESSING".equals(state) || ("PENDING".equals(state) && attempts < props.maxAttempts());
+        return new ClaimOutcome(
+            busy ? ClaimState.IN_FLIGHT_OR_LOCKED : ClaimState.ALREADY_TERMINAL,
+            null,
+            attempts,
+            0
+        );
+    }
+
+    private static final String DUE_JOB = """
+        SELECT pj.id, pj.resume_id, r.profile_id, r.object_key, r.media_type,
+               r.content_digest, r.source_revision, pj.processing_version,
+               pj.generation, pj.attempts,
+               (s.review_decision = 'APPROVE_FOR_STAGE2' AND s.screening_status = 'VALID') AS pre_approved
+        FROM processing_job pj
+        JOIN resume r ON r.id = pj.resume_id
+        JOIN profile p ON p.id = r.profile_id
+        LEFT JOIN cv_screening_result s
+          ON s.processing_job_id = pj.id AND s.profile_id = r.profile_id
+        WHERE pj.state = 'PENDING'
+          AND pj.id = COALESCE(?, pj.id)
+          AND pj.processing_version = COALESCE(?, pj.processing_version)
+          AND pj.attempts < ?
+          AND (pj.next_attempt_at IS NULL OR pj.next_attempt_at <= clock_timestamp())
+          AND r.revoked_at IS NULL
+          AND p.revoked_at IS NULL
+        ORDER BY pj.next_attempt_at ASC NULLS FIRST, pj.created_at ASC, pj.id ASC
+        FOR UPDATE OF pj SKIP LOCKED
+        LIMIT 1
+        """;
+
+    private ClaimedJob claim(UUID jobId, Integer version) {
+        PlatformTransactionManager manager = txManagerProvider.getIfAvailable();
+        if (manager == null) {
             return null;
         }
-        TransactionTemplate tx = new TransactionTemplate(txManager);
-        return tx.execute(status -> {
-            var candidates = db.query(
-                """
-                SELECT pj.id, pj.resume_id, r.profile_id, r.object_key, r.media_type,
-                       r.content_digest, r.source_revision, pj.processing_version,
-                       pj.generation, pj.attempts,
-                       (s.review_decision = 'APPROVE_FOR_STAGE2' AND s.screening_status = 'VALID') AS pre_approved
-                FROM processing_job pj
-                JOIN resume r ON r.id = pj.resume_id
-                JOIN profile p ON p.id = r.profile_id
-                LEFT JOIN cv_screening_result s
-                  ON s.processing_job_id = pj.id AND s.profile_id = r.profile_id
-                WHERE pj.state = 'PENDING'
-                  AND pj.attempts < ?
-                  AND (pj.next_attempt_at IS NULL OR pj.next_attempt_at <= clock_timestamp())
-                  AND r.revoked_at IS NULL
-                  AND p.revoked_at IS NULL
-                ORDER BY pj.next_attempt_at ASC NULLS FIRST, pj.created_at ASC, pj.id ASC
-                FOR UPDATE OF pj SKIP LOCKED
-                LIMIT 1
-                """,
-                (rs, i) ->
-                    new ClaimedJob(
-                        rs.getObject("id", UUID.class),
-                        rs.getObject("resume_id", UUID.class),
-                        rs.getObject("profile_id", UUID.class),
-                        rs.getString("object_key"),
-                        rs.getString("media_type"),
-                        rs.getString("content_digest"),
-                        rs.getLong("source_revision"),
-                        rs.getInt("processing_version"),
-                        rs.getLong("generation"),
-                        rs.getInt("attempts"),
-                        rs.getBoolean("pre_approved")
-                    ),
-                props.maxAttempts()
-            );
-            if (candidates.isEmpty()) {
-                return null;
-            }
-            ClaimedJob row = candidates.getFirst();
-            var updated = db.query(
-                """
-                UPDATE processing_job
-                SET state = 'PROCESSING',
-                    generation = generation + 1,
-                    attempts = attempts + 1,
-                    lease_until = clock_timestamp() + make_interval(secs => ?),
-                    next_attempt_at = NULL,
-                    updated_at = clock_timestamp()
-                WHERE id = ?
-                RETURNING generation, attempts
-                """,
-                (rs, i) -> new long[] { rs.getLong("generation"), rs.getInt("attempts") },
-                props.leaseSeconds(),
-                row.jobId()
-            );
-            if (updated.isEmpty()) {
-                return null;
-            }
-            long newGen = updated.getFirst()[0];
-            int newAttempts = (int) updated.getFirst()[1];
-            return new ClaimedJob(
-                row.jobId(),
-                row.resumeId(),
-                row.profileId(),
-                row.objectKey(),
-                row.mediaType(),
-                row.contentDigest(),
-                row.sourceRevision(),
-                row.processingVersion(),
-                newGen,
-                newAttempts,
-                row.preApprovedForStage2()
-            );
+        return new TransactionTemplate(manager).execute(status -> {
+            var rows = db.query(DUE_JOB, this::mapClaim, jobId, version, props.maxAttempts());
+            return rows.isEmpty() ? null : startLease(rows.getFirst());
         });
+    }
+
+    private ClaimedJob mapClaim(java.sql.ResultSet rs, int index) throws java.sql.SQLException {
+        return new ClaimedJob(
+            rs.getObject("id", UUID.class),
+            rs.getObject("resume_id", UUID.class),
+            rs.getObject("profile_id", UUID.class),
+            rs.getString("object_key"),
+            rs.getString("media_type"),
+            rs.getString("content_digest"),
+            rs.getLong("source_revision"),
+            rs.getInt("processing_version"),
+            rs.getLong("generation"),
+            rs.getInt("attempts"),
+            rs.getBoolean("pre_approved")
+        );
+    }
+
+    private ClaimedJob startLease(ClaimedJob row) {
+        var updated = db.query(
+            """
+            UPDATE processing_job
+            SET state = 'PROCESSING',
+                generation = generation + 1,
+                attempts = attempts + 1,
+                lease_until = clock_timestamp() + make_interval(secs => ?),
+                next_attempt_at = NULL,
+                updated_at = clock_timestamp()
+            WHERE id = ?
+            RETURNING generation, attempts
+            """,
+            (rs, i) -> new long[] { rs.getLong("generation"), rs.getInt("attempts") },
+            props.leaseSeconds(),
+            row.jobId()
+        );
+        if (updated.isEmpty()) {
+            return null;
+        }
+        return withLease(row, updated.getFirst()[0], (int) updated.getFirst()[1]);
+    }
+
+    private ClaimedJob withLease(ClaimedJob row, long newGen, int newAttempts) {
+        return new ClaimedJob(
+            row.jobId(),
+            row.resumeId(),
+            row.profileId(),
+            row.objectKey(),
+            row.mediaType(),
+            row.contentDigest(),
+            row.sourceRevision(),
+            row.processingVersion(),
+            newGen,
+            newAttempts,
+            row.preApprovedForStage2()
+        );
     }
 
     /**

@@ -21,8 +21,8 @@ class ResumeAdmissionPolicyTest {
     @Test
     void publicDemoReadOnlyDeniesUploadSlotWith403RoleDenied(@TempDir Path tempDir) {
         MockEnvironment env = new MockEnvironment()
-                .withProperty("app.synthetic.manifest-hmac-key", "policy-test-key")
-                .withProperty("app.cursor.hmac-key", "policy-cursor-key");
+            .withProperty("app.synthetic.manifest-hmac-key", "policy-test-key")
+            .withProperty("app.cursor.hmac-key", "policy-cursor-key");
         env.setActiveProfiles("test");
         var mapper = new ObjectMapper();
         var props = new StorageProperties("local", tempDir.toString(), 10_485_760, 2, 3600, true);
@@ -31,16 +31,18 @@ class ResumeAdmissionPolicyTest {
         var cursors = new KeysetCursor(mapper, env);
         var beanFactory = new StaticListableBeanFactory();
         var service = new ResumeService(
-                null,
-                beanFactory.getBeanProvider(PlatformTransactionManager.class),
-                null,
-                store,
-                new UploadContentValidator(),
-                verifier,
-                props,
-                ParserProperties.defaults(),
-                cursors,
-                Clock.systemUTC());
+            null,
+            beanFactory.getBeanProvider(PlatformTransactionManager.class),
+            null,
+            store,
+            new UploadContentValidator(),
+            verifier,
+            props,
+            ParserProperties.defaults(),
+            cursors,
+            Clock.systemUTC(),
+            event -> {}
+        );
 
         var err = assertThrows(ApiException.class, service::acquireUploadSlot);
         assertThat(err.code()).isEqualTo(ApiErrorCode.ROLE_DENIED);

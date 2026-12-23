@@ -2,6 +2,12 @@
 
 TalentGraph AI is a synthetic recruitment and explainable search portfolio for Bùi Võ Duy Vũ's Software Engineer Intern applications. The quality target is junior-level or stronger engineering supported by inspectable artifacts. Candidates review extraction evidence and explore jobs. Recruiters manage fictional workflows manually. Admins moderate and inspect redacted usage.
 
+## Delivery snapshot on 2026-12-23
+
+Codex recorded delegated technical acceptance of TG-044 v0.2.0 RabbitMQ, Retry & DLQ. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 Round 1 findings closed and zero open findings. Progress is **44/58 ACCEPTED**, **Phase 7 1/8**, **M7.1 1/4**. Cumulative spend is **USD 0.00 / USD 20.00**. [Acceptance log](product/ACCEPTANCE-LOG.md) and [independent review](coordination/tasks/TG-044/REVIEW-REPORT.md)
+
+PostgreSQL retains durable job state. RabbitMQ dispatches work after commit, with two bounded retry tiers and sanitized dead letters. Polling can recover pending jobs if publishing fails. A crash between commit and publication can still leave an event unsent. TG-045 Transactional Outbox & Recovery covers atomic event persistence and duplicate and restart tests. Antigravity owns the next brief. [Workflow handoff](coordination/WORKFLOW-STATUS.md)
+
 ## Delivery snapshot on 2026-12-22
 
 Codex recorded delegated technical acceptance of TG-043 v0.2.0 on 2026-12-22. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Progress is **43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**. Cumulative spend is **USD 0.00 / USD 20.00**. The [evaluation report](evaluation/EVALUATION-REPORT.md) consolidates synthetic offline results, missed targets and limitations. Live load, broker recovery and JVM timing evidence remain due in Phase 7. TG-044 RabbitMQ, Retry & DLQ opens M7.1. [Acceptance log](product/ACCEPTANCE-LOG.md)

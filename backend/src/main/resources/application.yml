@@ -1,5 +1,8 @@
 OPENAI_API_KEY: ""
 spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration
   application:
     name: talentgraph-backend
   jpa:
@@ -65,6 +68,11 @@ app:
     max-redacted-window-code-points: ${PARSER_MAX_REDACTED_WINDOW_CODE_POINTS:8000}
     near-duplicate-max-hamming: ${PARSER_NEAR_DUPLICATE_MAX_HAMMING:6}
     rule-version: ${PARSER_RULE_VERSION:stage1-v2.0.0}
+  messaging:
+    rabbitmq:
+      enabled: ${RABBITMQ_ENABLED:false}
+      host: ${RABBITMQ_HOST:localhost}
+      port: ${RABBITMQ_PORT:5672}
   processing:
     scheduler-enabled: ${PROCESSING_SCHEDULER_ENABLED:true}
     poll-interval-ms: ${PROCESSING_POLL_INTERVAL_MS:5000}
@@ -101,5 +109,7 @@ app:
 logging:
   level:
     org.springframework.web.servlet.PageNotFound: "OFF"
+    # Spring AMQP connection INFO includes the broker user and internal address.
+    org.springframework.amqp.rabbit.connection.CachingConnectionFactory: WARN
   pattern:
     level: "%5p correlationId=%X{correlationId}"

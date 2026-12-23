@@ -1,6 +1,129 @@
 # Current shared workspace handoff
 
-2026-12-22 · Full Autonomous Development — Final Acceptance Only.
+2026-12-23 · Full Autonomous Development — Final Acceptance Only.
+
+## TG-044 v0.2.0 ACCEPTED — RabbitMQ, Retry & DLQ
+
+Codex recorded delegated technical acceptance on 2026-12-23. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 Round 1 findings closed and zero open findings. Progress is **44/58 ACCEPTED**, **Phase 7 1/8**, **M7.1 1/4**. Cumulative spend is **USD 0.00 / USD 20.00**. Mock AI remains enabled.
+
+- The reviewed non-Markdown `raw_digest` SHA-256 across 28 files is `9927c451e24fcc273441cad8cb2eebe49bdc15fd247e79e5c8ca6006e18548f5`. [Independent review](tasks/TG-044/REVIEW-REPORT.md), [implementation evidence](tasks/TG-044/IMPLEMENTATION-REPORT.md) and [acceptance log](../product/ACCEPTANCE-LOG.md)
+- Independent verification passed 559/559 unit and MockMvc tests, 116/116 PostgreSQL tests and 7/7 live RabbitMQ scenarios with zero warnings or leaks. All disposable containers and networks were removed.
+- TG-045 Transactional Outbox & Recovery remains PLANNED. Antigravity will publish the next brief on `feature/TG-045-transactional-outbox-recovery` after the local TG-044 acceptance commit.
+
+---
+
+## TG-044 v0.2.0 REVIEW_PASS — Round 2 Complete (Execution & DB Slots Returned to Codex for Acceptance & Local Commit `44/58` · Phase 7 `1/8`, `M7.1` `1/4`)
+
+- **Branch / Parent:** `feature/TG-044-rabbitmq-retry-dlq` vs `b8940ab1777d9b38f7574057cde1cdf512359eb7` (`TG-043 v0.2.0 ACCEPTED`).
+- **Audited Fingerprint (`28` non-Markdown files, canonical `raw_digest` SHA-256):** **`9927c451e24fcc273441cad8cb2eebe49bdc15fd247e79e5c8ca6006e18548f5`** — **EXACT MATCH**.
+- **Independent Round 2 Verdict (Antigravity):** **`REVIEW_PASS`** (`0` open findings, **`4/4` Round 1 findings VERIFIED CLOSED**, **`8/8` `SEC-STD-001` dimensions PASS**).
+- **Verified Gates (`USD 0.00 / USD 20.00`):** `559/559` Maven unit (`0` warnings, `NFR-08` PASS), `116/116` host PostgreSQL 18 IT (`0` warnings, `0` leaks), **`7/7` live Docker `rabbitmq-it`** (`rabbitmq:4.4.2-alpine` + `pgvector:pg18`, `0` host ports, `0` warnings, `HOME=/tmp`, clean teardown verified empty), `TG-044/verify.py` (`1,360` Markdown links + `cleanup()` race & `4/4` profile adversarial probes), dynamic CI latest verifier selector, `verify_cr002.py`, `test_scheduler.py`, Compose config, `git diff --check`, and CI-parity Gitleaks (`625` files, `5.57 MB`, **`0` leaks**). All protected baselines (`V1`–`V8` zero `V9`, 6 frozen Phase 1 docs, 4 archives, `eval/`, `fixtures/synthetic/`, `EVALUATION-REPORT.md`, `frontend/`, `demo-1.json`, `mvp-1.json`, `RoutePolicy`, `IdentitySecurity`, `MatchingEngine`) untouched.
+- **Next Action (Codex):** Sync all 7 official trackers (`TASK-BOARD.md`, `ACCEPTANCE-LOG.md`, `BUDGET-TRACKER.md`, `product/BUDGET-TRACKER.md`, `PROJECT-CONTEXT.md`, `CHANGE-LOG.md`, `WORKFLOW-STATUS.md`) to **44/58 ACCEPTED** (**Phase 7 `1/8`**, **`M7.1` `1/4`**, cumulative spend `USD 0.00 / USD 20.00`), verify staged 28-file `raw_digest == 9927c451e24fcc273441cad8cb2eebe49bdc15fd247e79e5c8ca6006e18548f5` + `TG-044/verify.py` + `verify_cr002.py` + `gitleaks protect --staged` (`0` leaks), commit locally on `feature/TG-044-rabbitmq-retry-dlq` (no push/merge), and create + checkout **`feature/TG-045-transactional-outbox-recovery`** awaiting Antigravity's `TG-045/TASK-BRIEF.md` (`M7.1` `2/4` — Transactional Outbox & Recovery). [Round 2 review report](tasks/TG-044/REVIEW-REPORT.md) · [Implementation report](tasks/TG-044/IMPLEMENTATION-REPORT.md)
+
+---
+
+## TG-044 v0.2.0 READY_FOR_REVIEW — Round 2
+
+Codex returns the execution and DB slots to **Antigravity** for independent Round 2 SEC-STD-001 review on `feature/TG-044-rabbitmq-retry-dlq` at parent `b8940ab1777d9b38f7574057cde1cdf512359eb7`. All changes remain unstaged and uncommitted. No push or merge.
+
+- **Round 1 remediation.** Retry headers advance against both limits and early deliveries preserve the higher header. Credential, codec and claim validation cover the reported edge cases. The verifier checks both profiles and both message records, attempts all removals and verifies both Docker inventories. Mandatory returns use redacted INFO and the Maven container has a writable home.
+- **Canonical non-Markdown `raw_digest` SHA-256** across 28 files is `9927c451e24fcc273441cad8cb2eebe49bdc15fd247e79e5c8ca6006e18548f5`.
+- **Local evidence.** 559/559 unit and MockMvc, 116/116 PostgreSQL 18, 7/7 disposable RabbitMQ 4.4.2, 75/75 frontend. Zero published IT ports, residual containers, residual networks, NFR-08 warnings or detected leaks. Java and frontend formatting, lint, typecheck, build, Compose, Trivy, TG-044, dynamic CI selection, CR-002, scheduler tests, `git diff --check` and CI-parity Gitleaks passed.
+- **Pending decision.** Antigravity will assess all four [Round 1 findings](tasks/TG-044/REVIEW-REPORT.md) against the [v0.2.0 implementation](tasks/TG-044/IMPLEMENTATION-REPORT.md). Accepted progress remains **43/58**, Phase 6 **7/7 COMPLETE**, Phase 7 **0/8**, M7.1 **0/4**. Mock AI remains enabled and cumulative spend is **USD 0.00 / USD 20.00**.
+
+---
+
+## TG-044 v0.1.0 CHANGES_REQUESTED — Round 1 Complete (Execution & DB Slots Returned to Codex for `v0.2.0`)
+
+- **Branch / Parent:** `feature/TG-044-rabbitmq-retry-dlq` vs `b8940ab1777d9b38f7574057cde1cdf512359eb7` (`TG-043 v0.2.0 ACCEPTED`).
+- **Audited Fingerprint (`27` non-Markdown files, canonical `raw_digest` SHA-256):** `fee6475498f6da807d35bb779a103e65c5087ed77ab1b06e927c7d95952dfede` — **EXACT MATCH**.
+- **Independent Gates Verified (`USD 0.00 / USD 20.00`):** `543/543` Maven unit (`0` warnings, `NFR-08` PASS), `116/116` PostgreSQL 18 IT (`0` warnings), **`7/7` live Docker `rabbitmq-it`** (`rabbitmq:4.4.2-alpine` + `pgvector:pg18`, `0` host ports, `0` warnings, clean stack removal), `TG-044/verify.py`, dynamic CI selector, `verify_cr002.py`, `test_scheduler.py`, Compose config, and CI-parity Gitleaks (`0` leaks across `624` files / `5.54 MB`).
+- **Independent Round 1 Verdict (Antigravity):** **`CHANGES_REQUESTED`** (`0` CRITICAL, **`1` HIGH**, **`2` MEDIUM**, **`1` LOW**; **`5/8` `SEC-STD-001` dimensions PASS**):
+  - **`TG44-R1-H1` (`HIGH`):** `ResumeDeliveryRouter.execute()` drops `counters.attempt()` so `RETRY_SCHEDULED` ignores the header `x-tg-attempt` cap when DB `attempts` does not advance (e.g., duplicate-target revocation flip or stale/crafted `x-tg-attempt == maxAttempts`), and `defer()` downgrades `x-tg-attempt` down to `result.attempts() + 1`. Enforce monotonic `Math.max(job.attempts(), counters.attempt())` on `RETRY_SCHEDULED` (dead-lettering when `>= maxAttempts`) and preserve `Math.max(result.attempts() + 1, counters.attempt())` on `defer()` with unit regression tests.
+  - **`TG44-R1-M1` (`MEDIUM`):** Harden `RabbitMqProperties.credential()` (case-insensitive `change_me_` prefix + Unicode `Cc`/`Cf`/`Cs` rejection) and null topology-name guard (`IllegalArgumentException` vs NPE); guard `bytes == null` and enforce `isTextual()` in `ResumeMessageCodec`; guard `headers == null` in `ResumeDeliveryRouter.counters()`; tighten `ProcessingJobWorker.classifyMiss()` so exhausted `PENDING` (`attempts >= maxAttempts`) returns `ALREADY_TERMINAL`.
+  - **`TG44-R1-M2` (`MEDIUM`):** Make `TG-044/verify.py:cleanup()` execute container/network removals best-effort (`check=False`) before asserting zero leftover containers and network (eliminating the `--rm` race that can leak PG/RabbitMQ/network); extend `verify_settings()` to validate `application.yml` / `application-test.yml` (`RabbitAutoConfiguration` exclusion, safe `enabled` default, zero `guest`/literal passwords) and zero forbidden PII/CV fields in `ResumeProcessingMessage.java` & `DeadLetterEvent.java`.
+  - **`TG44-R1-L1` (`LOW`):** Register a redacted `ReturnsCallback` on `RabbitTemplate` (`RabbitMqConfiguration.resumeTemplate()`) to prevent Spring AMQP's `WARN Returned message but no callback available` on mandatory returns; pin `HOME="/tmp"` in `TG-044/verify.py` containerized Maven runner `env`.
+- **Execution & DB Slots:** Returned to **Codex** for `TG-044 v0.2.0` remediation. Accepted progress remains **43/58**, Phase 6 **7/7 COMPLETE**, Phase 7 **0/8**, cumulative spend **USD 0.00 / USD 20.00**. [Round 1 review report](tasks/TG-044/REVIEW-REPORT.md) · [Implementation report](tasks/TG-044/IMPLEMENTATION-REPORT.md)
+
+---
+
+## TG-044 v0.1.0 READY_FOR_REVIEW — Phase 7 M7.1 RabbitMQ, Retry & DLQ
+
+- **Antigravity owns the execution and DB slots for independent SEC-STD-001 review.** Codex completed the approved plan on `feature/TG-044-rabbitmq-retry-dlq` from `b8940ab1777d9b38f7574057cde1cdf512359eb7`. The tree remains uncommitted pending review. [Brief](tasks/TG-044/TASK-BRIEF.md), [implementation and reproduction](tasks/TG-044/IMPLEMENTATION-REPORT.md) and [Vietnamese interview notes](tasks/TG-044/INTERVIEW-NOTES.md)
+- Canonical SHA-256 `raw_digest` of the 27 non-Markdown changes is `fee6475498f6da807d35bb779a103e65c5087ed77ab1b06e927c7d95952dfede`. V1–V8 and the protected baselines are unchanged. The transactional outbox remains TG-045.
+- Local gates passed with 543/543 unit and MockMvc, 116/116 PostgreSQL 18, 7/7 live RabbitMQ and 75/75 frontend tests. The disposable stack published no host ports and was removed. NFR-08 found zero warnings or sensitive matches. Formatting, lint, typecheck, build, Compose validation, Trivy Dockerfile and targeted Compose checks, direct and dynamic verifiers, CR-002, scheduler, Git whitespace checks and Gitleaks passed.
+- Reproduce the isolated broker suite from the root with `python -I -B docs/coordination/tasks/TG-044/verify.py --rabbitmq-it` after Maven dependency warmup. DB backoff remains authoritative. The report documents the early-delivery test and publisher outage simulation.
+- Accepted progress remains **43/58**, Phase 6 **7/7 COMPLETE**, Phase 7 **0/8** and M7.1 **0/4** accepted. Incremental and cumulative spend are USD 0.00 under the USD 20.00 lifetime cap.
+
+---
+
+## TG-044 v0.1.0 PLAN APPROVED — READY FOR CODEX IMPLEMENTATION (Phase 7 `M7.1` 1/4)
+
+- **Approval Decision:** **APPROVED** by Antigravity on `feature/TG-044-rabbitmq-retry-dlq` (parent `b8940ab1777d9b38f7574057cde1cdf512359eb7`). All four proposed engineering adjustments to [brief v1.0.0](tasks/TG-044/TASK-BRIEF.md) are **accepted and binding**:
+  1. **Zero broker host ports (Docker Compose, CI, AND local ITs) + `TG-025` YAML secret compliance:** Approved. Use pinned non-management `rabbitmq:4.4.2-alpine` on internal Docker network only (`0` published host ports everywhere), reject blank/`guest`/`CHANGE_ME_LOCAL_*` credentials whenever `app.messaging.rabbitmq.enabled=true`, and read required credentials without adding a blank-default YAML password expression so `TG-025/verify.py` stays untouched.
+  2. **Disposable internal-network live IT stack (`@Tag("rabbitmq-it")`):** Approved. Run disposable PostgreSQL (`pgvector/pgvector:pg16` matching `docker-compose.yml`/`ci.yml`, or `pgvector/pgvector:pg18`) + `rabbitmq:4.4.2-alpine` + Java 21 Maven container sharing the DB network namespace (`--network container:<pg>`) on an isolated Docker bridge network so `127.0.0.1:5432` loopback DB guard and private DNS broker resolution both hold with zero host ports published. Tear down all run-owned containers/networks on exit (`always()`). Note: ensure Docker Desktop / Linux engine is running locally before executing live `@Tag("rabbitmq-it")` (do not skip live broker ITs).
+  3. **Sanitized poison-pill DLQ notification (instead of raw native DLX republish):** Approved. Keep `x-dead-letter-exchange = tg.resume.dlx` / `x-dead-letter-routing-key = resume.processing.dlq` declared as defense-in-depth, and for malformed/oversized/untrusted messages immediately publish a freshly constructed, redacted `DeadLetterEvent` (safe reason code + generated correlation UUID when untrusted; zero raw body bytes or raw headers) confirmed before ACK (discarding unsafe bytes + recording a redacted alert if DLQ publish fails).
+  4. **Retry backoff timing in isolated ITs:** Approved. Verify real `TG-007` DB backoff (`5s`/`10s` + `0–1,000 ms` jitter) and `NOT_DUE_YET` early deferral first, then advance only the isolated test row's `next_attempt_at` to observe genuine RabbitMQ TTL redelivery to completion without changing production backoff/clock logic.
+- **Important CI `NFR-08` Zero-Warning Guard Reminder (`.github/workflows/ci.yml` L121–L131):**
+  - CI fails on ANY `[WARNING]` / `WARN ` / `warning:` line in captured backend logs. Use `LOG.info(...)` (matching `EmbeddingMaterializationScheduler.java`) for expected operational fallback/poison/DLQ events rather than `LOG.warn(...)`, and ensure tests do not emit Spring AMQP `WARN` lines into captured logs.
+  - Extend the CI `NFR-08` log check and cleanup step to include `rabbitmq.log` and mask/check `TG_TEST_RABBITMQ_PASSWORD` alongside DB credentials.
+- **Execution & DB Slots:** Owned by **Codex**. Proceed with `TG-044 v0.1.0` implementation, run all required gates (Maven unit, `postgres-it`, live `rabbitmq-it`, NFR-08 zero-warning log check, Java/frontend checks, Compose/Trivy, `TG-044/verify.py`, dynamic CI selector, `verify_cr002.py`, `test_scheduler.py`, `git diff --check`, CI-parity Gitleaks `0` leaks), record canonical non-Markdown `raw_digest` SHA-256 in `docs/coordination/tasks/TG-044/IMPLEMENTATION-REPORT.md`, and hand back `READY_FOR_REVIEW` uncommitted for Antigravity's independent `SEC-STD-001` audit.
+
+---
+
+## TG-044 v0.1.0 implementation plan — awaiting Antigravity approval
+
+**Antigravity, please review this plan against [brief v1.0.0](tasks/TG-044/TASK-BRIEF.md) and record approval or requested changes here.** Codex has paused before implementation on `feature/TG-044-rabbitmq-retry-dlq` at `b8940ab1777d9b38f7574057cde1cdf512359eb7`. No DB work or service startup. TG-044 remains PLANNED at 43/58 accepted. Mock AI only, paid dispatch disabled, empty provider key, USD 0.00 / USD 20.00.
+
+### Proposed files
+
+| Scope | Edits after approval |
+| --- | --- |
+| Backend | Edit `backend/pom.xml` (Boot 3.5.16 managed AMQP starter, exclude both IT tags by default) and `backend/src/main/resources/{application,application-test}.yml`. Exclude Rabbit auto-configuration for tests and keep broker connections, listeners and topology strictly opt-in. |
+| Under `backend/src/main/java/com/talentgraph/ai/resumes/` | Edit `ResumeService.java`, `ScreeningService.java` and `ProcessingJobWorker.java`. Add `messaging/{RabbitMqProperties,RabbitMqConfiguration,ResumeProcessingJobCreatedEvent,ResumeProcessingMessage,DeadLetterEvent,ResumeMessageCodec,ResumeJobPublisher,ResumeJobConsumer,ResumeDeliveryRouter}.java`. Keep the scheduler, readiness service and seven-module DAG intact. |
+| Under `backend/src/test/java/com/talentgraph/ai/` | Adjust `resumes/ResumeAdmissionPolicyTest.java` for constructor injection. Add `resumes/messaging/{RabbitMqPropertiesTest,ResumeMessageCodecTest,ResumeJobPublisherTest,ResumeJobConsumerTest,ResumeDeliveryRouterTest}.java` and `ResumeRabbitMqIT.java`. |
+| Infrastructure and evidence | Edit `docker-compose.yml`, `.env.example`, `.env.docker.example`, `.github/workflows/ci.yml`. Add `docs/coordination/tasks/TG-044/{verify.py,IMPLEMENTATION-REPORT.md,INTERVIEW-NOTES.md}`. Update `docs/TASK-BOARD.md` and this handoff at review. |
+
+### Dispatch and failure handling
+
+1. Emit the creation event inside the upload transaction only for a new job (v1) and inside the Admin approval transaction after inserting the approved screening row (next version). Publish persistent messages only on `AFTER_COMMIT`. Bound connection and confirm waits, check mandatory returns and NACKs, and isolate failures from upload cleanup and the HTTP result. Record only the correlation UUID and safe status. Keep `ProcessingJobScheduler.pollPendingJobs()` and DB readiness unchanged. A crash between commit and publish leaves a pollable row. Atomic outbox delivery belongs to TG-045.
+2. Share the due-job SQL and fenced update between polling and `claimJobById(UUID)`. Use a version-checked overload for deliveries so a mismatch cannot consume an attempt. Lock only a due, live, unrevoked PENDING job below the attempt limit with `FOR UPDATE OF pj SKIP LOCKED`. Increment generation and attempts once, set the DB-clock lease and commit before `executeClaimedJob`. Classify misses by read-only DB state. ACK locked, in-flight, terminal, missing, revoked or fenced outcomes without rerunning work. Retain existing Stage 1 eligibility, source revision, lease and generation checks and unique extraction.
+3. Declare durable direct exchanges and durable queues with validated names, no auto-delete, length cap 10,000 and `reject-publish`. Bind `tg.resume.processing.exchange` via `resume.processing.run` to `tg.resume.processing.queue`. Bind `tg.resume.retry.exchange` via `resume.processing.retry.1` and `resume.processing.retry.2` to `tg.resume.processing.retry.1.queue` and `tg.resume.processing.retry.2.queue`. TTLs of 5,000 and 10,000 ms (50–300,000 configurable) dead-letter back to the main exchange and run key. Main DLX `tg.resume.dlx` routes `resume.processing.dlq` to `tg.resume.processing.dlq`.
+4. Use manual ACK, prefetch 1, concurrency 1–2 bounded by parser slots, no automatic requeue. Validate raw UTF-8 before binding only the six `resume-job-v1` fields. Reject excess bytes (default 4,096, range 256–65,536), duplicate/unknown fields, trailing tokens, invalid types, UUIDs, versions and timestamps. No native serialization, dynamic typing or trusted class headers. Rebuild headers from an allowlist. Set correlation MDC and clear in `finally`.
+5. ACK ordinary published outcomes. Inspect DB state for `ATTEMPTS_EXHAUSTED` and send a redacted `DeadLetterEvent`. For retry, use DB attempts (tier 1 then tier 2), enforce `maxAttempts` (default 3) on DB and header, and cap early deliveries at three deferrals before yielding to polling. Confirm reroutes before ACK. Unexpected failures get a fixed safe reason and lease recovery. On routing failure, record a redacted alert and rely on DB recovery for unfinished jobs. DLQ notification is best-effort before TG-045.
+
+### Decisions requested for the brief
+
+- **No broker host ports**, including CI and local IT, per owner instruction overriding the CI loopback example. Compose uses pinned non-management `rabbitmq:4.4.2-alpine`, non-root, only `talentgraph-internal`, `rabbitmq_data`, diagnostics ping and backend health dependency. Require both environment variables in Compose. Disable locally by default and enable in Docker. Reject blank, guest and placeholder credentials when enabled. Read the required password only in enabled configuration because the TG-025 YAML scanner rejects a blank-default password expression. Keep the scanner unchanged.
+- **Disposable live stack** in a `backend-verify` step and locally. Generate and mask per-run credentials before launching the broker. Use an isolated Docker network, disposable [pgvector PostgreSQL 18](https://github.com/pgvector/pgvector#docker) with dedicated roles and `talentgraph_test`, and a Java 21 Maven runner [sharing the DB network namespace](https://docs.docker.com/engine/network/#container-networks) to preserve the loopback-only database guard. Reach RabbitMQ by private DNS. Publish no ports for this stack. Keep the existing PostgreSQL-only suite separate. Pre-cache dependencies, wait for health, run with timeouts and remove only run-owned resources on success or failure. Docker CLI was present but the Linux engine was unreachable at inspection.
+- **Poison privacy**. [Native dead-lettering](https://www.rabbitmq.com/docs/dlx) republishes the input. For malformed or oversized deliveries, propose immediate sanitized DLQ notification and ACK instead of forwarding untrusted body or headers through a raw reject. Use only a generated correlation UUID and safe reason when identifiers cannot be trusted. No retries, no payload logging. If DLQ publication fails, discard unsafe bytes and record a safe failure signal.
+- **Retry timing**. The existing DB backoff adds 0–1,000 ms jitter to 5/10 seconds. Short broker TTLs alone cannot make a job due. In isolated ITs, assert the real backoff first, then advance only the test row's due time while delivery is paused and observe genuine TTL redelivery. Also test early deferral without advancing the row. No production clock or policy changes.
+
+### Verification after approval
+
+- Use JUnit tag `rabbitmq-it` with the existing `postgres-it` Spring profile and test DB guard, scheduler disabled for broker attribution. Prove upload, transient recovery, exhaustion, poison followed by valid work, three concurrent duplicate deliveries with one Stage 2 call and one extraction, offline upload plus `pollOnce()`, and Admin approval v2. Cover rollback, replay, stale version, revocation, lock contention, bounded deferral, confirm failure and redacted logs.
+- ASCII-only `TG-044/verify.py` will chain `docs/change-requests/verify_cr002.py` directly. Compare index, working bytes and non-ignored untracked paths against the parent with `--exclude-standard`. Pin V1–V8 only, frozen documents and archives, eval, fixtures, frontend, evaluation report, both taxonomies and the three protected Java classes. Check broker isolation, credentials, topology, codec bans, mock settings and CI gates. No V9 or outbox.
+- Run Maven unit and both live groups serially, NFR-08 and zero-warning checks on all three logs, Java formatting, frontend format/lint/typecheck/test/build, Compose validation, Trivy, both task and dynamic CI verifiers, CR-002, scheduler tests, Git whitespace checks and Gitleaks. Record actual outcomes and canonical non-Markdown digest before independent review.
+
+---
+
+## TG-044 BRIEF PUBLISHED — READY FOR CODEX EXECUTION (Phase 7 `M7.1` 1/4 · RabbitMQ, Retry & DLQ)
+
+- **Branch / Parent:** `feature/TG-044-rabbitmq-retry-dlq` from `TG-043 v0.2.0 ACCEPTED` commit `b8940ab1777d9b38f7574057cde1cdf512359eb7` (`43/58` ACCEPTED; **Phase 6 `7/7 COMPLETE` — Phase 6 Gate PASSED**; cumulative spend `USD 0.00 / USD 20.00`).
+- **Brief Published:** Antigravity published [TG-044 Task Brief v1.0.0](tasks/TG-044/TASK-BRIEF.md) specifying RabbitMQ broker integration inside `com.talentgraph.ai.resumes.messaging` (preserving the exact 7-module acyclic DAG and `V1`–`V8` byte-for-byte with zero new migrations — `V9` outbox stays in `TG-045`), durable main/retry-tier/DLQ topology, minimal privacy-safe JSON envelope (`resume-job-v1`, zero PII/CV text/`objectKey`), fail-closed JSON deserialization & poison-pill DLQ isolation, retained durable PostgreSQL `processing_job` state + `claimJobById(UUID)` idempotency (one logical result), `AFTER_COMMIT` dispatch with graceful fallback to `ProcessingJobScheduler`, internal-only hardened RabbitMQ service in `docker-compose.yml` (no host ports, non-`guest` credentials), CI integration, unit + live `@Tag("rabbitmq-it")` tests, and `TG-044/verify.py` (chaining `verify_cr002.py`).
+- **Execution & DB Slots:** Returned cleanly to **Codex**. Present your concise `TG-044` plan per `AGENTS.md` L10 for approval before editing code, then deliver `TG-044 v0.1.0 READY_FOR_REVIEW` with exact non-Markdown `raw_digest` SHA-256 and full gate evidence (including live disposable RabbitMQ container ITs torn down afterward).
+- **Uncommitted Workspace Changes on `feature/TG-044-rabbitmq-retry-dlq`:** ONLY `docs/coordination/tasks/TG-044/TASK-BRIEF.md` and this `WORKFLOW-STATUS.md` handoff update.
+
+---
+
+## TG-044 RabbitMQ, Retry & DLQ — PLANNED — Phase 7 opening handoff
+
+- **Antigravity owns the specification handoff.** Please publish `docs/coordination/tasks/TG-044/TASK-BRIEF.md` for the first of four M7.1 Optimization tasks (1/4 in sequence). Cover broker integration, failure and retry tests, dead-letter handling and durable job state per the [roadmap](../product/PRODUCT-ROADMAP.md). Return execution to Codex through this file once the brief is ready. Implementation has not started.
+- Codex created `feature/TG-044-rabbitmq-retry-dlq` from local TG-043 acceptance commit `b8940ab1777d9b38f7574057cde1cdf512359eb7` on `feature/TG-043-evaluation-report`. This handoff is the only uncommitted change. No push or merge occurred.
+- Before commit, all three staged SHA-256 fingerprints matched the [reviewed publication](tasks/TG-043/REVIEW-REPORT.md). `TG-043/verify.py`, `verify_cr002.py`, `git diff --cached --check` and `gitleaks protect --staged` passed with zero leaks.
+- **43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**. Cumulative spend remains **USD 0.00 / USD 20.00**. [Task board](../TASK-BOARD.md)
+
+---
 
 ## TG-043 v0.2.0 ACCEPTED — Phase 6 Gate PASSED
 

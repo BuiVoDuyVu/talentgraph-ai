@@ -330,3 +330,9 @@ Delegated technical acceptance brings the roadmap to **42/58**, Phase 6 to **6/7
 Published the Phase 6 evaluation report and linked it from the documentation portal. Round 2 restored ignored build directories, corrected the pooled Stage 1 eligibility explanation and tightened bytecode, Phase 7 claim and text hygiene checks. [Evaluation report](evaluation/EVALUATION-REPORT.md) and [independent review](coordination/tasks/TG-043/REVIEW-REPORT.md)
 
 Codex recorded delegated technical acceptance of TG-043 v0.2.0 on 2026-12-22. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Progress is **43/58 ACCEPTED**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**. Cumulative spend is **USD 0.00 / USD 20.00**.
+
+## 2026-12-23 — TG-044 v0.2.0 ACCEPTED
+
+Added private RabbitMQ dispatch after commit, two retry tiers, sanitized dead letters and targeted claims backed by PostgreSQL polling. Round 2 preserved retry limits across attempt refunds, hardened input and credential validation, corrected exhausted job classification, and verified redacted mandatory returns and disposable stack cleanup. V1–V8 remain unchanged. [Implementation](coordination/tasks/TG-044/IMPLEMENTATION-REPORT.md) and [independent review](coordination/tasks/TG-044/REVIEW-REPORT.md)
+
+Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 Round 1 findings closed and zero open findings. Codex recorded delegated technical acceptance. Progress is **44/58 ACCEPTED**, **Phase 7 1/8**, **M7.1 1/4**. Cumulative spend is **USD 0.00 / USD 20.00**.

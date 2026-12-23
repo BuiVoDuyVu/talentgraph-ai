@@ -99,12 +99,27 @@ jobs:
             echo "TG_TEST_${role}_PASSWORD=$value" >> "$GITHUB_ENV"
           done
           docker exec -i -e APP_DB_USER -e APP_DB_PASSWORD -e MIGRATOR_DB_USER -e MIGRATOR_DB_PASSWORD "$PG_CONTAINER" sh < infra/postgres/init-docker-postgres.sh
+          # Bootstrap and V1 both ensure vector is present. Keep WARNING and higher for the migrator.
+          docker exec "$PG_CONTAINER" psql -U postgres -d talentgraph_test -v ON_ERROR_STOP=1 \
+            -c "ALTER ROLE talentgraph_migrator SET client_min_messages = WARNING"
       - name: Run unit and MockMvc tests
         working-directory: backend
         run: mvn -B test > "$RUNNER_TEMP/unit.log" 2>&1
       - name: Run live PostgreSQL tests
         working-directory: backend
         run: mvn -B test -Dgroups=postgres-it -Dtest.excludedGroups= > "$RUNNER_TEMP/postgres.log" 2>&1
+      - name: Run live RabbitMQ and PostgreSQL 18 tests
+        shell: python
+        run: |
+          import os, pathlib, secrets, subprocess, sys
+          key = "TG_TEST_RABBITMQ_PASSWORD"
+          value = secrets.token_hex(24)
+          print(f"::add-mask::{value}", flush=True)
+          with pathlib.Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as out:
+              out.write(f"{key}={value}\n")
+          os.environ[key] = value
+          subprocess.run([sys.executable, "-I", "-B", "docs/coordination/tasks/TG-044/verify.py",
+                          "--rabbitmq-it"], check=True)
       - name: Check NFR-08 captured logs
         if: ${{ !cancelled() }}
         shell: python
@@ -113,12 +128,15 @@ jobs:
           root = pathlib.Path(os.environ["RUNNER_TEMP"])
           unit = root / "unit.log"
           postgres = root / "postgres.log"
-          existing = [p for p in (unit, postgres) if p.is_file()]
-          if not existing:
-              raise SystemExit("No backend test logs captured")
-          if unit.is_file() and not re.search(r"correlationId=[0-9a-fA-F-]{36}\b", unit.read_text(encoding="utf-8", errors="replace")):
+          rabbit = root / "rabbitmq.log"
+          existing = [p for p in (unit, postgres, rabbit) if p.is_file()]
+          if not rabbit.is_file() or not re.search(r"correlationId=[0-9a-fA-F-]{36}\b.*resume_delivery", rabbit.read_text(encoding="utf-8", errors="replace")):
+              raise SystemExit("Missing correlated RabbitMQ delivery log")
+          if len(existing) != 3:
+              raise SystemExit("Missing backend test log")
+          if not re.search(r"correlationId=[0-9a-fA-F-]{36}\b", unit.read_text(encoding="utf-8", errors="replace")):
               raise SystemExit("Missing correlated request log")
-          credentials = [os.environ[k] for k in ("TG_TEST_APP_PASSWORD", "TG_TEST_MIGRATOR_PASSWORD") if os.environ.get(k)]
+          credentials = [os.environ[k] for k in ("TG_TEST_APP_PASSWORD", "TG_TEST_MIGRATOR_PASSWORD", "TG_TEST_RABBITMQ_PASSWORD") if os.environ.get(k)]
           sensitive = r"tg17-private-|\beyJ[\w-]+\.[\w-]+\.[\w-]+|tg_(?:dev_)?refresh=[A-Za-z0-9_-]{16,}"
           for path in existing:
               text = path.read_text(encoding="utf-8", errors="replace")
@@ -128,7 +146,7 @@ jobs:
                   raise SystemExit(f"Unexpected build or runtime warning in {path.name}")
       - name: Remove private logs
         if: always()
-        run: rm -f "$RUNNER_TEMP/unit.log" "$RUNNER_TEMP/postgres.log"
+        run: rm -f "$RUNNER_TEMP/unit.log" "$RUNNER_TEMP/postgres.log" "$RUNNER_TEMP/rabbitmq.log"
 
   frontend-verify:
     needs: governance-and-secrets
@@ -162,4 +180,43 @@ jobs:
           for file in backend/Dockerfile frontend/Dockerfile; do
             docker run --rm -v "$PWD:/src:ro" -w /src aquasec/trivy:0.76.2 config --severity HIGH,CRITICAL --exit-code 1 "$file" || exit 1
           done
+      - name: Check Compose isolation with Trivy
+        run: |
+          set -eu
+          cat > "$RUNNER_TEMP/tg044.rego" <<'POLICY'
+          # METADATA
+          # title: Keep the resume broker isolated
+          # description: Reject published ports, unsafe credentials or an unbounded network.
+          # custom:
+          #   id: TG044
+          #   severity: HIGH
+          #   input:
+          #     selector:
+          #       - type: yaml
+          package talentgraph.compose.TG044
+
+          import rego.v1
+
+          safe if {
+              broker := input.services.rabbitmq
+              broker.image == "rabbitmq:4.4.2-alpine"
+              broker.user == "rabbitmq"
+              not broker.ports
+              not broker.network_mode
+              not broker.privileged
+              broker.networks == ["talentgraph-internal"]
+              input.networks["talentgraph-internal"].internal == true
+              startswith(broker.environment.RABBITMQ_DEFAULT_USER, "${RABBITMQ_USER:?")
+              startswith(broker.environment.RABBITMQ_DEFAULT_PASS, "${RABBITMQ_PASSWORD:?")
+          }
+
+          deny contains "Unsafe RabbitMQ Compose configuration" if {
+              not safe
+          }
+          POLICY
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/tg044.rego:/checks/tg044.rego:ro" -w /src \
+            aquasec/trivy:0.76.2 config --misconfig-scanners yaml --config-check /checks/tg044.rego \
+            --check-namespaces talentgraph --severity HIGH,CRITICAL --exit-code 1 \
+            --include-non-failures --format json docker-compose.yml > "$RUNNER_TEMP/compose-scan.json"
+          jq -e 'any(.Results[].Misconfigurations[]; .ID == "TG044" and .Status == "PASS")' "$RUNNER_TEMP/compose-scan.json"
       - run: COMPOSE_BAKE=false docker compose --env-file .env.docker.example build
