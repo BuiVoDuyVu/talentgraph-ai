@@ -118,7 +118,7 @@ jobs:
           with pathlib.Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as out:
               out.write(f"{key}={value}\n")
           os.environ[key] = value
-          subprocess.run([sys.executable, "-I", "-B", "docs/coordination/tasks/TG-044/verify.py",
+          subprocess.run([sys.executable, "-I", "-B", "docs/coordination/tasks/TG-045/verify.py",
                           "--rabbitmq-it"], check=True)
       - name: Check NFR-08 captured logs
         if: ${{ !cancelled() }}

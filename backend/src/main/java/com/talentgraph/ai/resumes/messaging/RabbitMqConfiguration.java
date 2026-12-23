@@ -21,6 +21,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "app.messaging.rabbitmq.enabled", havingValue = "true")
@@ -92,17 +93,34 @@ class RabbitMqConfiguration {
     }
 
     @Bean
-    ResumeMessageCodec resumeCodec(RabbitMqProperties properties) {
-        return new ResumeMessageCodec(properties.maxMessageBytes());
-    }
-
-    @Bean
     ResumeJobPublisher resumePublisher(
         RabbitTemplate template,
         RabbitMqProperties p,
         ResumeMessageCodec codec
     ) {
         return new ResumeJobPublisher(template, p, codec);
+    }
+
+    @Bean
+    OutboxRelayService outboxRelayService(
+        PlatformTransactionManager manager,
+        OutboxRepository repository,
+        OutboxProperties props,
+        ResumeJobPublisher publisher,
+        ResumeMessageCodec codec
+    ) {
+        return new OutboxRelayService(manager, repository, props, publisher, codec);
+    }
+
+    @Bean
+    OutboxWakeup outboxWakeup(OutboxRelayService relay) {
+        return new OutboxWakeup(relay);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.messaging.outbox.relay-enabled", havingValue = "true")
+    OutboxRelayScheduler outboxRelayScheduler(OutboxRelayService relay) {
+        return new OutboxRelayScheduler(relay);
     }
 
     @Bean

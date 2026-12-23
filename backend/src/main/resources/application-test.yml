@@ -7,6 +7,8 @@ spring:
       - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
 app:
   messaging:
+    outbox:
+      relay-enabled: false
     rabbitmq:
       enabled: false
   processing:

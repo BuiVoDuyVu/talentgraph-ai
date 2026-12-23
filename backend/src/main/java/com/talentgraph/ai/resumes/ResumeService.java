@@ -5,6 +5,7 @@ import static com.talentgraph.ai.shared.api.ApiErrorCode.*;
 import com.talentgraph.ai.identity.AccountModerationPort;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
 import com.talentgraph.ai.resumes.ResumeModels.*;
+import com.talentgraph.ai.resumes.messaging.OutboxWriter;
 import com.talentgraph.ai.resumes.messaging.ResumeProcessingJobCreatedEvent;
 import com.talentgraph.ai.resumes.parsing.ParserProperties;
 import com.talentgraph.ai.shared.api.ApiException;
@@ -25,7 +26,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -39,7 +39,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class ResumeService implements ResumeLifecyclePort {
 
-    private final ApplicationEventPublisher events;
+    private final OutboxWriter outbox;
     private final JdbcTemplate db;
     private final ObjectProvider<PlatformTransactionManager> txManagerProvider;
     private final AccountModerationPort identityPort;
@@ -63,9 +63,9 @@ public class ResumeService implements ResumeLifecyclePort {
         ParserProperties parserProps,
         KeysetCursor cursors,
         Clock clock,
-        ApplicationEventPublisher events
+        OutboxWriter outbox
     ) {
-        this.events = events;
+        this.outbox = outbox;
         this.db = db;
         this.txManagerProvider = txManagerProvider;
         this.identityPort = identityPort;
@@ -305,7 +305,7 @@ public class ResumeService implements ResumeLifecyclePort {
             parserProps.ruleVersion()
         );
 
-        events.publishEvent(ResumeProcessingJobCreatedEvent.upload(jobId));
+        outbox.enqueue(ResumeProcessingJobCreatedEvent.upload(jobId));
         return new UploadOutcome(
             new ResumeView(
                 resumeId,
@@ -619,11 +619,7 @@ public class ResumeService implements ResumeLifecyclePort {
         return refs;
     }
 
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void prelockDerivedForProfile(UUID profileId) {
-        // Strict table-by-table TG-005 lock order across the whole profile to prevent cross-resume
-        // duplicate_of_resume_id lock-hierarchy inversions: processing_job -> cv_screening_result -> extraction.
+    private void prelockProfileJobsAndScreening(UUID profileId) {
         db.queryForList(
             """
             SELECT pj.id FROM processing_job pj
@@ -645,6 +641,13 @@ public class ResumeService implements ResumeLifecyclePort {
             UUID.class,
             profileId
         );
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void prelockDerivedForProfile(UUID profileId) {
+        // Take each table across the entire profile before the next to avoid cross-resume lock inversions.
+        prelockProfileJobsAndScreening(profileId);
         db.queryForList(
             """
             SELECT e.processing_job_id FROM extraction e
@@ -653,6 +656,17 @@ public class ResumeService implements ResumeLifecyclePort {
             WHERE r.profile_id = ?
             ORDER BY e.processing_job_id ASC
             FOR UPDATE OF e
+            """,
+            UUID.class,
+            profileId
+        );
+        db.queryForList(
+            """
+            SELECT oe.id FROM outbox_event oe
+            JOIN processing_job pj ON pj.id = oe.processing_job_id
+            JOIN resume r ON r.id = pj.resume_id
+            WHERE r.profile_id = ?
+            ORDER BY oe.id ASC FOR UPDATE OF oe
             """,
             UUID.class,
             profileId
@@ -684,6 +698,15 @@ public class ResumeService implements ResumeLifecyclePort {
         );
         db.update(
             """
+            DELETE FROM outbox_event WHERE processing_job_id IN (
+                SELECT pj.id FROM processing_job pj JOIN resume r ON r.id = pj.resume_id
+                WHERE r.profile_id = ?
+            )
+            """,
+            profileId
+        );
+        db.update(
+            """
             DELETE FROM processing_job
             WHERE resume_id IN (SELECT id FROM resume WHERE profile_id = ?)
             """,
@@ -691,9 +714,7 @@ public class ResumeService implements ResumeLifecyclePort {
         );
     }
 
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void prelockDerivedForResume(UUID profileId, UUID resumeId) {
+    private void prelockResumeJobsAndScreening(UUID profileId, UUID resumeId) {
         db.queryForList(
             "SELECT id FROM processing_job WHERE resume_id = ? ORDER BY id ASC FOR UPDATE",
             UUID.class,
@@ -712,6 +733,12 @@ public class ResumeService implements ResumeLifecyclePort {
                 resumeId
             );
         }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void prelockDerivedForResume(UUID profileId, UUID resumeId) {
+        prelockResumeJobsAndScreening(profileId, resumeId);
         db.queryForList(
             """
             SELECT e.processing_job_id FROM extraction e
@@ -719,6 +746,16 @@ public class ResumeService implements ResumeLifecyclePort {
             WHERE pj.resume_id = ?
             ORDER BY e.processing_job_id ASC
             FOR UPDATE OF e
+            """,
+            UUID.class,
+            resumeId
+        );
+        db.queryForList(
+            """
+            SELECT oe.id FROM outbox_event oe
+            JOIN processing_job pj ON pj.id = oe.processing_job_id
+            WHERE pj.resume_id = ?
+            ORDER BY oe.id ASC FOR UPDATE OF oe
             """,
             UUID.class,
             resumeId
@@ -747,6 +784,13 @@ public class ResumeService implements ResumeLifecyclePort {
         db.update(
             """
             DELETE FROM extraction
+            WHERE processing_job_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
+            """,
+            resumeId
+        );
+        db.update(
+            """
+            DELETE FROM outbox_event
             WHERE processing_job_id IN (SELECT id FROM processing_job WHERE resume_id = ?)
             """,
             resumeId

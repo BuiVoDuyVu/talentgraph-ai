@@ -8,6 +8,9 @@ spring:
     user: ${TG_TEST_MIGRATOR_USER}
     password: ${TG_TEST_MIGRATOR_PASSWORD}
 app:
+  messaging:
+    outbox:
+      relay-enabled: false
   processing:
     scheduler-enabled: false
   embedding:

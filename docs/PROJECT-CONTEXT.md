@@ -2,6 +2,14 @@
 
 TalentGraph AI is a synthetic recruitment and explainable search portfolio for Bùi Võ Duy Vũ's Software Engineer Intern applications. The quality target is junior-level or stronger engineering supported by inspectable artifacts. Candidates review extraction evidence and explore jobs. Recruiters manage fictional workflows manually. Admins moderate and inspect redacted usage.
 
+## Delivery snapshot on 2026-12-24
+
+Codex recorded delegated technical acceptance of TG-045 v0.2.1 Transactional Outbox & Recovery. Antigravity issued independent Round 3 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Progress is **45/58 ACCEPTED**, **Phase 7 2/8**, **M7.1 2/4**. Cumulative spend is **USD 0.00 / USD 20.00**. Mock AI remains the default and paid dispatch is disabled. [Acceptance log](product/ACCEPTANCE-LOG.md) and [independent review](coordination/tasks/TG-045/REVIEW-REPORT.md)
+
+V9 persists an outbox event in the same PostgreSQL transaction as each new processing job. The relay can retry after an outage and reject stale completions. A crash after broker confirmation can still cause redelivery. The tested duplicate scenarios produced one logical extraction. [Implementation evidence](coordination/tasks/TG-045/IMPLEMENTATION-REPORT.md)
+
+Antigravity will prepare the TG-046 Redis & Embedding Deduplication brief for M7.1 task 3/4. The [roadmap](product/PRODUCT-ROADMAP.md) covers cache scope, invalidation and cost comparison. [Workflow handoff](coordination/WORKFLOW-STATUS.md)
+
 ## Delivery snapshot on 2026-12-23
 
 Codex recorded delegated technical acceptance of TG-044 v0.2.0 RabbitMQ, Retry & DLQ. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 Round 1 findings closed and zero open findings. Progress is **44/58 ACCEPTED**, **Phase 7 1/8**, **M7.1 1/4**. Cumulative spend is **USD 0.00 / USD 20.00**. [Acceptance log](product/ACCEPTANCE-LOG.md) and [independent review](coordination/tasks/TG-044/REVIEW-REPORT.md)

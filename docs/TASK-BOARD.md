@@ -1,8 +1,10 @@
 # Task board
 
-Snapshot on 2026-12-23. Full Autonomous Development — Final Acceptance Only. **44/58 ACCEPTED**, **Phase 7 1/8**, **M7.1 1/4**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**, M6.1 3/3 COMPLETE, Phase 5 7/7 COMPLETE (MVP Gate PASSED), M5.1 4/4 COMPLETE, M5.2 3/3 COMPLETE, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
+Snapshot on 2026-12-24. Full Autonomous Development — Final Acceptance Only. **45/58 ACCEPTED**, **Phase 7 2/8**, **M7.1 2/4**, **Phase 6 7/7 COMPLETE (Phase 6 Gate PASSED)**, **M6.2 4/4 COMPLETE**, M6.1 3/3 COMPLETE, Phase 5 7/7 COMPLETE (MVP Gate PASSED), M5.1 4/4 COMPLETE, M5.2 3/3 COMPLETE, Phase 4 7/7 COMPLETE, M4.2 4/4 COMPLETE, Phase 3 5/5 COMPLETE, Phase 2 7/7 COMPLETE, Phase 1 10/10 COMPLETE. The [roadmap](product/PRODUCT-ROADMAP.md) defines scope and the [acceptance log](product/ACCEPTANCE-LOG.md) records decisions.
 
-TG-044 v0.2.0 RabbitMQ, Retry & DLQ received delegated technical acceptance on 2026-12-23. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 Round 1 findings closed and zero open findings. Cumulative spend is **USD 0.00 / USD 20.00**. TG-045 Transactional Outbox & Recovery is next, pending Antigravity's brief. [Implementation evidence](coordination/tasks/TG-044/IMPLEMENTATION-REPORT.md), [independent review](coordination/tasks/TG-044/REVIEW-REPORT.md) and [interview notes](coordination/tasks/TG-044/INTERVIEW-NOTES.md)
+TG-045 v0.2.1 Transactional Outbox & Recovery received delegated technical acceptance on 2026-12-24. Antigravity issued independent Round 3 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Cumulative spend is **USD 0.00 / USD 20.00**. Mock AI remains the default and paid dispatch is disabled. TG-046 Redis & Embedding Deduplication is next. [Implementation evidence](coordination/tasks/TG-045/IMPLEMENTATION-REPORT.md), [independent review](coordination/tasks/TG-045/REVIEW-REPORT.md) and [interview notes](coordination/tasks/TG-045/INTERVIEW-NOTES.md)
+
+TG-044 v0.2.0 RabbitMQ, Retry & DLQ received delegated technical acceptance on 2026-12-23. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 Round 1 findings closed and zero open findings. Cumulative spend is **USD 0.00 / USD 20.00**. [Implementation evidence](coordination/tasks/TG-044/IMPLEMENTATION-REPORT.md), [independent review](coordination/tasks/TG-044/REVIEW-REPORT.md) and [interview notes](coordination/tasks/TG-044/INTERVIEW-NOTES.md)
 
 TG-043 v0.2.0 received delegated technical acceptance on 2026-12-22. Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Cumulative spend is **USD 0.00 / USD 20.00**. [Evaluation report](evaluation/EVALUATION-REPORT.md) and [independent review](coordination/tasks/TG-043/REVIEW-REPORT.md)
 
@@ -158,7 +160,7 @@ Round 1 requested changes to v0.1.0. Brief v1.0.0 and revision to v0.2.0 are app
 | Milestone | ID | Task | Status |
 |---|---|---|---|
 | M7.1 | TG-044 | RabbitMQ, Retry & DLQ | ACCEPTED |
-| M7.1 | TG-045 | Transactional Outbox & Recovery | PLANNED |
+| M7.1 | TG-045 | Transactional Outbox & Recovery | ACCEPTED |
 | M7.1 | TG-046 | Redis & Embedding Deduplication | PLANNED |
 | M7.1 | TG-047 | DB & Vector Index Optimization | PLANNED |
 | M7.2 | TG-048 | Security Hardening | PLANNED |

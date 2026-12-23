@@ -41,7 +41,7 @@ class ResumeAdmissionPolicyTest {
             ParserProperties.defaults(),
             cursors,
             Clock.systemUTC(),
-            event -> {}
+            org.mockito.Mockito.mock(com.talentgraph.ai.resumes.messaging.OutboxWriter.class)
         );
 
         var err = assertThrows(ApiException.class, service::acquireUploadSlot);

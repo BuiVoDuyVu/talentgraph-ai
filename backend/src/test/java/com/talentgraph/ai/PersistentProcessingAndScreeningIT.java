@@ -12,6 +12,7 @@ import com.talentgraph.ai.resumes.parsing.SafeDocumentParser;
 import com.talentgraph.ai.resumes.parsing.Stage1CvQualityGate;
 import com.talentgraph.ai.resumes.parsing.Stage1ScreeningEvaluator;
 import com.talentgraph.ai.shared.ports.AuditEventRecorder;
+import com.talentgraph.ai.shared.ports.ScreeningAdminPort;
 import com.talentgraph.ai.shared.revocation.LocalRevocationJournal;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -45,6 +46,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
@@ -87,6 +89,12 @@ class PersistentProcessingAndScreeningIT {
 
     @Autowired
     ProcessingJobWorker worker;
+
+    @Autowired
+    ScreeningAdminPort screening;
+
+    @Autowired
+    TransactionTemplate appTransaction;
 
     @Autowired
     Stage2ExtractionHook stage2;
@@ -1127,6 +1135,8 @@ class PersistentProcessingAndScreeningIT {
         assertThat(staleDec.getStatusCode().value()).isEqualTo(409);
         assertThat(staleDec.getBody().get("errorCode").asText()).isEqualTo("REVISION_CONFLICT");
 
+        assertApprovalRollsBack(admin.accountId(), reviewResumeId, reviewJobId);
+
         // Valid APPROVE_FOR_STAGE2 on NEEDS_REVIEW re-enqueues v2 PENDING job, preserves application.stage, and records audit.
         var approveRes = http.exchange(
             "/api/v1/admin/screening/" + reviewResumeId + "/decision",
@@ -1149,6 +1159,19 @@ class PersistentProcessingAndScreeningIT {
         assertThat(approveRes.getBody().get("stage2Eligible").asBoolean()).isTrue();
         UUID v2JobId = UUID.fromString(approveRes.getBody().get("processingJobId").asText());
         assertThat(v2JobId).isNotEqualTo(reviewJobId);
+        assertThat(
+            jdbc.queryForObject(
+                """
+                SELECT count(*) FROM outbox_event oe
+                JOIN cv_screening_result s ON s.processing_job_id=oe.processing_job_id
+                WHERE oe.processing_job_id=? AND s.stage2_eligible AND oe.processing_version=2
+                    AND oe.correlation_id=? AND oe.state='PENDING' AND oe.attempts=0
+                """,
+                Integer.class,
+                v2JobId,
+                UUID.fromString(approveRes.getHeaders().getFirst("X-Correlation-Id"))
+            )
+        ).isOne();
 
         // Application stage MUST remain SUBMITTED (zero automatic stage mutation).
         assertThat(
@@ -1373,5 +1396,42 @@ class PersistentProcessingAndScreeningIT {
         );
         assertThat(afterConfirm.getBody().get("pendingOrReviewCount").asInt()).isEqualTo(0);
         assertThat(afterConfirm.getBody().get("nonEligibleOrDetachedCount").asInt()).isEqualTo(2);
+    }
+
+    private void assertApprovalRollsBack(UUID admin, UUID resume, UUID currentJob) {
+        UUID rolledBack = appTransaction.execute(tx -> {
+            var next = screening.decideScreeningUnderLock(
+                admin,
+                resume,
+                currentJob,
+                "APPROVE_FOR_STAGE2",
+                "HUMAN_VERIFIED_VALID",
+                UUID.randomUUID()
+            );
+            assertThat(
+                jdbc.queryForObject(
+                    """
+                    SELECT count(*) FROM outbox_event oe JOIN processing_job pj ON pj.id=oe.processing_job_id
+                    JOIN cv_screening_result s ON s.processing_job_id=pj.id
+                    WHERE pj.id=? AND s.stage2_eligible AND oe.processing_version=2
+                    """,
+                    Integer.class,
+                    next.processingJobId()
+                )
+            ).isOne();
+            tx.setRollbackOnly();
+            return next.processingJobId();
+        });
+        assertThat(
+            jdbc.queryForObject(
+                """
+                SELECT (SELECT count(*) FROM processing_job WHERE id=?) +
+                       (SELECT count(*) FROM outbox_event WHERE processing_job_id=?)
+                """,
+                Integer.class,
+                rolledBack,
+                rolledBack
+            )
+        ).isZero();
     }
 }

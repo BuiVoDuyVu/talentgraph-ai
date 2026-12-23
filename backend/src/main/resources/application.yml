@@ -69,6 +69,14 @@ app:
     near-duplicate-max-hamming: ${PARSER_NEAR_DUPLICATE_MAX_HAMMING:6}
     rule-version: ${PARSER_RULE_VERSION:stage1-v2.0.0}
   messaging:
+    outbox:
+      relay-enabled: true
+      poll-interval-ms: 1000
+      lease-seconds: 30
+      batch-size: 20
+      max-attempts: 5
+      base-backoff-ms: 1000
+      max-backoff-ms: 30000
     rabbitmq:
       enabled: ${RABBITMQ_ENABLED:false}
       host: ${RABBITMQ_HOST:localhost}

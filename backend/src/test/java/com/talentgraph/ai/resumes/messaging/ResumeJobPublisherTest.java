@@ -12,7 +12,6 @@ import com.rabbitmq.client.Return;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
@@ -42,14 +41,27 @@ class ResumeJobPublisherTest {
     }
 
     @Test
-    void failureDoesNotEscapeAfterCommit() {
-        var event = ResumeProcessingJobCreatedEvent.upload(UUID.randomUUID());
+    void negativeAckAndMandatoryReturnAreDistinct() {
+        var message = ResumeMessageCodecTest.sample();
         confirm(false);
-        assertThatCode(() -> publisher.dispatch(event)).doesNotThrowAnyException();
-        doThrow(new IllegalStateException())
+        assertThat(publisher.publishOutbox(message)).isEqualTo(ResumeJobPublisher.Outcome.BROKER_UNCONFIRMED);
+        doAnswer(call -> {
+            CorrelationData correlation = call.getArgument(3);
+            correlation.setReturned(
+                new org.springframework.amqp.core.ReturnedMessage(
+                    call.getArgument(2),
+                    312,
+                    "NO_ROUTE",
+                    props.exchange(),
+                    RabbitMqProperties.RUN
+                )
+            );
+            correlation.getFuture().complete(new CorrelationData.Confirm(true, null));
+            return null;
+        })
             .when(template)
             .send(anyString(), anyString(), any(Message.class), any(CorrelationData.class));
-        assertThatCode(() -> publisher.dispatch(event)).doesNotThrowAnyException();
+        assertThat(publisher.publishOutbox(message)).isEqualTo(ResumeJobPublisher.Outcome.BROKER_UNROUTED);
         verify(template, times(2)).send(
             eq(props.exchange()),
             eq(RabbitMqProperties.RUN),

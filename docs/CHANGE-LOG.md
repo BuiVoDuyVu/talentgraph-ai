@@ -336,3 +336,9 @@ Codex recorded delegated technical acceptance of TG-043 v0.2.0 on 2026-12-22. An
 Added private RabbitMQ dispatch after commit, two retry tiers, sanitized dead letters and targeted claims backed by PostgreSQL polling. Round 2 preserved retry limits across attempt refunds, hardened input and credential validation, corrected exhausted job classification, and verified redacted mandatory returns and disposable stack cleanup. V1–V8 remain unchanged. [Implementation](coordination/tasks/TG-044/IMPLEMENTATION-REPORT.md) and [independent review](coordination/tasks/TG-044/REVIEW-REPORT.md)
 
 Antigravity issued independent Round 2 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 Round 1 findings closed and zero open findings. Codex recorded delegated technical acceptance. Progress is **44/58 ACCEPTED**, **Phase 7 1/8**, **M7.1 1/4**. Cumulative spend is **USD 0.00 / USD 20.00**.
+
+## 2026-12-24 — TG-045 v0.2.1 ACCEPTED
+
+Added V9 and transactional outbox writes for resume uploads and approved screenings. The relay publishes after commit, reclaims expired leases and fences late completions. Both D1 and D2 lock and remove events before deleting jobs. The final revision isolated test fixtures to respect the existing authentication rate limit. [Implementation](coordination/tasks/TG-045/IMPLEMENTATION-REPORT.md) and [independent review](coordination/tasks/TG-045/REVIEW-REPORT.md)
+
+Antigravity issued independent Round 3 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Codex recorded delegated technical acceptance after 585/585 unit and MockMvc tests, 122/122 PostgreSQL tests and 12/12 live broker scenarios passed. Progress is **45/58 ACCEPTED**, **Phase 7 2/8**, **M7.1 2/4**. Cumulative spend is **USD 0.00 / USD 20.00**. Mock AI remains the default and paid dispatch is disabled.

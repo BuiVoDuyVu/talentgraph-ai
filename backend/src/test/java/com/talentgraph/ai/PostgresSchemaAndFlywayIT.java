@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.talentgraph.ai.resumes.messaging.OutboxWriter;
+import com.talentgraph.ai.resumes.messaging.ResumeProcessingJobCreatedEvent;
 import com.talentgraph.ai.shared.health.DatabaseReadinessIndicator;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -71,6 +73,12 @@ class PostgresSchemaAndFlywayIT {
     Flyway flyway;
 
     @Autowired
+    OutboxWriter outbox;
+
+    @Autowired
+    TransactionTemplate appTransaction;
+
+    @Autowired
     DatabaseReadinessIndicator indicator;
 
     @Autowired
@@ -87,7 +95,7 @@ class PostgresSchemaAndFlywayIT {
         flyway.validate();
         assertThat(flyway.info().applied())
             .extracting(m -> m.getVersion().toString())
-            .containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
+            .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
         assertThat(
             jdbc.queryForList(
                 """
@@ -111,6 +119,7 @@ class PostgresSchemaAndFlywayIT {
             "shortlist",
             "resume",
             "processing_job",
+            "outbox_event",
             "cv_screening_result",
             "extraction",
             "search_document",
@@ -169,6 +178,7 @@ class PostgresSchemaAndFlywayIT {
             shortlist.profile_id=profile.id
             resume.profile_id=profile.id
             processing_job.resume_id=resume.id
+            outbox_event.processing_job_id=processing_job.id
             cv_screening_result.resume_id,processing_job_id=processing_job.resume_id,id
             cv_screening_result.profile_id,resume_id=resume.profile_id,id
             cv_screening_result.profile_id,duplicate_of_resume_id=resume.profile_id,id
@@ -183,6 +193,170 @@ class PostgresSchemaAndFlywayIT {
             """.strip()
                 .split("\n")
         );
+    }
+
+    private void assertOutboxIndexes() {
+        var indexes = jdbc.queryForList(
+            """
+            SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='outbox_event'
+            """,
+            String.class
+        );
+        assertThat(indexes)
+            .anyMatch(
+                i ->
+                    i.contains("outbox_event_due") &&
+                    i.contains("(next_attempt_at, id)") &&
+                    i.contains("WHERE") &&
+                    i.contains("'PENDING'")
+            )
+            .anyMatch(
+                i ->
+                    i.contains("outbox_event_expiry") &&
+                    i.contains("(lease_until, id)") &&
+                    i.contains("WHERE") &&
+                    i.contains("'PUBLISHING'")
+            )
+            .anyMatch(i -> i.contains("outbox_event_job") && i.contains("(processing_job_id)"))
+            .anyMatch(i -> i.contains("UNIQUE INDEX") && i.contains("(processing_job_id, event_type)"));
+    }
+
+    @Test
+    void verifiesOutboxIndexesAndRuntimeGrants() {
+        assertOutboxIndexes();
+        assertThat(
+            jdbc.queryForList(
+                """
+                SELECT privilege_type FROM information_schema.role_table_grants
+                WHERE grantee='talentgraph_app' AND table_schema='public' AND table_name='outbox_event'
+                """,
+                String.class
+            )
+        ).containsExactlyInAnyOrder("SELECT", "INSERT", "UPDATE", "DELETE");
+        assertThat(
+            jdbc.queryForObject(
+                """
+                SELECT current_user = 'talentgraph_app' AND NOT has_table_privilege('outbox_event','TRUNCATE')
+                    AND NOT has_schema_privilege('public','CREATE')
+                """,
+                Boolean.class
+            )
+        ).isTrue();
+    }
+
+    private UUID pendingJob() {
+        var owner = UUID.randomUUID();
+        var id = UUID.randomUUID();
+        jdbc.update(
+            "INSERT INTO account(id,login,password_digest,role) VALUES (?,?,'fixture','CANDIDATE')",
+            owner,
+            owner.toString()
+        );
+        jdbc.update("INSERT INTO profile(id,account_id,headline) VALUES (?,?,'fixture')", owner, owner);
+        jdbc.update(
+            """
+            INSERT INTO resume(id,profile_id,request_key,object_key,content_digest,media_type,byte_size)
+            VALUES (?,?,?,?,repeat('b',64),'application/pdf',1)
+            """,
+            owner,
+            owner,
+            UUID.randomUUID(),
+            owner.toString()
+        );
+        jdbc.update(
+            "INSERT INTO processing_job(id,resume_id,processing_version,state) VALUES (?,?,1,'PENDING')",
+            id,
+            owner
+        );
+        return id;
+    }
+
+    private int eventCount(UUID job) {
+        return jdbc.queryForObject(
+            "SELECT count(*) FROM outbox_event WHERE processing_job_id = ?",
+            Integer.class,
+            job
+        );
+    }
+
+    @Test
+    void outboxUsesTheJobTransactionAndRollsBack() {
+        UUID job = appTransaction.execute(tx -> {
+            UUID id = pendingJob();
+            outbox.enqueue(ResumeProcessingJobCreatedEvent.upload(id));
+            assertThat(eventCount(id)).isOne();
+            tx.setRollbackOnly();
+            return id;
+        });
+        assertThat(eventCount(job)).isZero();
+        assertThat(
+            jdbc.queryForObject("SELECT count(*) FROM processing_job WHERE id = ?", Integer.class, job)
+        ).isZero();
+    }
+
+    private void insertOutbox(UUID job) {
+        jdbc.update(
+            """
+            INSERT INTO outbox_event(id,processing_job_id,processing_version,event_type,schema_version,
+                correlation_id,payload_json,state)
+            VALUES (?,?,1,'RESUME_PROCESSING_REQUESTED','resume-job-v1',?,
+                jsonb_build_object('schemaVersion','resume-job-v1','messageId',?::uuid,'jobId',?::uuid,
+                    'processingVersion',1,'correlationId',?::uuid,'enqueuedAt','2026-12-23T00:00:00Z'),'PENDING')
+            """,
+            job,
+            job,
+            job,
+            job,
+            job,
+            job
+        );
+    }
+
+    @Test
+    void outboxRejectsInvalidRowsAndCascades() {
+        transaction().executeWithoutResult(tx -> {
+            tx.setRollbackOnly();
+            UUID job = pendingJob();
+            insertOutbox(job);
+            UUID duplicateId = UUID.randomUUID();
+            denied(
+                tx,
+                "23505",
+                """
+                INSERT INTO outbox_event(id,processing_job_id,processing_version,event_type,schema_version,
+                    correlation_id,payload_json,state)
+                SELECT ?::uuid, processing_job_id,processing_version,event_type,schema_version,correlation_id,
+                    jsonb_set(payload_json,'{messageId}',to_jsonb(?::uuid)),state
+                FROM outbox_event WHERE processing_job_id = ?
+                """,
+                duplicateId,
+                duplicateId,
+                job
+            );
+            denyInvalidOutboxUpdates(tx, job);
+            jdbc.update("DELETE FROM processing_job WHERE id=?", job);
+            assertThat(eventCount(job)).isZero();
+        });
+    }
+
+    private void denyInvalidOutboxUpdates(TransactionStatus tx, UUID job) {
+        for (String update : new String[] {
+            "state='PUBLISHING',generation=1",
+            "state='PUBLISHING',lease_until=clock_timestamp()",
+            "state='PUBLISHED'",
+            "lease_until=clock_timestamp()",
+            "last_error_code='INVALID'",
+            "state='INVALID'",
+            "attempts=-1",
+            "generation=-1",
+            "event_type='INVALID'",
+            "payload_json=jsonb_build_object('overflow',repeat('x',4097))",
+            "payload_json=payload_json || jsonb_build_object('rawText','fixture')",
+            "payload_json='[]'::jsonb",
+            "processing_version=0",
+        }) {
+            denied(tx, "23514", "UPDATE outbox_event SET " + update + " WHERE processing_job_id=?", job);
+        }
     }
 
     private void denied(TransactionStatus tx, String state, String sql, Object... args) {

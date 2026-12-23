@@ -4,6 +4,7 @@ import static com.talentgraph.ai.shared.api.ApiErrorCode.*;
 
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
 import com.talentgraph.ai.resumes.ResumeModels.ScreeningView;
+import com.talentgraph.ai.resumes.messaging.OutboxWriter;
 import com.talentgraph.ai.resumes.messaging.ResumeProcessingJobCreatedEvent;
 import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.KeysetCursor;
@@ -28,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -74,7 +74,7 @@ public class ScreeningService implements ScreeningAdminPort, ProfileScreeningSum
         )
         """;
 
-    private final ApplicationEventPublisher events;
+    private final OutboxWriter outbox;
     private final JdbcTemplate db;
     private final KeysetCursor cursors;
     private final AuditEventRecorder auditRecorder;
@@ -83,9 +83,9 @@ public class ScreeningService implements ScreeningAdminPort, ProfileScreeningSum
         @Lazy JdbcTemplate db,
         KeysetCursor cursors,
         AuditEventRecorder auditRecorder,
-        ApplicationEventPublisher events
+        OutboxWriter outbox
     ) {
-        this.events = events;
+        this.outbox = outbox;
         this.db = db;
         this.cursors = cursors;
         this.auditRecorder = auditRecorder;
@@ -504,7 +504,7 @@ public class ScreeningService implements ScreeningAdminPort, ProfileScreeningSum
                 resumeId
             );
 
-            events.publishEvent(
+            outbox.enqueue(
                 new ResumeProcessingJobCreatedEvent(nextJobId, nextVersion, correlationId.toString())
             );
             return new ScreeningReviewItem(
