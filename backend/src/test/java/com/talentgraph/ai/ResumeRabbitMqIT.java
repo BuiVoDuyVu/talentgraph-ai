@@ -603,20 +603,96 @@ class ResumeRabbitMqIT {
     void recoverCommittedUploadAfterBrokerOutage() throws Exception {
         var live = template.getConnectionFactory();
         var offline = new CachingConnectionFactory("127.0.0.1", 1);
-        Upload pending;
+        Upload firstPending;
+        Upload secondPending;
         try {
+            doNothing().when(relay).relayEventById(any());
+            firstPending = upload();
+            secondPending = upload();
+            assertThat(outboxState(firstPending.id())).isEqualTo("PENDING");
+            assertThat(outboxState(secondPending.id())).isEqualTo("PENDING");
+            jdbc.update(
+                "UPDATE outbox_event SET next_attempt_at = clock_timestamp() - interval '1 second' WHERE processing_job_id = ?",
+                firstPending.id()
+            );
+
             template.setConnectionFactory(offline);
-            pending = upload();
-            assertPendingOutage(pending);
+            // Early-break: BROKER_UNAVAILABLE applies backoff to the first due event and stops the batch immediately.
+            assertThat(relay.relayOnce()).isOne();
+            assertPendingOutage(firstPending);
+            assertThat(
+                jdbc.queryForObject(
+                    """
+                    SELECT state='PENDING' AND attempts=0 AND last_error_code IS NULL AND lease_until IS NULL
+                    FROM outbox_event WHERE processing_job_id=?
+                    """,
+                    Boolean.class,
+                    secondPending.id()
+                )
+            ).isTrue();
         } finally {
+            doCallRealMethod().when(relay).relayEventById(any());
             template.setConnectionFactory(live);
             offline.destroy();
         }
-        awaitDue(pending.id());
-        assertThat(relay.relayOnce()).isOne();
-        assertPublished(pending);
-        completed(pending.id(), 1);
-        assertThat(probe.calls.get()).isOne();
+        awaitDue(firstPending.id());
+        assertThat(relay.relayOnce()).isEqualTo(2);
+        for (Upload submitted : List.of(firstPending, secondPending)) {
+            assertThat(
+                jdbc.queryForObject(
+                    """
+                    SELECT count(*) FROM outbox_event WHERE processing_job_id=? AND state='PUBLISHED'
+                    AND published_at IS NOT NULL AND lease_until IS NULL AND last_error_code IS NULL AND correlation_id=?
+                    """,
+                    Integer.class,
+                    submitted.id(),
+                    UUID.fromString(submitted.correlation())
+                )
+            ).isOne();
+            await()
+                .atMost(LIMIT)
+                .until(() -> "COMPLETED".equals(state(submitted.id())));
+            assertThat(
+                jdbc.queryForObject(
+                    "SELECT attempts FROM processing_job WHERE id = ?",
+                    Integer.class,
+                    submitted.id()
+                )
+            ).isOne();
+        }
+        assertThat(
+            jdbc.queryForObject("SELECT coalesce(sum(actual_settled),0) FROM cost_entry", BigDecimal.class)
+        ).isZero();
+        assertThat(template.receive(broker.dlq(), 200)).isNull();
+        assertThat(publishedIds).containsExactlyInAnyOrder(
+            eventId(firstPending.id()),
+            eventId(secondPending.id())
+        );
+        int callsAfterRecovery = probe.calls.get();
+        assertThat(callsAfterRecovery).isBetween(1, 2);
+
+        // Consumer idempotency after broker recovery: redelivering a confirmed message creates zero extra extractions.
+        assertThat(original).isNotNull();
+        int extractionsBefore = jdbc.queryForObject(
+            "SELECT count(*) FROM extraction WHERE processing_job_id IN (?, ?)",
+            Integer.class,
+            firstPending.id(),
+            secondPending.id()
+        );
+        assertThat(extractionsBefore).isBetween(1, 2);
+        template.send(broker.queue(), original);
+        await()
+            .atMost(LIMIT)
+            .until(() -> admin.getQueueInfo(broker.queue()).getMessageCount() == 0);
+        assertThat(probe.calls.get()).isEqualTo(callsAfterRecovery);
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT count(*) FROM extraction WHERE processing_job_id IN (?, ?)",
+                Integer.class,
+                firstPending.id(),
+                secondPending.id()
+            )
+        ).isEqualTo(extractionsBefore);
     }
 
     private void expireAndReclaim(UUID job) {

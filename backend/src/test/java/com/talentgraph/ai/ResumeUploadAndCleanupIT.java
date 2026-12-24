@@ -344,18 +344,17 @@ class ResumeUploadAndCleanupIT {
         var rec = registerAndSignIn("rec", "RECRUITER");
 
         // Guard ordering: Recruiter -> 403 ROLE_DENIED; Candidate without profile -> 409 INVALID_STATE.
-        assertThat(
-            uploadMultipart(
-                rec.token(),
-                UUID.randomUUID(),
-                curatedPdf,
-                "a.pdf",
-                UploadContentValidator.MEDIA_PDF,
-                "true"
-            )
-                .getStatusCode()
-                .value()
-        ).isEqualTo(403);
+        var recUpload = uploadMultipart(
+            rec.token(),
+            UUID.randomUUID(),
+            curatedPdf,
+            "a.pdf",
+            UploadContentValidator.MEDIA_PDF,
+            "true"
+        );
+        assertThat(recUpload.getStatusCode().value()).isEqualTo(403);
+        assertThat(recUpload.getBody().get("errorCode").asText()).isEqualTo("ROLE_DENIED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM resume", Integer.class)).isZero();
         var noProfile = uploadMultipart(
             cand1.token(),
             UUID.randomUUID(),
@@ -471,6 +470,23 @@ class ResumeUploadAndCleanupIT {
             JsonNode.class
         );
         assertThat(foreignDetail.getStatusCode().value()).isEqualTo(404);
+        assertThat(foreignDetail.getBody().get("errorCode").asText()).isEqualTo("NOT_FOUND");
+
+        var foreignDelete = http.exchange(
+            "/api/v1/resumes/" + resume1Id,
+            HttpMethod.DELETE,
+            new HttpEntity<>(bearer(cand2.token())),
+            JsonNode.class
+        );
+        assertThat(foreignDelete.getStatusCode().value()).isEqualTo(404);
+        assertThat(foreignDelete.getBody().get("errorCode").asText()).isEqualTo("NOT_FOUND");
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT revoked_at IS NULL FROM resume WHERE id = ?",
+                Boolean.class,
+                resume1Id
+            )
+        ).isTrue();
 
         var proc = http.exchange(
             "/api/v1/processing-jobs/" + job1Id,
@@ -1006,17 +1022,14 @@ class ResumeUploadAndCleanupIT {
                 .getStatusCode()
                 .value()
         ).isEqualTo(200);
-        assertThat(
-            http
-                .exchange(
-                    "/api/v1/resumes?limit=1&cursor=tampered.cursor",
-                    HttpMethod.GET,
-                    new HttpEntity<>(bearer(cand4.token())),
-                    JsonNode.class
-                )
-                .getStatusCode()
-                .value()
-        ).isEqualTo(400);
+        var tamperedResumeCursor = http.exchange(
+            "/api/v1/resumes?limit=1&cursor=tampered.cursor",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(cand4.token())),
+            JsonNode.class
+        );
+        assertThat(tamperedResumeCursor.getStatusCode().value()).isEqualTo(400);
+        assertThat(tamperedResumeCursor.getBody().get("errorCode").asText()).isEqualTo("INVALID_CURSOR");
 
         // 3. Semaphore saturation -> 503 TEMPORARILY_UNAVAILABLE + Retry-After before multipart parsing (HIGH-3).
         for (int i = 0; i < 4; i++) {
@@ -1107,17 +1120,14 @@ class ResumeUploadAndCleanupIT {
                 .getStatusCode()
                 .value()
         ).isEqualTo(200);
-        assertThat(
-            http
-                .exchange(
-                    "/api/v1/cleanups?limit=1&cursor=bad.cursor",
-                    HttpMethod.GET,
-                    new HttpEntity<>(bearer(cand4.token())),
-                    JsonNode.class
-                )
-                .getStatusCode()
-                .value()
-        ).isEqualTo(400);
+        var badCleanupCursor = http.exchange(
+            "/api/v1/cleanups?limit=1&cursor=bad.cursor",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(cand4.token())),
+            JsonNode.class
+        );
+        assertThat(badCleanupCursor.getStatusCode().value()).isEqualTo(400);
+        assertThat(badCleanupCursor.getBody().get("errorCode").asText()).isEqualTo("INVALID_CURSOR");
 
         // Execute parent PROFILE cleanup -> completes BOTH parent PROFILE and child RESUME cleanups cleanly!
         assertThat(cleanupProcessor.processCleanup(profCleanupId, true)).isTrue();

@@ -15,8 +15,6 @@ class OutboxRepository {
         long generation
     ) {}
 
-    private record Expired(UUID id, int attempts) {}
-
     private final JdbcTemplate db;
     private final OutboxProperties props;
 
@@ -43,30 +41,38 @@ class OutboxRepository {
     }
 
     void reclaimExpired() {
-        var expired = db.query(
+        db.update(
             """
-            SELECT id, attempts FROM outbox_event
-            WHERE state = 'PUBLISHING' AND lease_until <= clock_timestamp()
-            ORDER BY id ASC LIMIT ? FOR UPDATE SKIP LOCKED
+            WITH expired AS (
+                SELECT id, attempts FROM outbox_event
+                WHERE state = 'PUBLISHING' AND lease_until <= clock_timestamp()
+                ORDER BY id ASC LIMIT ? FOR UPDATE SKIP LOCKED
+            )
+            UPDATE outbox_event oe SET
+                state = CASE WHEN e.attempts >= ? THEN 'FAILED' ELSE 'PENDING' END,
+                generation = oe.generation + 1,
+                lease_until = NULL,
+                next_attempt_at = clock_timestamp() + (
+                    CASE WHEN e.attempts >= ? THEN 0::bigint
+                         ELSE LEAST(
+                             CAST(? AS bigint),
+                             CAST(? AS bigint) * (1::bigint << LEAST(GREATEST(e.attempts - 1, 0), ?))
+                         )
+                    END
+                ) * interval '1 millisecond',
+                last_error_code = CASE WHEN e.attempts >= ? THEN 'ATTEMPTS_EXHAUSTED' ELSE 'BROKER_UNCONFIRMED' END,
+                updated_at = clock_timestamp()
+            FROM expired e
+            WHERE oe.id = e.id AND oe.state = 'PUBLISHING' AND oe.lease_until <= clock_timestamp()
             """,
-            (rs, i) -> new Expired(rs.getObject("id", UUID.class), rs.getInt("attempts")),
-            props.batchSize()
+            props.batchSize(),
+            props.maxAttempts(),
+            props.maxAttempts(),
+            (long) props.maxBackoffMs(),
+            (long) props.baseBackoffMs(),
+            props.maxAttempts() - 1,
+            props.maxAttempts()
         );
-        for (var row : expired) {
-            boolean exhausted = row.attempts() >= props.maxAttempts();
-            db.update(
-                """
-                UPDATE outbox_event SET state = ?, generation = generation + 1, lease_until = NULL,
-                    next_attempt_at = clock_timestamp() + ? * interval '1 millisecond',
-                    last_error_code = ?, updated_at = clock_timestamp()
-                WHERE id = ? AND state = 'PUBLISHING' AND lease_until <= clock_timestamp()
-                """,
-                exhausted ? "FAILED" : "PENDING",
-                exhausted ? 0 : props.backoffMs(row.attempts()),
-                exhausted ? "ATTEMPTS_EXHAUSTED" : "BROKER_UNCONFIRMED",
-                row.id()
-            );
-        }
     }
 
     void failExhaustedPending() {

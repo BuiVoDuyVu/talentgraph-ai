@@ -381,7 +381,7 @@ class CompanyAndJobIT {
         );
         UUID job1Id = UUID.fromString(job1.required("jobId").asText());
 
-        // Foreign recruiter gets 404 on job routes even with stale revision (A1).
+        // Foreign recruiter gets 404 on job routes even with stale revision (A1) and leaves DB unchanged.
         var foreignEdit = new HashMap<>(jobBody("Hijack", javaSkill, "HCMC"));
         foreignEdit.put("expectedRevision", 99);
         send(
@@ -389,13 +389,20 @@ class CompanyAndJobIT {
                 .header("Authorization", "Bearer " + rec2.token())
                 .contentType("application/json")
                 .content(json.writeValueAsBytes(foreignEdit))
-        ).andExpect(status().isNotFound());
+        )
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.errorCode").value("NOT_FOUND"));
+        assertThat(db.queryForObject("SELECT title FROM job WHERE id = ?", String.class, job1Id)).isEqualTo(
+            "Java Backend Intern " + prefix
+        );
         send(
             get("/api/v1/companies/" + companyId + "/jobs/" + job1Id).header(
                 "Authorization",
                 "Bearer " + rec2.token()
             )
-        ).andExpect(status().isNotFound());
+        )
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.errorCode").value("NOT_FOUND"));
 
         // Uncleared draft cannot be published (409 INVALID_STATE) and is invisible publicly (404).
         send(

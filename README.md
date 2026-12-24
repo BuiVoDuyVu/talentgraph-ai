@@ -1,10 +1,19 @@
 # TalentGraph AI
 
-An enterprise-oriented, synthetic-data AI recruitment MVP prototype built as a scalable **7-module Java 21 / Spring Boot Modular Monolith** with a **Two-Stage CV Screening Pipeline** (`Stage 1: CV Quality Gate` → `Stage 2: Talent Matching Engine`), explainable search, and Security by Design.
+Synthetic-data AI recruitment MVP prototype implemented as a **7-module Java 21 / Spring Boot Modular Monolith** with a **Two-Stage CV Screening Pipeline** (`Stage 1: CV Quality Gate` -> `Stage 2: Talent Matching Engine`), keyword/semantic/hybrid retrieval, and explicit budget enforcement.
 
-- **Current Progress:** **`27/58` ACCEPTED** (`Phase 1` 10/10, `Phase 2` 7/7 + Demo #1, `Phase 3` 5/5 + Demo #2, `Phase 4` 5/7 through `TG-027` at `e030f26`).
-- **Recorded Lifetime Spend:** **`USD 0.00`** (`AI_PROVIDER_MODE=mock`, `AI_PAID_DISPATCH_ENABLED=false`; see [budget policy](docs/product/BUDGET-POLICY.md) and active [handoff status](docs/coordination/WORKFLOW-STATUS.md)).
-- **Active Change Control:** Branch `feature/CR-002-enterprise-infosec-usd20` prepares the enterprise InfoSec coding standard, refreshed As-Is/To-Be architecture, and forward-only `V8` tightening the lifetime cap to `USD 20.00` before `TG-028` and `TG-029`.
+- **Accepted Roadmap Progress:** **`46/58` ACCEPTED** (`Phase 1` 10/10, `Phase 2` 7/7 + Demo #1, `Phase 3` 5/5 + Demo #2, `Phase 4` 7/7 + Demo #3, `Phase 5` 7/7 + Demo #4, `Phase 6` 7/7 Evaluation Gate, `Phase 7` 3/8 through `TG-046`).
+- **Recorded Lifetime Spend:** **`USD 0.00 / USD 20.00`** (`AI_PROVIDER_MODE=mock`, `AI_PAID_DISPATCH_ENABLED=false`, empty `OPENAI_API_KEY`; see [budget policy](docs/product/BUDGET-POLICY.md) and [handoff status](docs/coordination/WORKFLOW-STATUS.md)).
+- **Current Baseline State:** Flyway `V1`–`V9` on PostgreSQL 18 + `pgvector`, RabbitMQ `4.4.2-alpine` + transactional outbox (`V9`), private ephemeral Redis `7.4.2-alpine` scoped cache/deduplication, offline Python evaluation suite (`eval/`), and `SEC-STD-001` governance/CI checks.
+
+---
+
+## Known architectural trade-offs and limits
+
+1. **Single PostgreSQL database shared across 7 modules:** All seven feature modules (`identity`, `profiles`, `recruitment`, `resumes`, `discovery`, `administration`, `aiusage`) persist to one PostgreSQL 18 database. Write ownership is separated by table per module; cross-module queries are read-only and never perform cross-table writes. No separate per-service database isolation exists in this monolith.
+2. **Runtime retrieval vs. offline evaluation algorithms:** Live runtime search uses PostgreSQL Full-Text Search (`simple` text-search configuration + `ts_rank_cd`), `pgvector` cosine distance (`<=>`), and exact-rational Reciprocal Rank Fusion (`1/(60+rank)`). BM25 and TF-IDF retrievers run only inside the offline Python evaluation harness under `eval/` for benchmarking and calibration, not in the Java runtime.
+3. **Fail-closed evidence highlighting on `normalizedText`:** Stage 2 extraction evidence offsets resolve against `normalizedText` Unicode code-point spans (never PDF bounding-box coordinates). Ambiguous duplicate spans or negated/masked matches are rejected fail-closed rather than guessed.
+4. **Process-level paid-retry halt paired with durable DB budget gates:** The automatic paid-retry halt flag on uncertain provider settlement operates at the JVM process level (reset on process restart), while persistent budget ceilings (`USD 20.00`), reservations, and hard-stop accounting live durably in PostgreSQL (`project_budget`, `budget_envelope`, `cost_entry`).
 
 ---
 
@@ -12,22 +21,24 @@ An enterprise-oriented, synthetic-data AI recruitment MVP prototype built as a s
 
 ```text
 F:\talentgraph-ai\
-├── backend/                     Java 21 + Spring Boot 3.5.16 Modular Monolith (7 modules, Flyway V1–V7+, JUnit & PostgreSQL IT)
+├── backend/                     Java 21 + Spring Boot 3.5.16 Modular Monolith (7 modules, Flyway V1–V9, JUnit & PostgreSQL/RabbitMQ/Redis IT)
 ├── frontend/                    React 18 + TypeScript 5.8 + Vite 6 + Tailwind CSS SPA (Figma v0.2.0, Vitest)
-├── docs/                        Master specs, architecture diagrams, security baselines, governance & task reports -> docs/README.md
+├── eval/                        Offline Python stdlib synthetic generator, eval-1 taxonomy, labeled dataset, IR metrics & calibration
+├── docs/                        Master specs, architecture diagrams, security baselines, evaluation report, governance & task reports -> docs/README.md
 │   ├── api/                     Frozen TG-006 API contract + V2.0 addendum
-│   ├── architecture/            System architecture, V2.0 Mermaid catalog, ADRs, ERD, AI pipeline
+│   ├── architecture/            System architecture, V2.1 Mermaid catalog, ADRs, ERD, AI pipeline
 │   ├── change-requests/         Versioned change requests (CR-001, CR-002) & automated verifiers
 │   ├── coordination/            Agent handoff log, protocol, automation runbook, tasks/TG-XXX/, archive/
 │   ├── design/                  Frozen UI/UX spec (Figma v0.2.0) + V2.0 addendum
+│   ├── evaluation/              Phase 6 offline evaluation report
 │   ├── product/                 PRD, MVP scope, 58-task roadmap, budget policy, acceptance log
-│   ├── requirements/            SRS, V2.0 FR/NFR addendum, user stories, business rules, permission matrix
+│   ├── requirements/            SRS, V2.1 FR/NFR addendum, user stories, business rules, permission matrix
 │   └── security/                Frozen security & privacy design + enterprise InfoSec standards
 ├── fixtures/                    Curated HMAC-signed synthetic PDF/DOCX fixtures (zero real CVs)
 ├── infra/                       Nginx reverse proxy & Docker PostgreSQL bootstrap -> infra/README.md
 ├── scripts/                     Local PostgreSQL init, Windows setup & scheduler automation -> scripts/README.md
 ├── .github/workflows/           CI quality, zero-warning, security, and Compose validation pipelines
-├── docker-compose.yml           Reproducible local multi-container stack (PostgreSQL/pgvector, backend, Nginx SPA)
+├── docker-compose.yml           Local multi-container stack (PostgreSQL 18/pgvector, RabbitMQ, Redis, backend, Nginx SPA)
 ├── AGENTS.md                    Engineering standards & dual-agent operating agreement
 ├── CONTRIBUTING.md              Local branch, commit, and formatting conventions
 ├── .env.example                 Placeholder-only local environment template (real .env is Git-ignored)
@@ -71,7 +82,7 @@ curl.exe -i http://127.0.0.1:5173/api/v1/ready
 docker compose --env-file .env.docker.local down
 ```
 
-While running, open `http://localhost:5173`. Expect SPA HTML and HTTP `200` with JSON status `UP` and `READY` on the two API probes. PostgreSQL 16 with `pgvector` uses its own volume and internal bridge. The Windows PostgreSQL service can keep port `5432`. Stop any host API/Vite processes on `8080`/`5173` or change `SERVER_PORT` and `FRONTEND_PORT` in the private Compose file and adjust the URLs. AI runs in mock mode with an empty provider key.
+While running, open `http://localhost:5173`. Expect SPA HTML and HTTP `200` with JSON status `UP` and `READY` on the two API probes. PostgreSQL 18 (`pgvector/pgvector:pg18`) uses its own volume and internal bridge (if upgrading an existing local PG16 volume, clear synthetic local volumes with `docker compose --env-file .env.docker.local down -v` before starting PG18). The Windows PostgreSQL service can keep port `5432`. Stop any host API/Vite processes on `8080`/`5173` or change `SERVER_PORT` and `FRONTEND_PORT` in the private Compose file and adjust the URLs. AI runs in mock mode with an empty provider key.
 
 Postgres initializes roles only on a fresh data volume. Changing passwords in the env file alone does not rotate existing roles. Regular `down` retains all three volumes. For an authorized disposable review run only, `docker compose --env-file .env.docker.local down -v` deletes that project's database, private files, and journal.
 

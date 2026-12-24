@@ -53,8 +53,9 @@ public class OutboxRelayService {
         while (count < props.batchSize()) {
             Claim row = tx.execute(status -> repository.claimNextDueEvent());
             if (row == null) break;
-            deliver(row);
+            Outcome outcome = deliver(row);
             count++;
+            if (outcome == BROKER_UNAVAILABLE) break;
         }
         return count;
     }
@@ -64,12 +65,13 @@ public class OutboxRelayService {
         if (row != null) deliver(row);
     }
 
-    private void deliver(Claim row) {
+    private Outcome deliver(Claim row) {
         String previous = MDC.get(KEY);
         try {
             MDC.put(KEY, row.correlationId().toString());
             Outcome outcome = outside.execute(status -> publish(row));
             finalizeClaim(row, outcome);
+            return outcome;
         } finally {
             if (previous == null) MDC.remove(KEY);
             else MDC.put(KEY, previous);

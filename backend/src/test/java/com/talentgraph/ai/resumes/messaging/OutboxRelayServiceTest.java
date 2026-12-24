@@ -8,15 +8,12 @@ import com.talentgraph.ai.resumes.messaging.OutboxRepository.Claim;
 import com.talentgraph.ai.resumes.messaging.ResumeJobPublisher.Outcome;
 import com.talentgraph.ai.shared.web.CorrelationIdFilter;
 import java.nio.charset.StandardCharsets;
-import java.sql.ResultSet;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.MDC;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.SimpleTransactionStatus;
@@ -85,10 +82,7 @@ class OutboxRelayServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(
-        value = Outcome.class,
-        names = { "BROKER_UNAVAILABLE", "BROKER_UNCONFIRMED", "BROKER_UNROUTED" }
-    )
+    @EnumSource(value = Outcome.class, names = { "BROKER_UNCONFIRMED", "BROKER_UNROUTED" })
     void cappedBackoffAndExhaustion(Outcome failure) {
         Claim first = row(4);
         Claim last = row(5);
@@ -98,6 +92,33 @@ class OutboxRelayServiceTest {
         verify(repo).finish(first, "PENDING", failure.name(), 5000);
         verify(repo).finish(last, "FAILED", "ATTEMPTS_EXHAUSTED", 0);
         verify(repo, times(2)).claimNextDueEvent();
+    }
+
+    @Test
+    void brokerUnavailableBreaksPollLoopImmediatelyWithoutBurningRemainingEvents() {
+        Claim first = row(4);
+        Claim second = row(1);
+        when(repo.claimNextDueEvent()).thenReturn(first, second);
+        when(publisher.publishOutbox(event)).thenReturn(BROKER_UNAVAILABLE);
+
+        assertThat(service.relayOnce()).isOne();
+        verify(repo).finish(first, "PENDING", "BROKER_UNAVAILABLE", 5000);
+        verify(repo, times(1)).claimNextDueEvent();
+        verify(publisher, times(1)).publishOutbox(event);
+        verify(repo, never()).finish(eq(second), any(), any(), anyLong());
+    }
+
+    @Test
+    void brokerUnavailableOnFinalAttemptMarksFailedAndStillBreaksPollLoop() {
+        Claim exhausted = row(5);
+        Claim second = row(1);
+        when(repo.claimNextDueEvent()).thenReturn(exhausted, second);
+        when(publisher.publishOutbox(event)).thenReturn(BROKER_UNAVAILABLE);
+
+        assertThat(service.relayOnce()).isOne();
+        verify(repo).finish(exhausted, "FAILED", "ATTEMPTS_EXHAUSTED", 0);
+        verify(repo, times(1)).claimNextDueEvent();
+        verify(publisher, times(1)).publishOutbox(event);
     }
 
     @Test
@@ -131,42 +152,34 @@ class OutboxRelayServiceTest {
         verifyNoInteractions(publisher);
     }
 
-    private void expiredRows(JdbcTemplate db, UUID first, UUID last) throws Exception {
-        var rows = mock(ResultSet.class);
-        when(rows.getObject("id", UUID.class)).thenReturn(first, last);
-        when(rows.getInt("attempts")).thenReturn(2, 5);
-        when(
-            db.query(
-                contains("FOR UPDATE SKIP LOCKED"),
-                org.mockito.ArgumentMatchers.<RowMapper<Object>>any(),
-                eq(settings.batchSize())
-            )
-        ).thenAnswer(call -> {
-            RowMapper<?> mapper = call.getArgument(1);
-            return List.of(mapper.mapRow(rows, 0), mapper.mapRow(rows, 1));
-        });
-    }
-
     @Test
-    void expiredLeasesRetryOrFailWithoutRecordingBrokerDetails() throws Exception {
+    void expiredLeasesReclaimInSingleSetBasedUpdateWithoutRowByRowQueries() {
         var db = mock(JdbcTemplate.class);
-        var first = UUID.randomUUID();
-        var last = UUID.randomUUID();
-        expiredRows(db, first, last);
         new OutboxRepository(db, settings).reclaimExpired();
+        var query = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(db).update(
-            contains("generation = generation + 1"),
-            eq("PENDING"),
-            eq(2000L),
-            eq("BROKER_UNCONFIRMED"),
-            eq(first)
+            query.capture(),
+            eq(settings.batchSize()),
+            eq(settings.maxAttempts()),
+            eq(settings.maxAttempts()),
+            eq((long) settings.maxBackoffMs()),
+            eq((long) settings.baseBackoffMs()),
+            eq(settings.maxAttempts() - 1),
+            eq(settings.maxAttempts())
         );
-        verify(db).update(
-            contains("lease_until = NULL"),
-            eq("FAILED"),
-            eq(0L),
-            eq("ATTEMPTS_EXHAUSTED"),
-            eq(last)
+        verifyNoMoreInteractions(db);
+        assertThat(query.getValue()).contains(
+            "WITH expired AS",
+            "WHERE state = 'PUBLISHING' AND lease_until <= clock_timestamp()",
+            "ORDER BY id ASC LIMIT ? FOR UPDATE SKIP LOCKED",
+            "UPDATE outbox_event oe SET",
+            "generation = oe.generation + 1",
+            "lease_until = NULL",
+            "ATTEMPTS_EXHAUSTED",
+            "BROKER_UNCONFIRMED",
+            "1::bigint << LEAST(GREATEST(e.attempts - 1, 0), ?)",
+            "FROM expired e",
+            "WHERE oe.id = e.id AND oe.state = 'PUBLISHING' AND oe.lease_until <= clock_timestamp()"
         );
     }
 

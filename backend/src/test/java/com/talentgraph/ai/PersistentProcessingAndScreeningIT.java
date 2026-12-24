@@ -973,28 +973,23 @@ class PersistentProcessingAndScreeningIT {
         assertThat(delProf.getStatusCode().value()).isIn(200, 202);
 
         // RBAC isolation checks: Candidate & Recruiter denied on admin screening routes.
-        assertThat(
-            http
-                .exchange(
-                    "/api/v1/admin/screening/summary",
-                    HttpMethod.GET,
-                    new HttpEntity<>(bearer(cValid.token())),
-                    JsonNode.class
-                )
-                .getStatusCode()
-                .value()
-        ).isEqualTo(403);
-        assertThat(
-            http
-                .exchange(
-                    "/api/v1/admin/screening/review-queue",
-                    HttpMethod.GET,
-                    new HttpEntity<>(bearer(rec1.token())),
-                    JsonNode.class
-                )
-                .getStatusCode()
-                .value()
-        ).isEqualTo(403);
+        var candAdminSummary = http.exchange(
+            "/api/v1/admin/screening/summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(cValid.token())),
+            JsonNode.class
+        );
+        assertThat(candAdminSummary.getStatusCode().value()).isEqualTo(403);
+        assertThat(candAdminSummary.getBody().get("errorCode").asText()).isEqualTo("ROLE_DENIED");
+
+        var recAdminQueue = http.exchange(
+            "/api/v1/admin/screening/review-queue",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(rec1.token())),
+            JsonNode.class
+        );
+        assertThat(recAdminQueue.getStatusCode().value()).isEqualTo(403);
+        assertThat(recAdminQueue.getBody().get("errorCode").asText()).isEqualTo("ROLE_DENIED");
 
         // Recruiter 1 sees exact JobScreeningSummary (1 valid, 1 pending/review, 2 non-eligible/detached).
         var jobSummary = http.exchange(
@@ -1009,29 +1004,24 @@ class PersistentProcessingAndScreeningIT {
         assertThat(jobSummary.getBody().get("pendingOrReviewCount").asInt()).isEqualTo(1);
         assertThat(jobSummary.getBody().get("nonEligibleOrDetachedCount").asInt()).isEqualTo(2);
 
-        // Unrelated Recruiter 2 & Candidate are denied on Recruiter 1's job screening summary.
-        assertThat(
-            http
-                .exchange(
-                    "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                    HttpMethod.GET,
-                    new HttpEntity<>(bearer(rec2.token())),
-                    JsonNode.class
-                )
-                .getStatusCode()
-                .value()
-        ).isIn(403, 404);
-        assertThat(
-            http
-                .exchange(
-                    "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
-                    HttpMethod.GET,
-                    new HttpEntity<>(bearer(cValid.token())),
-                    JsonNode.class
-                )
-                .getStatusCode()
-                .value()
-        ).isEqualTo(403);
+        // Unrelated Recruiter 2 gets strict 404 NOT_FOUND (A1 scoped non-disclosure); Candidate gets 403 ROLE_DENIED.
+        var foreignRecSummary = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(rec2.token())),
+            JsonNode.class
+        );
+        assertThat(foreignRecSummary.getStatusCode().value()).isEqualTo(404);
+        assertThat(foreignRecSummary.getBody().get("errorCode").asText()).isEqualTo("NOT_FOUND");
+
+        var candJobSummary = http.exchange(
+            "/api/v1/companies/" + companyId + "/jobs/" + jobId + "/screening-summary",
+            HttpMethod.GET,
+            new HttpEntity<>(bearer(cValid.token())),
+            JsonNode.class
+        );
+        assertThat(candJobSummary.getStatusCode().value()).isEqualTo(403);
+        assertThat(candJobSummary.getBody().get("errorCode").asText()).isEqualTo("ROLE_DENIED");
 
         // Admin summary & paginated review queue (limit=1 -> 2 pages; pseudonymized profileRef never equals raw profile UUID!).
         var admSummary = http.exchange(

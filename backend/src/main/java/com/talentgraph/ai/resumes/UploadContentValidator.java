@@ -20,9 +20,10 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class UploadContentValidator {
+
     public static final String MEDIA_PDF = "application/pdf";
     public static final String MEDIA_DOCX =
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
     static final int MAX_ZIP_ENTRIES = 256;
     static final long MAX_ZIP_ENTRY_BYTES = 8L * 1024 * 1024;
@@ -30,12 +31,20 @@ public class UploadContentValidator {
     static final long MAX_EXPANSION_RATIO = 100L;
     private static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-    private static final byte[] PDF_MAGIC = new byte[]{'%', 'P', 'D', 'F', '-'};
-    private static final byte[] ZIP_MAGIC = new byte[]{0x50, 0x4B, 0x03, 0x04};
+    private static final byte[] PDF_MAGIC = new byte[] { '%', 'P', 'D', 'F', '-' };
+    private static final byte[] ZIP_MAGIC = new byte[] { 0x50, 0x4B, 0x03, 0x04 };
 
     public String validateExtensionAndMediaType(String originalFilename, String rawContentType) {
-        if (originalFilename == null || originalFilename.isBlank() || rawContentType == null || rawContentType.isBlank()) {
+        if (
+            originalFilename == null ||
+            originalFilename.isBlank() ||
+            rawContentType == null ||
+            rawContentType.isBlank()
+        ) {
             throw new ApiException(UNSUPPORTED_MEDIA, null);
+        }
+        if (hasUnsafeFilename(originalFilename)) {
+            throw ApiException.invalidField("file");
         }
         String normalizedType = rawContentType.split(";", 2)[0].strip().toLowerCase(Locale.ROOT);
         int dot = originalFilename.lastIndexOf('.');
@@ -52,7 +61,22 @@ public class UploadContentValidator {
         throw new ApiException(UNSUPPORTED_MEDIA, null);
     }
 
-    public void validateStagedContent(Path stagedFile, String canonicalMediaType, int byteSize) throws IOException {
+    private static boolean hasUnsafeFilename(String filename) {
+        if (filename.contains("/") || filename.contains("\\") || filename.contains("..")) {
+            return true;
+        }
+        for (int i = 0; i < filename.length(); ) {
+            int cp = filename.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp == 0 || Character.isISOControl(cp) || Character.getType(cp) == Character.FORMAT) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void validateStagedContent(Path stagedFile, String canonicalMediaType, int byteSize)
+        throws IOException {
         if (stagedFile == null || !Files.isRegularFile(stagedFile, LinkOption.NOFOLLOW_LINKS)) {
             throw ApiException.invalidField("file");
         }
@@ -105,7 +129,13 @@ public class UploadContentValidator {
         }
         try {
             OoxmlSecurityInspector.InspectionFailure failure = OoxmlSecurityInspector.inspect(
-                    bytes, MAX_ZIP_ENTRIES, MAX_ZIP_ENTRY_BYTES, MAX_ZIP_TOTAL_BYTES, MAX_EXPANSION_RATIO, false);
+                bytes,
+                MAX_ZIP_ENTRIES,
+                MAX_ZIP_ENTRY_BYTES,
+                MAX_ZIP_TOTAL_BYTES,
+                MAX_EXPANSION_RATIO,
+                false
+            );
             if (failure != null) {
                 throw ApiException.invalidField("file");
             }

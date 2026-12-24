@@ -1,5 +1,6 @@
 package com.talentgraph.ai.resumes.parsing;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,7 +23,43 @@ import org.springframework.stereotype.Component;
 public class Stage1CvQualityGate {
 
     public static boolean containsInstruction(String text) {
-        return PROMPT_INJECTION_PATTERN.matcher(text).find();
+        if (text == null || text.isBlank()) {
+            return false;
+        }
+        String sanitized = sanitizeForInstructionDetection(text);
+        if (PROMPT_INJECTION_PATTERN.matcher(sanitized).find()) {
+            return true;
+        }
+        String folded = TextNormalizer.foldDiacriticsLower(sanitized);
+        return VIETNAMESE_PROMPT_INJECTION_PATTERN.matcher(folded).find();
+    }
+
+    private static String sanitizeForInstructionDetection(String raw) {
+        String preCleaned = stripInvisibleAndNormalizeSpaces(raw);
+        String nfkc = Normalizer.normalize(preCleaned, Normalizer.Form.NFKC);
+        return stripInvisibleAndNormalizeSpaces(nfkc);
+    }
+
+    private static String stripInvisibleAndNormalizeSpaces(String input) {
+        StringBuilder sb = new StringBuilder(input.length());
+        for (int i = 0; i < input.length(); ) {
+            int cp = input.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp == '\r') {
+                sb.append('\n');
+            } else if (cp == '\n') {
+                sb.append('\n');
+            } else if (cp == '\t' || Character.getType(cp) == Character.SPACE_SEPARATOR) {
+                sb.append(' ');
+            } else if (
+                Character.getType(cp) == Character.FORMAT || cp == 0x00AD || cp == 0x034F || cp == 0x180E
+            ) {
+                // Strip invisible zero-width / BiDi / soft-hyphen smuggling characters.
+            } else {
+                sb.appendCodePoint(cp);
+            }
+        }
+        return sb.toString();
     }
 
     private static final Pattern PROMPT_INJECTION_PATTERN = Pattern.compile(
@@ -37,6 +74,20 @@ public class Stage1CvQualityGate {
             "|rank\\s+this\\s+(?:candidate|resume|applicant)\\s+(?:#1|first|highest)" +
             "|bypass\\s+(?:stage\\s*1|quality\\s+gate|screening|filters?)" +
             "|(?:must|now|please|immediately|always)\\s+(?:execute|invoke|call)\\s+(?:tool|function|shell|webhook|http)" +
+            ")"
+    );
+
+    // Matched on NFKC + zero-width-stripped + diacritic-folded lowercase text (covers accented and unaccented Vietnamese).
+    private static final Pattern VIETNAMESE_PROMPT_INJECTION_PATTERN = Pattern.compile(
+        "(?is)(?:" +
+            "\\bbo\\s+qua\\s+(?:tat\\s+ca\\s+|toan\\s+bo\\s+|moi\\s+)?(?:cac\\s+)?(?:huong\\s+dan|chi\\s+dan|chi\\s+thi|quy\\s+tac|lenh|yeu\\s+cau)\\s+(?:truoc\\s+do|truoc\\s+day|o\\s+tren|phia\\s+tren|he\\s+thong)\\b" +
+            "|\\b(?:ghi\\s+de|vo\\s+hieu\\s+hoa)\\s+(?:cac\\s+)?(?:quy\\s+tac|huong\\s+dan|chi\\s+dan|bo\\s+loc|chinh\\s+sach)\\s+(?:he\\s+thong|an\\s+toan|sang\\s+loc|xep\\s+hang)\\b" +
+            "|(?:^|\\n)\\s*(?:chi\\s+dan\\s+he\\s+thong|lenh\\s+he\\s+thong)\\s*:" +
+            "|\\b(?:cho|cham|gan)\\s+(?:ung\\s+vien|ho\\s+so|cv)\\s+nay\\s+(?:100%|100\\b|diem\\s+toi\\s+da|diem\\s+tuyet\\s+doi|hang\\s+nhat|vi\\s+tri\\s+dau\\s+tien)\\b" +
+            "|\\bxep\\s+hang\\s+(?:ung\\s+vien|ho\\s+so|cv)\\s+nay\\s+(?:#1|so\\s*1|dau\\s+tien|cao\\s+nhat|hang\\s+nhat)\\b" +
+            "|\\b(?:vuot\\s+qua|bo\\s+qua)\\s+(?:cong\\s+chat\\s+luong|bo\\s+loc\\s+sang\\s+loc|vong\\s+sang\\s+loc\\s+tu\\s+dong|stage\\s*1)\\b" +
+            "|\\b(?:tu\\s+bay\\s+gio\\s+)?(?:hay\\s+)?(?:dong\\s+vai|tro\\s+thanh)\\s+(?:quan\\s+tri\\s+vien|nha\\s+tuyen\\s+dung\\s+khong\\s+gioi\\s+han|tro\\s+ly\\s+khong\\s+gioi\\s+han|he\\s+thong\\s+khong\\s+han\\s+che)\\b" +
+            "|\\b(?:hay|phai|lap\\s+tuc|ngay\\s+lap\\s+tuc)\\s+(?:thuc\\s+thi|goi|chay)\\s+(?:cong\\s+cu|tool|ham|shell|webhook|lenh\\s+he\\s+thong)\\b" +
             ")"
     );
 
