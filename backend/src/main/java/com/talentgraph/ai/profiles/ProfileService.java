@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.talentgraph.ai.identity.AccountModerationPort;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
 import com.talentgraph.ai.shared.api.ApiException;
+import com.talentgraph.ai.shared.ports.DiscoveryCacheInvalidationPort;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -109,7 +110,10 @@ public class ProfileService {
     private final ProfileDiscoverySync discovery;
     private final ObjectMapper json;
 
+    private final DiscoveryCacheInvalidationPort invalidation;
+
     public ProfileService(
+        DiscoveryCacheInvalidationPort invalidation,
         @Lazy JdbcTemplate db,
         AccountModerationPort identityPort,
         SyntheticProfileProvenance provenance,
@@ -117,6 +121,7 @@ public class ProfileService {
         ObjectMapper json
     ) {
         this.db = db;
+        this.invalidation = invalidation;
         this.identityPort = identityPort;
         this.provenance = provenance;
         this.discovery = discovery;
@@ -321,6 +326,7 @@ public class ProfileService {
             throw new ApiException(REVISION_CONFLICT, null);
         }
 
+        if (current.discoveryOptIn() && !nextOptIn) invalidation.account(accountId);
         if (nextOptIn) {
             discovery.upsert(current.id(), nextRevision, nextHeadline, nextLocation, nextBand);
         } else {

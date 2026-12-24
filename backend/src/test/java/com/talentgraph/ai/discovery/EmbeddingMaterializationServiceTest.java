@@ -17,6 +17,7 @@ import com.talentgraph.ai.discovery.EmbeddingMaterializationRepository.Publicati
 import com.talentgraph.ai.discovery.EmbeddingMaterializationRepository.Snapshot;
 import com.talentgraph.ai.discovery.EmbeddingMaterializationService.Outcome;
 import com.talentgraph.ai.discovery.EmbeddingMaterializationService.Result;
+import com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache;
 import com.talentgraph.ai.shared.ports.AiModelRouterPort;
 import com.talentgraph.ai.shared.ports.EmbeddingProviderPort;
 import com.talentgraph.ai.shared.ports.EmbeddingProviderPort.EmbeddingRequest;
@@ -67,11 +68,24 @@ class EmbeddingMaterializationServiceTest {
     @Mock
     private PlatformTransactionManager manager;
 
+    @Mock
+    private ScopedDiscoveryCache cache;
+
+    @Mock
+    private DiscoveryCacheSnapshot fence;
+
     private EmbeddingMaterializationService service;
 
     @BeforeEach
     void createService() {
-        service = new EmbeddingMaterializationService(repository, router, provider, transactions);
+        service = new EmbeddingMaterializationService(
+            cache,
+            fence,
+            repository,
+            router,
+            provider,
+            transactions
+        );
     }
 
     @Test
@@ -242,6 +256,28 @@ class EmbeddingMaterializationServiceTest {
             new DataAccessResourceFailureException("untrusted DB message")
         );
         assertThat(service.materialize(DOCUMENT)).isEqualTo(new Result(Outcome.TRANSIENT_FAILURE, true));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void publishesUnderTheSameFenceOnOwnerHitAndMiss(boolean hit) {
+        Snapshot candidate = snapshot(PROJECTION, false);
+        configureModelAndRead(Optional.of(candidate));
+        when(cache.enabled()).thenReturn(true);
+        when(router.activeProviderId()).thenReturn("mock");
+        when(fence.sequence()).thenReturn(7L);
+        var ticket = new ScopedDiscoveryCache.Ticket("synthetic", "demb", 600);
+        when(
+            cache.vector(true, "PROFILE:" + PROFILE + ":" + ACCOUNT, 7L, SPACE, DIMENSIONS, CONTENT_HASH)
+        ).thenReturn(ticket);
+        when(cache.vector(ticket)).thenReturn(hit ? Optional.of("[1,0]") : Optional.empty());
+        if (!hit) when(provider.embed(any())).thenReturn(vector(SPACE, false));
+        when(repository.publish(eq(candidate), eq(SPACE), eq(DIMENSIONS), eq("[1.0,0.0]"), any())).thenReturn(
+            Publication.CREATED
+        );
+        assertThat(service.materialize(DOCUMENT).outcome()).isEqualTo(Outcome.CREATED);
+        verify(provider, times(hit ? 0 : 1)).embed(any());
+        verify(cache, times(hit ? 0 : 1)).putVector(ticket, "[1.0,0.0]");
     }
 
     private void configureModelAndRead(Optional<Snapshot> candidate) {

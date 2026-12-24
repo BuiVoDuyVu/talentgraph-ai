@@ -2,6 +2,8 @@ package com.talentgraph.ai.discovery;
 
 import com.talentgraph.ai.discovery.EmbeddingMaterializationRepository.Position;
 import com.talentgraph.ai.discovery.EmbeddingMaterializationRepository.Snapshot;
+import com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache;
+import com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache.Ticket;
 import com.talentgraph.ai.shared.ports.AiModelRouterPort;
 import com.talentgraph.ai.shared.ports.EmbeddingProviderPort;
 import com.talentgraph.ai.shared.ports.EmbeddingProviderPort.EmbeddingRequest;
@@ -47,12 +49,21 @@ public class EmbeddingMaterializationService {
     private final EmbeddingProviderPort provider;
     private final ObjectProvider<PlatformTransactionManager> transactions;
 
+    private final ScopedDiscoveryCache cache;
+    private final DiscoveryCacheSnapshot fence;
+
+    private record Load(java.util.Optional<Snapshot> row, long sequence) {}
+
     EmbeddingMaterializationService(
+        ScopedDiscoveryCache cache,
+        DiscoveryCacheSnapshot fence,
         EmbeddingMaterializationRepository repository,
         AiModelRouterPort router,
         EmbeddingProviderPort provider,
         ObjectProvider<PlatformTransactionManager> transactions
     ) {
+        this.cache = cache;
+        this.fence = fence;
         this.repository = repository;
         this.router = router;
         this.provider = provider;
@@ -62,7 +73,10 @@ public class EmbeddingMaterializationService {
     public Result materialize(UUID documentId) {
         requireOutsideTransaction();
         ModelSpace model = activeModel();
-        var candidate = inReadSnapshot(() -> repository.load(documentId, model.id(), model.dimensions()));
+        var loaded = inReadSnapshot(() ->
+            new Load(repository.load(documentId, model.id(), model.dimensions()), fence.sequence())
+        );
+        var candidate = loaded.row();
         if (candidate.isEmpty()) return new Result(Outcome.STALE_OR_INELIGIBLE, false);
         Snapshot snapshot = candidate.get();
         if (snapshot.reused()) return new Result(Outcome.REUSED, false);
@@ -70,12 +84,35 @@ public class EmbeddingMaterializationService {
         if (text == null || text.isBlank() || text.codePointCount(0, text.length()) > MAX_INPUT_CODE_POINTS) {
             return new Result(Outcome.PERMANENT_FAILURE, false);
         }
-        return embedAndPublish(snapshot, model);
+        return embedAndPublish(snapshot, model, loaded.sequence());
     }
 
-    private Result embedAndPublish(Snapshot snapshot, ModelSpace model) {
+    private Ticket ticket(Snapshot row, ModelSpace model, long sequence) {
+        if (
+            sequence < 0 ||
+            !cache.enabled() ||
+            router.isPaidDispatchConfigured() ||
+            !"mock".equals(router.activeProviderId())
+        ) return null;
+        String owner = row.owner() == EmbeddingMaterializationRepository.Owner.PROFILE
+            ? "PROFILE:" + row.ownerId() + ":" + row.authorityId()
+            : "COMPANY:" + row.authorityId();
+        return cache.vector(true, owner, sequence, model.id(), model.dimensions(), row.contentHash());
+    }
+
+    private Result embedAndPublish(Snapshot snapshot, ModelSpace model, long sequence) {
         requireOutsideTransaction();
         if (!model.equals(activeModel())) return new Result(Outcome.STALE_OR_INELIGIBLE, false);
+        Ticket ticket = ticket(snapshot, model, sequence);
+        if (ticket == null) return dispatch(snapshot, model, null);
+        var cached = cache
+            .vector(ticket)
+            .flatMap(value -> DiscoveryCacheSnapshot.validate(value, model.id(), model.dimensions()));
+        if (cached.isPresent()) return publish(snapshot, model, cached.get(), false, false);
+        return dispatch(snapshot, model, ticket);
+    }
+
+    private Result dispatch(Snapshot snapshot, ModelSpace model, Ticket ticket) {
         var request = requestFor(snapshot, model);
         boolean paid = router.isPaidDispatchConfigured();
         EmbeddingResponse response;
@@ -88,7 +125,12 @@ public class EmbeddingMaterializationService {
         if (!response.success()) return failedResponse(response);
         var vector = EmbeddingVectorCodec.encode(response, model.id(), model.dimensions());
         if (vector.isEmpty()) return new Result(Outcome.INVALID_VECTOR, response.costUncertain() || paid);
-        return publish(snapshot, model, vector.get(), response.costUncertain(), paid);
+        Result result = publish(snapshot, model, vector.get(), response.costUncertain(), paid);
+        if (ticket != null && result.outcome() == Outcome.CREATED && !result.costUncertain()) cache.putVector(
+            ticket,
+            vector.get()
+        );
+        return result;
     }
 
     private static EmbeddingRequest requestFor(Snapshot snapshot, ModelSpace model) {

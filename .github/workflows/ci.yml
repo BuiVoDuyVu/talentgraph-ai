@@ -120,6 +120,18 @@ jobs:
           os.environ[key] = value
           subprocess.run([sys.executable, "-I", "-B", "docs/coordination/tasks/TG-045/verify.py",
                           "--rabbitmq-it"], check=True)
+      - name: Run live Redis and PostgreSQL 18 tests
+        shell: python
+        run: |
+          import os, pathlib, secrets, subprocess, sys
+          key = "TG_TEST_REDIS_PASSWORD"
+          value = secrets.token_hex(24)
+          print(f"::add-mask::{value}", flush=True)
+          with pathlib.Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as out:
+              out.write(f"{key}={value}\n")
+          os.environ[key] = value
+          subprocess.run([sys.executable, "-I", "-B", "docs/coordination/tasks/TG-046/verify.py",
+                          "--redis-it"], check=True)
       - name: Check NFR-08 captured logs
         if: ${{ !cancelled() }}
         shell: python
@@ -129,15 +141,18 @@ jobs:
           unit = root / "unit.log"
           postgres = root / "postgres.log"
           rabbit = root / "rabbitmq.log"
-          existing = [p for p in (unit, postgres, rabbit) if p.is_file()]
+          redis = root / "redis.log"
+          existing = [p for p in (unit, postgres, rabbit, redis) if p.is_file()]
           if not rabbit.is_file() or not re.search(r"correlationId=[0-9a-fA-F-]{36}\b.*resume_delivery", rabbit.read_text(encoding="utf-8", errors="replace")):
               raise SystemExit("Missing correlated RabbitMQ delivery log")
-          if len(existing) != 3:
+          if len(existing) != 4:
               raise SystemExit("Missing backend test log")
           if not re.search(r"correlationId=[0-9a-fA-F-]{36}\b", unit.read_text(encoding="utf-8", errors="replace")):
               raise SystemExit("Missing correlated request log")
-          credentials = [os.environ[k] for k in ("TG_TEST_APP_PASSWORD", "TG_TEST_MIGRATOR_PASSWORD", "TG_TEST_RABBITMQ_PASSWORD") if os.environ.get(k)]
-          sensitive = r"tg17-private-|\beyJ[\w-]+\.[\w-]+\.[\w-]+|tg_(?:dev_)?refresh=[A-Za-z0-9_-]{16,}"
+          if not re.search(r"correlationId=[0-9a-fA-F-]{36}\b.*discovery_cache op=srch status=hit", redis.read_text(encoding="utf-8", errors="replace")):
+              raise SystemExit("Missing correlated Redis cache log")
+          credentials = [os.environ[k] for k in ("TG_TEST_APP_PASSWORD", "TG_TEST_MIGRATOR_PASSWORD", "TG_TEST_RABBITMQ_PASSWORD", "TG_TEST_REDIS_PASSWORD") if os.environ.get(k)]
+          sensitive = r"RedisDepth|tg17-private-|\beyJ[\w-]+\.[\w-]+\.[\w-]+|tg_(?:dev_)?refresh=[A-Za-z0-9_-]{16,}"
           for path in existing:
               text = path.read_text(encoding="utf-8", errors="replace")
               if re.search(sensitive, text) or any(value in text for value in credentials):
@@ -146,7 +161,7 @@ jobs:
                   raise SystemExit(f"Unexpected build or runtime warning in {path.name}")
       - name: Remove private logs
         if: always()
-        run: rm -f "$RUNNER_TEMP/unit.log" "$RUNNER_TEMP/postgres.log" "$RUNNER_TEMP/rabbitmq.log"
+        run: rm -f "$RUNNER_TEMP/unit.log" "$RUNNER_TEMP/postgres.log" "$RUNNER_TEMP/rabbitmq.log" "$RUNNER_TEMP/redis.log"
 
   frontend-verify:
     needs: governance-and-secrets
@@ -219,4 +234,58 @@ jobs:
             --check-namespaces talentgraph --severity HIGH,CRITICAL --exit-code 1 \
             --include-non-failures --format json docker-compose.yml > "$RUNNER_TEMP/compose-scan.json"
           jq -e 'any(.Results[].Misconfigurations[]; .ID == "TG044" and .Status == "PASS")' "$RUNNER_TEMP/compose-scan.json"
+          cat > "$RUNNER_TEMP/tg046.rego" <<'POLICY'
+          # METADATA
+          # title: Keep the Redis cache isolated
+          # description: Reject published ports, persistence or unauthenticated access.
+          # custom:
+          #   id: TG046
+          #   severity: HIGH
+          #   input:
+          #     selector:
+          #       - type: yaml
+          package talentgraph.compose.TG046
+
+          import rego.v1
+
+          safe if {
+              cache := input.services.redis
+              backend := input.services.backend
+              cache.image == "redis:7.4.2-alpine"
+              cache.user == "redis"
+              cache.networks == ["talentgraph-internal"]
+              input.networks["talentgraph-internal"].internal == true
+              not cache.ports
+              not cache.network_mode
+              not cache.privileged
+              not cache.volumes
+              not cache.entrypoint
+              not cache.cap_add
+              not cache.devices
+              not cache.security_opt
+              not cache.mounts
+              not cache.healthcheck.disable
+              object.keys(input.services) == {"postgres", "rabbitmq", "redis", "backend", "frontend"}
+              object.keys(cache) == {"image", "user", "networks", "environment", "command", "healthcheck"}
+              object.keys(cache.healthcheck) == {"test", "interval", "timeout", "retries"}
+              backend.environment.REDIS_ENABLED == "true"
+              backend.environment.REDIS_HOST == "redis"
+              backend.environment.REDIS_PORT == "6379"
+              cache.environment.REDIS_PASSWORD == "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"
+              backend.environment.REDIS_PASSWORD == cache.environment.REDIS_PASSWORD
+              backend.environment.CACHE_HMAC_KEY == "${CACHE_HMAC_KEY:?Set CACHE_HMAC_KEY}"
+              backend.depends_on.redis.condition == "service_healthy"
+              cache.command == ["sh", "-ec", `exec redis-server --appendonly no --save "" --maxmemory 128mb --maxmemory-policy allkeys-lru --requirepass "$$REDIS_PASSWORD"`]
+              cache.healthcheck.test == ["CMD-SHELL", `REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG`]
+          }
+
+          deny contains "Unsafe Redis Compose configuration" if {
+              not safe
+          }
+          POLICY
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/tg046.rego:/checks/tg046.rego:ro" -w /src \
+            aquasec/trivy:0.76.2 config --misconfig-scanners yaml --config-check /checks/tg046.rego \
+            --check-namespaces talentgraph --severity HIGH,CRITICAL --exit-code 1 \
+            --include-non-failures --format json docker-compose.yml > "$RUNNER_TEMP/redis-scan.json"
+          jq -e 'any(.Results[].Misconfigurations[]; .ID == "TG046" and .Status == "PASS")' "$RUNNER_TEMP/redis-scan.json"
       - run: COMPOSE_BAKE=false docker compose --env-file .env.docker.example build

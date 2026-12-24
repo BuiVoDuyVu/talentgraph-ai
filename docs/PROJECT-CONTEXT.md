@@ -4,11 +4,11 @@ TalentGraph AI is a synthetic recruitment and explainable search portfolio for B
 
 ## Delivery snapshot on 2026-12-24
 
-Codex recorded delegated technical acceptance of TG-045 v0.2.1 Transactional Outbox & Recovery. Antigravity issued independent Round 3 `REVIEW_PASS` with 8/8 SEC-STD-001 dimensions passed, 4/4 findings closed and zero open findings. Progress is **45/58 ACCEPTED**, **Phase 7 2/8**, **M7.1 2/4**. Cumulative spend is **USD 0.00 / USD 20.00**. Mock AI remains the default and paid dispatch is disabled. [Acceptance log](product/ACCEPTANCE-LOG.md) and [independent review](coordination/tasks/TG-045/REVIEW-REPORT.md)
+TG-046 v0.2.0 Redis & Embedding Deduplication received technical acceptance following Antigravity's independent Round 2 `REVIEW_PASS` (8/8 SEC-STD-001 dimensions passed, 6/6 Round 1 findings closed, 0 open findings, exact 40-file `raw_digest` `8777a7908ca8c75586f89fd2cada1711ccdfc3e38cd2377128864565d0c68778`). Progress is **46/58 ACCEPTED**, **Phase 7 3/8**, **M7.1 3/4**. Cumulative spend is **USD 0.00 / USD 20.00**. Mock AI remains the default and paid dispatch is disabled. [Acceptance log](product/ACCEPTANCE-LOG.md) · [Independent review](coordination/tasks/TG-046/REVIEW-REPORT.md) · [Implementation evidence](coordination/tasks/TG-046/IMPLEMENTATION-REPORT.md)
 
-V9 persists an outbox event in the same PostgreSQL transaction as each new processing job. The relay can retry after an outage and reject stale completions. A crash after broker confirmation can still cause redelivery. The tested duplicate scenarios produced one logical extraction. [Implementation evidence](coordination/tasks/TG-045/IMPLEMENTATION-REPORT.md)
+Private `redis:7.4.2-alpine` caches scoped HMAC/AES-GCM references (`srch`, 60 s) and embeddings (`qemb` 300 s, `demb` 600 s) with `AFTER_COMMIT` epoch invalidation, MVCC-safe bypass on older snapshots and fail-open fallback. The repeated-input mock workload reduced embedding calls from 60 to 4 (93.3333%) with USD 0.000000 settled. Next is Product Owner–approved pre-TG-047 baseline hardening on `feature/baseline-hardening-pre-tg047` prior to `TG-047`. [Workflow handoff](coordination/WORKFLOW-STATUS.md)
 
-Antigravity will prepare the TG-046 Redis & Embedding Deduplication brief for M7.1 task 3/4. The [roadmap](product/PRODUCT-ROADMAP.md) covers cache scope, invalidation and cost comparison. [Workflow handoff](coordination/WORKFLOW-STATUS.md)
+Codex previously recorded delegated technical acceptance of TG-045 v0.2.1 Transactional Outbox & Recovery (`45/58 ACCEPTED`, Phase 7 `2/8`, `M7.1` `2/4`). V9 persists an outbox event in the same PostgreSQL transaction as each new processing job. [TG-045 independent review](coordination/tasks/TG-045/REVIEW-REPORT.md) · [TG-045 implementation evidence](coordination/tasks/TG-045/IMPLEMENTATION-REPORT.md)
 
 ## Delivery snapshot on 2026-12-23
 

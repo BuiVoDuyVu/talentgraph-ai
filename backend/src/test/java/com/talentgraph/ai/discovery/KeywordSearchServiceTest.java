@@ -49,6 +49,8 @@ class KeywordSearchServiceTest {
         var factory = new StaticListableBeanFactory();
         factory.addBean("transactionManager", manager);
         var service = new KeywordSearchService(
+            org.mockito.Mockito.mock(com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache.class),
+            org.mockito.Mockito.mock(DiscoveryCacheSnapshot.class),
             repository,
             mock(JdbcSemanticSearchRepository.class),
             mock(CompanyScopeAuthorizer.class),

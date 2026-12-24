@@ -1,5 +1,6 @@
 package com.talentgraph.ai.discovery;
 
+import com.talentgraph.ai.shared.ports.DiscoveryCacheInvalidationPort;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -89,8 +90,11 @@ class EmbeddingMaterializationRepository {
 
     private final JdbcTemplate db;
 
-    EmbeddingMaterializationRepository(@Lazy JdbcTemplate db) {
+    private final DiscoveryCacheInvalidationPort invalidation;
+
+    EmbeddingMaterializationRepository(DiscoveryCacheInvalidationPort invalidation, @Lazy JdbcTemplate db) {
         this.db = db;
+        this.invalidation = invalidation;
     }
 
     List<Position> listPending(String space, int dimensions, int limit, Position after) {
@@ -145,6 +149,7 @@ class EmbeddingMaterializationRepository {
         if (current.isEmpty() || !matches(snapshot, current.get()) || !activeStillMatches.getAsBoolean()) {
             return Publication.STALE_OR_INELIGIBLE;
         }
+        invalidation.corpus(snapshot.owner() == Owner.JOB);
         pruneDocument(snapshot, space, dimensions);
         return insert(snapshot, space, dimensions, vector) ? Publication.CREATED : Publication.REUSED;
     }
@@ -152,6 +157,8 @@ class EmbeddingMaterializationRepository {
     int purge(String space, int dimensions) {
         List<UUID> locked = lockIncompatibleDocuments(space, dimensions);
         if (locked.isEmpty()) return 0;
+        invalidation.corpus(true);
+        invalidation.corpus(false);
         String ids = locked.stream().map(UUID::toString).collect(Collectors.joining(",", "{", "}"));
         // READ COMMITTED sees the current hash after any wait for a projection lock.
         return db.update(

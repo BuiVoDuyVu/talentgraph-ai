@@ -100,6 +100,8 @@ class HybridSearchServiceTest {
         var beans = new StaticListableBeanFactory();
         beans.addBean("transactions", transactions);
         return new KeywordSearchService(
+            org.mockito.Mockito.mock(com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache.class),
+            org.mockito.Mockito.mock(DiscoveryCacheSnapshot.class),
             keyword,
             semantic,
             companies,

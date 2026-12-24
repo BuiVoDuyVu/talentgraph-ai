@@ -1,6 +1,7 @@
 package com.talentgraph.ai.discovery;
 
 import com.talentgraph.ai.discovery.DiscoveryProjectionRepository.Owner;
+import com.talentgraph.ai.shared.ports.DiscoveryCacheInvalidationPort;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -23,12 +24,19 @@ public class DiscoveryProjectionPort {
 
     private final DiscoveryProjectionRepository repository;
 
-    DiscoveryProjectionPort(DiscoveryProjectionRepository repository) {
+    private final DiscoveryCacheInvalidationPort invalidation;
+
+    DiscoveryProjectionPort(
+        DiscoveryCacheInvalidationPort invalidation,
+        DiscoveryProjectionRepository repository
+    ) {
         this.repository = repository;
+        this.invalidation = invalidation;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void invalidateProfileProjection(UUID profileId) {
+        invalidation.profile(profileId);
         repository.invalidate(Owner.PROFILE, profileId);
     }
 
@@ -42,6 +50,7 @@ public class DiscoveryProjectionPort {
         String experienceBand,
         List<SkillTriple> skills
     ) {
+        invalidation.profile(profileId);
         repository.upsert(
             Owner.PROFILE,
             profileId,
@@ -52,6 +61,7 @@ public class DiscoveryProjectionPort {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void upsertJobProjection(
+        UUID companyId,
         UUID jobId,
         long contentRevision,
         String title,
@@ -62,6 +72,7 @@ public class DiscoveryProjectionPort {
         String employmentType,
         String experienceBand
     ) {
+        invalidation.company(companyId);
         repository.upsert(
             Owner.JOB,
             jobId,
@@ -79,7 +90,8 @@ public class DiscoveryProjectionPort {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void invalidateJobProjection(UUID jobId) {
+    public void invalidateJobProjection(UUID companyId, UUID jobId) {
+        invalidation.company(companyId);
         repository.invalidate(Owner.JOB, jobId);
     }
 
@@ -88,7 +100,8 @@ public class DiscoveryProjectionPort {
      * without reading Recruitment's job table from Discovery (TG19-H-2).
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void invalidateJobProjections(List<UUID> sortedJobIds) {
+    public void invalidateJobProjections(UUID companyId, List<UUID> sortedJobIds) {
+        invalidation.company(companyId);
         if (sortedJobIds != null && !sortedJobIds.isEmpty()) {
             repository.invalidateJobs(sortedJobIds);
         }

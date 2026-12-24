@@ -1,5 +1,6 @@
 package com.talentgraph.ai.discovery;
 
+import com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache;
 import com.talentgraph.ai.shared.ports.AiModelRouterPort;
 import com.talentgraph.ai.shared.ports.EmbeddingProviderPort;
 import com.talentgraph.ai.shared.ports.EmbeddingProviderPort.EmbeddingRequest;
@@ -39,7 +40,15 @@ class SemanticQueryEmbedding {
         }
     }
 
-    Optional<String> encode(String query, Model model) {
+    boolean mockOnly() {
+        try {
+            return "mock".equals(router.activeProviderId()) && !router.isPaidDispatchConfigured();
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    Optional<String> encode(String query, Model model, String scope, long seq, ScopedDiscoveryCache cache) {
         String redacted = ProjectionText.searchable(query);
         if (
             redacted == null ||
@@ -50,9 +59,18 @@ class SemanticQueryEmbedding {
         }
         try {
             // Search authorization does not attest synthetic provenance for paid outbound requests.
-            if (
-                !"mock".equals(router.activeProviderId()) || router.isPaidDispatchConfigured()
-            ) return Optional.empty();
+            if (!mockOnly()) return Optional.empty();
+            var ticket = seq < 0
+                ? null
+                : cache.vector(false, scope, seq, model.space(), model.dimensions(), redacted);
+            Optional<String> hit = ticket == null
+                ? Optional.empty()
+                : cache
+                    .vector(ticket)
+                    .flatMap(value ->
+                        DiscoveryCacheSnapshot.validate(value, model.space(), model.dimensions())
+                    );
+            if (hit.isPresent()) return hit;
             var request = new EmbeddingRequest(
                 redacted,
                 model.space(),
@@ -61,7 +79,13 @@ class SemanticQueryEmbedding {
                 true,
                 UUID.randomUUID() + ":1"
             );
-            return EmbeddingVectorCodec.encode(provider.embed(request), model.space(), model.dimensions());
+            var result = provider.embed(request);
+            var vector = EmbeddingVectorCodec.encode(result, model.space(), model.dimensions());
+            if (ticket != null && vector.isPresent() && !result.costUncertain()) cache.putVector(
+                ticket,
+                vector.get()
+            );
+            return vector;
         } catch (RuntimeException unavailable) {
             return Optional.empty();
         }

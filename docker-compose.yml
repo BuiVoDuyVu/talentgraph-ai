@@ -36,11 +36,29 @@ services:
       timeout: 10s
       retries: 12
 
+  redis:
+    image: redis:7.4.2-alpine
+    user: redis
+    networks: [talentgraph-internal]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command:
+      - sh
+      - -ec
+      - 'exec redis-server --appendonly no --save "" --maxmemory 128mb --maxmemory-policy allkeys-lru --requirepass "$$REDIS_PASSWORD"'
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   backend:
     build: ./backend
     ports:
       - "127.0.0.1:${SERVER_PORT:-8080}:8080"
     depends_on:
+      redis:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       postgres:
@@ -48,6 +66,11 @@ services:
     networks: [talentgraph-internal, loopback]
     environment:
       SPRING_PROFILES_ACTIVE: local
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+      CACHE_HMAC_KEY: ${CACHE_HMAC_KEY:?Set CACHE_HMAC_KEY}
       RABBITMQ_ENABLED: "true"
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"

@@ -397,7 +397,7 @@ public class CompanyAndJobService {
         if (updated != 1) {
             throw new ApiException(REVISION_CONFLICT, null);
         }
-        discovery.invalidateJobProjection(jobId);
+        discovery.invalidateJobProjection(companyId, jobId);
         return new JobView(
             jobId,
             companyId,
@@ -509,7 +509,7 @@ public class CompanyAndJobService {
         if (closedRows.isEmpty() || closedRows.getFirst() == null) {
             throw new ApiException(REVISION_CONFLICT, null);
         }
-        discovery.invalidateJobProjection(jobId);
+        discovery.invalidateJobProjection(companyId, jobId);
         return new JobView(
             jobId,
             companyId,

@@ -9,6 +9,7 @@ import com.talentgraph.ai.shared.api.ApiException;
 import com.talentgraph.ai.shared.api.KeysetCursor;
 import com.talentgraph.ai.shared.api.PageResponse;
 import com.talentgraph.ai.shared.ports.ApplicationPurgePort;
+import com.talentgraph.ai.shared.ports.DiscoveryCacheInvalidationPort;
 import com.talentgraph.ai.shared.ports.ResumeLifecyclePort;
 import com.talentgraph.ai.shared.ports.RevocationJournal;
 import java.sql.ResultSet;
@@ -47,7 +48,10 @@ public class CleanupService {
     private final KeysetCursor cursors;
     private final Clock clock;
 
+    private final DiscoveryCacheInvalidationPort invalidation;
+
     public CleanupService(
+        DiscoveryCacheInvalidationPort invalidation,
         @Lazy JdbcTemplate db,
         AccountModerationPort identityPort,
         ResumeLifecyclePort resumeLifecycle,
@@ -59,6 +63,7 @@ public class CleanupService {
         Clock clock
     ) {
         this.db = db;
+        this.invalidation = invalidation;
         this.identityPort = identityPort;
         this.resumeLifecycle = resumeLifecycle;
         this.applicationPurge = applicationPurge;
@@ -145,6 +150,7 @@ public class CleanupService {
         discovery.refreshAfterResumeDeletion(profileId);
 
         // Append & fsync conservative tombstone BEFORE SQL commit (advancing revocation_cursor atomically).
+        invalidation.account(accountId);
         journal.appendAndAdvanceCursor(
             RevocationJournal.ActionType.DELETE_RESUME,
             RevocationJournal.TargetScope.RESUME,
@@ -259,6 +265,7 @@ public class CleanupService {
         discovery.invalidate(targetProfileId);
 
         // Append & fsync conservative tombstone BEFORE SQL commit.
+        invalidation.account(accountId);
         journal.appendAndAdvanceCursor(
             RevocationJournal.ActionType.DELETE_PROFILE,
             RevocationJournal.TargetScope.PROFILE,

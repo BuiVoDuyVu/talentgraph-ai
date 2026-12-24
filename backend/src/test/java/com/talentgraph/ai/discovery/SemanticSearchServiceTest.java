@@ -23,6 +23,8 @@ import com.talentgraph.ai.discovery.JdbcKeywordSearchRepository.Hit;
 import com.talentgraph.ai.discovery.JdbcKeywordSearchRepository.Key;
 import com.talentgraph.ai.discovery.JdbcKeywordSearchRepository.ProfileRow;
 import com.talentgraph.ai.discovery.SemanticQueryEmbedding.Model;
+import com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache;
+import com.talentgraph.ai.discovery.cache.SearchPageCodec.Page;
 import com.talentgraph.ai.identity.ActorRole;
 import com.talentgraph.ai.identity.ActorView;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
@@ -86,6 +88,8 @@ class SemanticSearchServiceTest {
             new MockEnvironment().withProperty("app.cursor.hmac-key", "semantic-test-key")
         )
     );
+    private final ScopedDiscoveryCache cache = mock(ScopedDiscoveryCache.class);
+    private final DiscoveryCacheSnapshot fence = mock(DiscoveryCacheSnapshot.class);
     private KeywordSearchService search;
 
     @BeforeEach
@@ -95,6 +99,8 @@ class SemanticSearchServiceTest {
         var beans = new StaticListableBeanFactory();
         beans.addBean("transactions", manager);
         search = new KeywordSearchService(
+            cache,
+            fence,
             keyword,
             semantic,
             companies,
@@ -109,6 +115,26 @@ class SemanticSearchServiceTest {
         when(router.activeEmbeddingModelSpace()).thenReturn(SPACE);
         when(router.activeEmbeddingDimensions()).thenReturn(2);
         when(keyword.hasLiveProfile(ACCOUNT)).thenReturn(true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void skewDuringRestoreOrCaptureNeverPublishesUnderTheOldCursor(boolean hit) {
+        var ticket = new ScopedDiscoveryCache.Ticket("synthetic", "srch", 60);
+        when(cache.enabled()).thenReturn(true);
+        when(cache.search(any(), eq(true), eq(7L), any())).thenReturn(ticket);
+        when(fence.sequence()).thenReturn(7L, -1L);
+        if (hit) when(cache.page(ticket)).thenReturn(
+            java.util.Optional.of(new Page(List.of(), null, "SEMANTIC_ONLY"))
+        );
+        when(provider.embed(any())).thenReturn(success(SPACE, new float[] { 1, 0 }));
+        assertSemantic(search.jobs(CANDIDATE, withQuery("Java")));
+        verify(cache).page(ticket);
+        verify(fence, times(2)).sequence();
+        verify(provider).embed(any());
+        verify(semantic).jobs(any(), isNull(), eq(SPACE), eq(2), any());
+        verify(cache, never()).putPage(any(), any());
+        if (hit) verify(cache, never()).vector(any());
     }
 
     @Test

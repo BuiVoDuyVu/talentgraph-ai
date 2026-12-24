@@ -7,6 +7,10 @@ import com.talentgraph.ai.discovery.ReciprocalRankFusion.FusedEntry;
 import com.talentgraph.ai.discovery.SearchCursor.Continuation;
 import com.talentgraph.ai.discovery.SearchCursor.Scope;
 import com.talentgraph.ai.discovery.SemanticQueryEmbedding.Model;
+import com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache;
+import com.talentgraph.ai.discovery.cache.ScopedDiscoveryCache.Ticket;
+import com.talentgraph.ai.discovery.cache.SearchPageCodec.Page;
+import com.talentgraph.ai.discovery.cache.SearchPageCodec.Ref;
 import com.talentgraph.ai.identity.AuthenticatedPrincipal;
 import com.talentgraph.ai.identity.LiveSessionReader;
 import com.talentgraph.ai.shared.api.ApiErrorCode;
@@ -47,7 +51,12 @@ class KeywordSearchService {
     private final SearchProperties searchProperties;
     private final ObjectProvider<PlatformTransactionManager> transactions;
 
+    private final ScopedDiscoveryCache cache;
+    private final DiscoveryCacheSnapshot fence;
+
     KeywordSearchService(
+        ScopedDiscoveryCache cache,
+        DiscoveryCacheSnapshot fence,
         JdbcKeywordSearchRepository keyword,
         JdbcSemanticSearchRepository semantic,
         CompanyScopeAuthorizer companies,
@@ -58,6 +67,8 @@ class KeywordSearchService {
         SearchProperties searchProperties,
         ObjectProvider<PlatformTransactionManager> transactions
     ) {
+        this.cache = cache;
+        this.fence = fence;
         this.keyword = keyword;
         this.semantic = semantic;
         this.companies = companies;
@@ -133,10 +144,7 @@ class KeywordSearchService {
         try {
             Preparation<R> initial = inSnapshot(() -> prepare(target, parameters, jobs));
             if (initial.keywordPage() != null) return initial.keywordPage();
-            if ("HYBRID".equals(initial.scope().filters().mode())) {
-                return hybridOrFallback(target, initial.scope());
-            }
-            return semanticOrFallback(target, initial.scope());
+            return cachedSearch(target, initial.scope(), initial.seq(), jobs);
         } catch (DataAccessException | TransactionException unavailable) {
             throw ApiException.keywordSearchUnavailable();
         }
@@ -150,83 +158,166 @@ class KeywordSearchService {
         target.authorize().run();
         var filters = SearchFilters.parse(parameters, jobs);
         var scope = Scope.keyword(target.subject(), target.route(), filters);
-        KeywordSearchResponse<R> page = "KEYWORD_ONLY".equals(filters.mode())
+        KeywordSearchResponse<R> page = !cache.enabled() && "KEYWORD_ONLY".equals(filters.mode())
             ? keywordPage(target, scope, cursors.decode(scope))
             : null;
-        return new Preparation<>(scope, page);
+        return new Preparation<>(scope, page, fence.sequence());
     }
 
-    private <T, R> KeywordSearchResponse<R> semanticOrFallback(Target<T, R> target, Scope keywordScope) {
-        Scope semanticScope = embeddings
-            .activeModel()
-            .map(model ->
-                Scope.semantic(keywordScope.subject(), keywordScope.route(), keywordScope.filters(), model)
-            )
-            .orElse(null);
-        Continuation cursor = cursors.preflight(keywordScope, semanticScope);
-        if (semanticScope != null) {
-            var response = attemptSemantic(target, semanticScope, cursor);
-            if (response.isPresent()) return response.get();
+    private Scope rankedScope(Scope base) {
+        if ("KEYWORD_ONLY".equals(base.filters().mode())) return base;
+        Model model = embeddings.activeModel().orElse(null);
+        if (model == null) return base;
+        if ("HYBRID".equals(base.filters().mode())) return Scope.hybrid(
+            base.subject(),
+            base.route(),
+            base.filters(),
+            model,
+            searchProperties.hybridPoolSize()
+        );
+        return Scope.semantic(base.subject(), base.route(), base.filters(), model);
+    }
+
+    private Continuation preflight(Scope base, Scope active) {
+        if (active.mode() == SearchCursor.Mode.KEYWORD) return new Continuation(
+            null,
+            null,
+            cursors.decode(base)
+        );
+        if (active.mode() == SearchCursor.Mode.HYBRID) return cursors.preflightHybrid(base, active);
+        return cursors.preflight(base, active);
+    }
+
+    private Ticket pageKey(Scope scope, Continuation cursor, long seq, boolean jobs) {
+        if (seq < 0 || !cache.enabled()) return null;
+        if (scope.model() != null && (cursor.fallback() != null || !embeddings.mockOnly())) return null;
+        if (scope.model() == null && !"KEYWORD_ONLY".equals(scope.filters().mode())) return null;
+        SearchFilters filters = scope.filters();
+        String request = String.join(
+            "\0",
+            scope.route(),
+            scope.mode().name(),
+            scope.hash(),
+            scope.version(),
+            Integer.toString(filters.limit()),
+            java.util.Objects.toString(filters.cursor(), "")
+        );
+        return cache.search(scope.subject(), jobs, seq, request);
+    }
+
+    private <T, R> KeywordSearchResponse<R> cachedSearch(
+        Target<T, R> target,
+        Scope base,
+        long seq,
+        boolean jobs
+    ) {
+        Scope scope = rankedScope(base);
+        Continuation cursor = preflight(base, scope);
+        Ticket ticket = pageKey(scope, cursor, seq, jobs);
+        Optional<Page> cached = ticket == null ? Optional.empty() : cache.page(ticket);
+        if (cached.isPresent()) {
+            var hit = inSnapshot(() -> restore(target, scope, seq, jobs, cached.get()));
+            if (hit.isPresent()) return hit.get();
+            // A rejected page may belong to a previous cursor. Recompute without reusing its vector.
+            ticket = null;
+        }
+        var loaded = fetch(target, scope, cursor, cached.isPresent() ? -1 : seq, ticket, jobs);
+        if (loaded.isPresent()) {
+            var result = loaded.get();
+            if (result.page() != null) cache.putPage(ticket, result.page());
+            return result.response();
         }
         return inSnapshot(() -> {
             target.authorize().run();
-            if (cursor.semantic() != null) throw SearchCursor.invalid();
-            return keywordPage(target, keywordScope, cursor.fallback());
+            if (cursor.semantic() != null || cursor.hybrid() != null) throw SearchCursor.invalid();
+            return keywordPage(target, base, cursor.fallback());
         });
     }
 
-    private <T, R> KeywordSearchResponse<R> hybridOrFallback(Target<T, R> target, Scope keywordScope) {
-        int poolSize = searchProperties.hybridPoolSize();
-        Scope hybridScope = embeddings
-            .activeModel()
-            .map(model ->
-                Scope.hybrid(
-                    keywordScope.subject(),
-                    keywordScope.route(),
-                    keywordScope.filters(),
-                    model,
-                    poolSize
-                )
-            )
-            .orElse(null);
-        Continuation cursor = cursors.preflightHybrid(keywordScope, hybridScope);
-        if (hybridScope != null) {
-            var response = attemptHybrid(target, hybridScope, cursor);
-            if (response.isPresent()) return response.get();
-        }
-        return inSnapshot(() -> {
-            target.authorize().run();
-            if (cursor.hybrid() != null) throw SearchCursor.invalid();
-            return keywordPage(target, keywordScope, cursor.fallback());
-        });
-    }
-
-    private <T, R> Optional<KeywordSearchResponse<R>> attemptSemantic(
+    private <T, R> Optional<KeywordSearchResponse<R>> restore(
         Target<T, R> target,
         Scope scope,
-        Continuation cursor
+        long seq,
+        boolean jobs,
+        Page page
     ) {
-        String query = scope.filters().query();
-        String vector = query == null ? null : embeddings.encode(query, scope.model()).orElse(null);
-        if (query != null && vector == null) return Optional.empty();
-        try {
-            return inSnapshot(() -> semanticPage(target, scope, cursor, vector));
-        } catch (DataAccessException | TransactionException unavailable) {
-            return Optional.empty();
-        }
+        target.authorize().run();
+        var f = scope.filters();
+        if (
+            fence.sequence() != seq || !page.mode().equals(f.mode()) || page.refs().size() > f.limit()
+        ) return Optional.empty();
+        if (
+            scope.model() != null &&
+            (!embeddings.mockOnly() || embeddings.activeModel().filter(scope.model()::equals).isEmpty())
+        ) return Optional.empty();
+        List<UUID> ids = page.refs().stream().map(Ref::id).toList();
+        Map<UUID, T> live = ids.isEmpty() ? Map.of() : target.loadByIds().apply(ids);
+        if (!live.keySet().containsAll(ids)) return Optional.empty();
+        List<R> items = target.output().apply(ids.stream().map(live::get).toList());
+        if (!page.refs().equals(fence.references(items, jobs))) return Optional.empty();
+        return Optional.of(
+            switch (scope.mode()) {
+                case KEYWORD -> KeywordSearchResponse.from(f, items, page.nextCursor());
+                case SEMANTIC -> KeywordSearchResponse.semantic(
+                    f,
+                    scope.model().space(),
+                    items,
+                    page.nextCursor()
+                );
+                case HYBRID -> KeywordSearchResponse.hybrid(
+                    f,
+                    scope.model().space(),
+                    items,
+                    page.nextCursor()
+                );
+            }
+        );
     }
 
-    private <T, R> Optional<KeywordSearchResponse<R>> attemptHybrid(
+    private record Loaded<R>(KeywordSearchResponse<R> response, Page page) {}
+
+    private <R> Loaded<R> capture(KeywordSearchResponse<R> response, Ticket ticket, boolean jobs, long seq) {
+        if (ticket == null || response.degraded() || fence.sequence() != seq) return new Loaded<>(
+            response,
+            null
+        );
+        var refs = fence.references(response.items(), jobs);
+        if (refs.size() != response.items().size()) return new Loaded<>(response, null);
+        return new Loaded<>(response, new Page(refs, response.page().nextCursor(), response.retrievalMode()));
+    }
+
+    private <T, R> Optional<Loaded<R>> fetch(
         Target<T, R> target,
         Scope scope,
-        Continuation cursor
+        Continuation cursor,
+        long seq,
+        Ticket ticket,
+        boolean jobs
     ) {
+        if (scope.model() == null) {
+            if (!"KEYWORD_ONLY".equals(scope.filters().mode())) return Optional.empty();
+            return inSnapshot(() -> {
+                target.authorize().run();
+                return Optional.of(capture(keywordPage(target, scope, cursor.fallback()), ticket, jobs, seq));
+            });
+        }
         String query = scope.filters().query();
-        String vector = query == null ? null : embeddings.encode(query, scope.model()).orElse(null);
+        String vector = query == null
+            ? null
+            : embeddings.encode(query, scope.model(), scope.subject(), seq, cache).orElse(null);
         if (query != null && vector == null) return Optional.empty();
+        boolean hybrid = scope.mode() == SearchCursor.Mode.HYBRID;
         try {
-            return inSnapshot(() -> hybridPage(target, scope, cursor, vector));
+            return inSnapshot(() -> {
+                var page = hybrid
+                    ? hybridPage(target, scope, cursor, vector)
+                    : semanticPage(target, scope, cursor, vector);
+                return page.map(result -> capture(result, ticket, jobs, seq));
+            });
         } catch (SemanticSqlUnavailable unavailable) {
+            return Optional.empty();
+        } catch (DataAccessException | TransactionException unavailable) {
+            if (hybrid) throw unavailable;
             return Optional.empty();
         }
     }
@@ -388,7 +479,7 @@ class KeywordSearchService {
         Function<List<T>, List<R>> output
     ) {}
 
-    private record Preparation<T>(Scope scope, KeywordSearchResponse<T> keywordPage) {}
+    private record Preparation<T>(Scope scope, KeywordSearchResponse<T> keywordPage, long seq) {}
 
     private record Results<T>(List<T> values, String nextCursor) {}
 }

@@ -130,7 +130,7 @@ public class RecruitmentModerationPort {
                 UUID.class,
                 companyId
             );
-            discovery.invalidateJobProjections(jobIds);
+            discovery.invalidateJobProjections(companyId, jobIds);
         } else {
             // Re-establish eligible job projections before exposing the re-enabled company (TG-005).
             var eligibleJobs = db.query(
@@ -166,6 +166,7 @@ public class RecruitmentModerationPort {
             )
             .toList();
         discovery.upsertJobProjection(
+            job.companyId(),
             job.jobId(),
             job.contentRevision(),
             job.title(),
@@ -322,7 +323,7 @@ public class RecruitmentModerationPort {
         if (updated != 1) {
             throw new ApiException(REVISION_CONFLICT, null);
         }
-        discovery.invalidateJobProjection(jobId);
+        discovery.invalidateJobProjection(job.companyId(), jobId);
         return new JobModerationOutcome(jobId, "DRAFT", nextRowRevision, job.contentRevision(), null);
     }
 

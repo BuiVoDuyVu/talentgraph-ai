@@ -208,7 +208,7 @@ class EmbeddingMaterializationPostgresIT {
         mutateWhileEmbedded(() ->
             new TransactionTemplate(transactions).executeWithoutResult(tx -> {
                 closeJob(fixture.id());
-                projections.invalidateJobProjection(fixture.id());
+                projections.invalidateJobProjection(fixture.companyId(), fixture.id());
             })
         );
         assertStale(fixture.documentId());
@@ -371,6 +371,7 @@ class EmbeddingMaterializationPostgresIT {
         );
         new TransactionTemplate(transactions).executeWithoutResult(tx ->
             projections.upsertJobProjection(
+                companyId,
                 jobId,
                 1,
                 TITLE,
