@@ -64,15 +64,20 @@ class SafeDocumentParserAndQualityGateTest {
 
     @Test
     void standard14HelveticaResolvesWithoutFallbackWarningsOnHeadlessJvms() throws Exception {
+        assertThat(FontMappers.instance().getClass().getName()).doesNotContain("FontMapperImpl");
         var mapping = FontMappers.instance().getFontBoxFont("Helvetica", null);
         assertThat(mapping).isNotNull();
         assertThat(mapping.getFont()).isNotNull();
         assertThat(mapping.isFallback()).isFalse();
 
-        var logger = (Logger) LoggerFactory.getLogger(PDType1Font.class);
+        var type1Logger = (Logger) LoggerFactory.getLogger(PDType1Font.class);
+        var fsProviderLogger = (Logger) LoggerFactory.getLogger(
+            "org.apache.pdfbox.pdmodel.font.FileSystemFontProvider"
+        );
         var capture = new ListAppender<ILoggingEvent>();
         capture.start();
-        logger.addAppender(capture);
+        type1Logger.addAppender(capture);
+        fsProviderLogger.addAppender(capture);
         try {
             byte[] pdf = new ClassPathResource(
                 "fixtures/synthetic/synthetic-candidate-backend-intern.pdf"
@@ -83,7 +88,8 @@ class SafeDocumentParserAndQualityGateTest {
             );
             assertThat(parser.parseBytes(generated, UploadContentValidator.MEDIA_PDF).success()).isTrue();
         } finally {
-            logger.detachAppender(capture);
+            type1Logger.detachAppender(capture);
+            fsProviderLogger.detachAppender(capture);
             capture.stop();
         }
         assertThat(capture.list)

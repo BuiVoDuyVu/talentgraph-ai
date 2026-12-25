@@ -26,6 +26,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.fontbox.FontBoxFont;
+import org.apache.fontbox.ttf.TTFParser;
 import org.apache.fontbox.ttf.TrueTypeFont;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.contentstream.operator.Operator;
@@ -1180,57 +1181,43 @@ public class SafeDocumentParser {
     }
 
     private static void installHeadlessStandard14FontMapper() {
-        synchronized (FontMappers.class) {
-            FontMapper current = FontMappers.instance();
-            if (!(current instanceof HeadlessStandard14FontMapper)) {
-                FontMappers.set(new HeadlessStandard14FontMapper(current));
-            }
-        }
+        FontMappers.set(BundledHeadlessFontMapper.INSTANCE);
     }
 
     /**
-     * On headless Linux JVMs without system Helvetica/Arial fonts, PDFBox substitutes its bundled
-     * LiberationSans-Regular.ttf for PDF Standard-14 base fonts but marks the mapping as fallback,
-     * emitting repeated WARN logs during text extraction. Treating PDFBox's bundled substitute for
-     * Standard-14 fonts as intentional eliminates OS font dependence while preserving fallback
-     * warnings for non-Standard-14 fonts.
+     * Self-contained headless FontMapper backed solely by PDFBox's bundled LiberationSans-Regular.ttf.
+     * SafeDocumentParser extracts text only and never renders glyphs, so avoiding FileSystemFontProvider
+     * prevents scanning host OS font directories (such as Ubuntu NotoColorEmoji.ttf without a 'loca'
+     * table) and eliminates Standard-14 fallback WARN logs on headless JVMs while still flagging
+     * non-Standard-14 missing fonts as fallback.
      */
-    private static final class HeadlessStandard14FontMapper implements FontMapper {
+    private static final class BundledHeadlessFontMapper implements FontMapper {
 
-        private final FontMapper delegate;
+        private static final String BUNDLED_TTF =
+            "/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf";
+        private static final BundledHeadlessFontMapper INSTANCE = new BundledHeadlessFontMapper();
 
-        private HeadlessStandard14FontMapper(FontMapper delegate) {
-            this.delegate = delegate;
+        private final TrueTypeFont bundledFont;
+
+        private BundledHeadlessFontMapper() {
+            try (InputStream in = FontMapper.class.getResourceAsStream(BUNDLED_TTF)) {
+                if (in == null) {
+                    throw new IllegalStateException("Missing bundled PDFBox font resource: " + BUNDLED_TTF);
+                }
+                this.bundledFont = new TTFParser().parse(RandomAccessReadBuffer.createBufferFromStream(in));
+            } catch (IOException ex) {
+                throw new IllegalStateException("Failed to load bundled PDFBox font resource", ex);
+            }
         }
 
         @Override
         public FontMapping<TrueTypeFont> getTrueTypeFont(String baseFont, PDFontDescriptor fontDescriptor) {
-            FontMapping<TrueTypeFont> mapped = delegate.getTrueTypeFont(baseFont, fontDescriptor);
-            if (
-                mapped != null &&
-                mapped.isFallback() &&
-                mapped.getFont() != null &&
-                baseFont != null &&
-                Standard14Fonts.containsName(baseFont)
-            ) {
-                return new FontMapping<>(mapped.getFont(), false);
-            }
-            return mapped;
+            return new FontMapping<>(bundledFont, !isStandard14(baseFont));
         }
 
         @Override
         public FontMapping<FontBoxFont> getFontBoxFont(String baseFont, PDFontDescriptor fontDescriptor) {
-            FontMapping<FontBoxFont> mapped = delegate.getFontBoxFont(baseFont, fontDescriptor);
-            if (
-                mapped != null &&
-                mapped.isFallback() &&
-                mapped.getFont() != null &&
-                baseFont != null &&
-                Standard14Fonts.containsName(baseFont)
-            ) {
-                return new FontMapping<>(mapped.getFont(), false);
-            }
-            return mapped;
+            return new FontMapping<>(bundledFont, !isStandard14(baseFont));
         }
 
         @Override
@@ -1239,7 +1226,11 @@ public class SafeDocumentParser {
             PDFontDescriptor fontDescriptor,
             PDCIDSystemInfo cidSystemInfo
         ) {
-            return delegate.getCIDFont(baseFont, fontDescriptor, cidSystemInfo);
+            return new CIDFontMapping(null, bundledFont, true);
+        }
+
+        private static boolean isStandard14(String baseFont) {
+            return baseFont != null && Standard14Fonts.containsName(baseFont);
         }
     }
 }
