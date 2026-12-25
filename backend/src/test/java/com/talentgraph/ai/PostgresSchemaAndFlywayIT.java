@@ -95,7 +95,7 @@ class PostgresSchemaAndFlywayIT {
         flyway.validate();
         assertThat(flyway.info().applied())
             .extracting(m -> m.getVersion().toString())
-            .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+            .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
         assertThat(
             jdbc.queryForList(
                 """
@@ -219,6 +219,70 @@ class PostgresSchemaAndFlywayIT {
             )
             .anyMatch(i -> i.contains("outbox_event_job") && i.contains("(processing_job_id)"))
             .anyMatch(i -> i.contains("UNIQUE INDEX") && i.contains("(processing_job_id, event_type)"));
+    }
+
+    @Test
+    void verifiesV10ExtensionsAndOptimizationIndexes() {
+        assertThat(
+            jdbc.queryForList(
+                "SELECT extname FROM pg_extension WHERE extname IN ('vector', 'pg_trgm') ORDER BY extname",
+                String.class
+            )
+        ).containsExactly("pg_trgm", "vector");
+        var indexes = jdbc.queryForList(
+            """
+            SELECT indexname || ' => ' || indexdef
+            FROM pg_indexes
+            WHERE schemaname = 'public'
+              AND tablename IN ('embedding', 'audit_event', 'search_document')
+            """,
+            String.class
+        );
+        assertThat(indexes)
+            .anyMatch(
+                i ->
+                    i.startsWith("embedding_vec_hnsw_1536 => ") &&
+                    i.contains("USING hnsw") &&
+                    i.contains("vector_cosine_ops") &&
+                    i.contains("dimensions = 1536")
+            )
+            .anyMatch(
+                i ->
+                    i.startsWith("embedding_model_dim_hash => ") &&
+                    i.contains("(model_version, dimensions, content_hash)") &&
+                    i.contains("INCLUDE (document_id)")
+            )
+            .anyMatch(
+                i ->
+                    i.startsWith("audit_event_redacted_action_id => ") &&
+                    i.contains("(action_type, id)") &&
+                    i.contains("reason_code IS NOT NULL")
+            )
+            .anyMatch(
+                i ->
+                    i.startsWith("audit_event_redacted_target_id => ") &&
+                    i.contains("(target_ref, id)") &&
+                    i.contains("reason_code IS NOT NULL")
+            )
+            .anyMatch(
+                i ->
+                    i.startsWith("audit_event_redacted_occurred_id => ") &&
+                    i.contains("(occurred_at, id)") &&
+                    i.contains("reason_code IS NOT NULL")
+            )
+            .anyMatch(
+                i ->
+                    i.startsWith("search_document_canonical_skills_gin => ") &&
+                    i.contains("USING gin (canonical_skill_ids)")
+            )
+            .anyMatch(
+                i ->
+                    i.startsWith("search_document_location_trgm => ") &&
+                    i.contains("USING gin") &&
+                    i.contains("gin_trgm_ops") &&
+                    i.contains("lower(location)") &&
+                    i.contains("location IS NOT NULL")
+            );
     }
 
     @Test

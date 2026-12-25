@@ -13,7 +13,6 @@ import com.talentgraph.ai.shared.ports.AuditEventRecorder;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader;
 import com.talentgraph.ai.shared.ports.ProfileProjectionReader.ProfileProjection;
 import com.talentgraph.ai.shared.ports.ProfileScreeningSummaryPort;
-import com.talentgraph.ai.shared.ports.ProfileScreeningSummaryPort.ApplicantScreeningBucket;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -473,52 +472,68 @@ public class PipelineService {
         if (ownedJob.isEmpty()) {
             throw new ApiException(NOT_FOUND, null);
         }
-        var apps = db.query(
-            """
-            SELECT a.profile_id,
-                   (a.subject_revoked OR a.profile_id IS NULL OR p.id IS NULL OR p.revoked_at IS NOT NULL) AS detached_or_revoked
-            FROM application a
-            LEFT JOIN profile p ON p.id = a.profile_id
-            WHERE a.job_id = ?
-            """,
+        return db.queryForObject(
+            JOB_SCREENING_SUMMARY_SQL,
             (rs, i) ->
-                new AppApplicantRow(
-                    rs.getObject("profile_id", UUID.class),
-                    rs.getBoolean("detached_or_revoked")
+                new JobScreeningSummary(
+                    jobId,
+                    rs.getInt("total_applicants"),
+                    rs.getInt("valid_eligible"),
+                    rs.getInt("pending_or_review"),
+                    rs.getInt("non_eligible_or_detached")
                 ),
             jobId
         );
-        Set<UUID> liveProfileIds = new HashSet<>();
-        for (AppApplicantRow app : apps) {
-            if (app.profileId() != null && !app.subjectRevoked()) {
-                liveProfileIds.add(app.profileId());
-            }
-        }
-        Map<UUID, ApplicantScreeningBucket> buckets = screeningSummary.classifyLatestByProfileIds(
-            liveProfileIds
-        );
-        int valid = 0;
-        int pendingOrReview = 0;
-        int nonEligibleOrDetached = 0;
-        for (AppApplicantRow app : apps) {
-            if (app.profileId() == null || app.subjectRevoked()) {
-                nonEligibleOrDetached++;
-                continue;
-            }
-            ApplicantScreeningBucket bucket = buckets.getOrDefault(
-                app.profileId(),
-                ApplicantScreeningBucket.NON_ELIGIBLE
-            );
-            switch (bucket) {
-                case VALID_ELIGIBLE -> valid++;
-                case PENDING_OR_REVIEW -> pendingOrReview++;
-                case NON_ELIGIBLE -> nonEligibleOrDetached++;
-            }
-        }
-        return new JobScreeningSummary(jobId, apps.size(), valid, pendingOrReview, nonEligibleOrDetached);
     }
 
-    private record AppApplicantRow(UUID profileId, boolean subjectRevoked) {}
+    static final String JOB_SCREENING_SUMMARY_SQL = """
+        SELECT
+            COUNT(*)::int AS total_applicants,
+            COUNT(*) FILTER (
+                WHERE NOT (a.subject_revoked OR a.profile_id IS NULL OR p.id IS NULL OR p.revoked_at IS NOT NULL)
+                  AND COALESCE(scr.has_valid, FALSE)
+            )::int AS valid_eligible,
+            COUNT(*) FILTER (
+                WHERE NOT (a.subject_revoked OR a.profile_id IS NULL OR p.id IS NULL OR p.revoked_at IS NOT NULL)
+                  AND NOT COALESCE(scr.has_valid, FALSE)
+                  AND COALESCE(scr.has_pending, FALSE)
+            )::int AS pending_or_review,
+            COUNT(*) FILTER (
+                WHERE (a.subject_revoked OR a.profile_id IS NULL OR p.id IS NULL OR p.revoked_at IS NOT NULL)
+                   OR (NOT COALESCE(scr.has_valid, FALSE) AND NOT COALESCE(scr.has_pending, FALSE))
+            )::int AS non_eligible_or_detached
+        FROM application a
+        LEFT JOIN profile p ON p.id = a.profile_id
+        LEFT JOIN LATERAL (
+            SELECT
+                COALESCE(BOOL_OR(s.screening_status = 'VALID' AND s.stage2_eligible = TRUE), FALSE) AS has_valid,
+                COALESCE(
+                    BOOL_OR(
+                        s.screening_status = 'PENDING_SCREENING'
+                        OR (
+                            s.screening_status IN ('NEEDS_REVIEW', 'SUSPECTED_SPAM')
+                            AND s.human_review_required = TRUE
+                            AND s.review_decision IS NULL
+                        )
+                        OR (s.screening_status = 'PROCESSING_FAILED' AND s.retry_eligible = TRUE)
+                    ),
+                    FALSE
+                ) AS has_pending
+            FROM cv_screening_result s
+            JOIN processing_job pj ON pj.id = s.processing_job_id
+            JOIN resume r ON r.id = s.resume_id AND r.profile_id = s.profile_id
+            WHERE NOT (a.subject_revoked OR a.profile_id IS NULL OR p.id IS NULL OR p.revoked_at IS NOT NULL)
+              AND s.profile_id = a.profile_id
+              AND r.revoked_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM processing_job pj_newer
+                  WHERE pj_newer.resume_id = pj.resume_id
+                    AND pj_newer.processing_version > pj.processing_version
+              )
+        ) scr ON TRUE
+        WHERE a.job_id = ?
+        """;
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<ProfileProjection> listShortlist(
