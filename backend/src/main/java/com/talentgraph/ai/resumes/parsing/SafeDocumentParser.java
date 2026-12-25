@@ -25,6 +25,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.apache.fontbox.FontBoxFont;
+import org.apache.fontbox.ttf.TrueTypeFont;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.contentstream.operator.Operator;
 import org.apache.pdfbox.contentstream.operator.OperatorName;
@@ -40,6 +42,13 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.pdfbox.pdmodel.font.CIDFontMapping;
+import org.apache.pdfbox.pdmodel.font.FontMapper;
+import org.apache.pdfbox.pdmodel.font.FontMappers;
+import org.apache.pdfbox.pdmodel.font.FontMapping;
+import org.apache.pdfbox.pdmodel.font.PDCIDSystemInfo;
+import org.apache.pdfbox.pdmodel.font.PDFontDescriptor;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.PDXObject;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
@@ -63,21 +72,54 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class SafeDocumentParser {
+
     private static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
     private static final int MAX_ACTION_DEPTH = 32;
     private static final int MAX_RESOURCE_DEPTH = 16;
     private static final int MAX_STREAM_TOKENS_PER_STREAM = 50_000;
     private static final Object ZIP_SECURE_LOCK = new Object();
 
-    private static final byte[] PDF_MAGIC = new byte[]{'%', 'P', 'D', 'F', '-'};
+    static {
+        installHeadlessStandard14FontMapper();
+    }
+
+    private static final byte[] PDF_MAGIC = new byte[] { '%', 'P', 'D', 'F', '-' };
     private static final Set<String> DANGEROUS_PDF_ACTION_TYPES = Set.of(
-            "JavaScript", "JS", "Launch", "SubmitForm", "ImportData",
-            "RichMediaExecute", "RichMedia", "Rendition", "Sound", "Movie",
-            "GoToR", "GoToE", "ResetForm", "SetOCGState");
+        "JavaScript",
+        "JS",
+        "Launch",
+        "SubmitForm",
+        "ImportData",
+        "RichMediaExecute",
+        "RichMedia",
+        "Rendition",
+        "Sound",
+        "Movie",
+        "GoToR",
+        "GoToE",
+        "ResetForm",
+        "SetOCGState"
+    );
     private static final Set<String> DANGEROUS_ANNOT_SUBTYPES = Set.of(
-            "RichMedia", "FileAttachment", "Screen", "Movie", "Sound", "3D");
+        "RichMedia",
+        "FileAttachment",
+        "Screen",
+        "Movie",
+        "Sound",
+        "3D"
+    );
     private static final Set<String> GRAPHIC_PAINT_OPERATORS = Set.of(
-            "f", "F", "f*", "S", "s", "B", "B*", "b", "b*", "sh");
+        "f",
+        "F",
+        "f*",
+        "S",
+        "s",
+        "B",
+        "B*",
+        "b",
+        "b*",
+        "sh"
+    );
 
     private final ParserProperties props;
     private final PiiRedactor redactor;
@@ -90,16 +132,17 @@ public class SafeDocumentParser {
         this.parseSlots = new Semaphore(props.maxConcurrentParses(), true);
         AtomicInteger seq = new AtomicInteger(1);
         this.executor = new ThreadPoolExecutor(
-                props.maxConcurrentParses(),
-                props.maxConcurrentParses(),
-                60L,
-                TimeUnit.SECONDS,
-                new LinkedBlockingQueue<>(),
-                r -> {
-                    Thread t = new Thread(r, "tg-doc-parser-" + seq.getAndIncrement());
-                    t.setDaemon(true);
-                    return t;
-                });
+            props.maxConcurrentParses(),
+            props.maxConcurrentParses(),
+            60L,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(),
+            r -> {
+                Thread t = new Thread(r, "tg-doc-parser-" + seq.getAndIncrement());
+                t.setDaemon(true);
+                return t;
+            }
+        );
         this.executor.allowCoreThreadTimeOut(true);
         configureZipSecureFile(props);
     }
@@ -118,84 +161,126 @@ public class SafeDocumentParser {
     }
 
     public record ParseResult(
-            boolean success,
+        boolean success,
+        String normalizedText,
+        int codePointCount,
+        int alnumCount,
+        int pageCount,
+        boolean hasRasterImages,
+        Integer minImagePageAlnum,
+        String normalizedTextSha256,
+        Long simhash64,
+        PiiRedactor.RedactedWindow redactedWindow,
+        String failureScreeningStatus,
+        String safeReason,
+        String reasonCode,
+        boolean retryEligible,
+        boolean humanReviewRequired,
+        int durationMs
+    ) {
+        static ParseResult ok(
             String normalizedText,
             int codePointCount,
             int alnumCount,
             int pageCount,
             boolean hasRasterImages,
             Integer minImagePageAlnum,
-            String normalizedTextSha256,
-            Long simhash64,
             PiiRedactor.RedactedWindow redactedWindow,
-            String failureScreeningStatus,
+            int durationMs
+        ) {
+            return new ParseResult(
+                true,
+                normalizedText,
+                codePointCount,
+                alnumCount,
+                pageCount,
+                hasRasterImages,
+                minImagePageAlnum,
+                TextNormalizer.sha256Hex(normalizedText),
+                SimHash64.compute(normalizedText),
+                redactedWindow,
+                null,
+                null,
+                null,
+                false,
+                false,
+                durationMs
+            );
+        }
+
+        static ParseResult fail(
+            String screeningStatus,
             String safeReason,
             String reasonCode,
             boolean retryEligible,
             boolean humanReviewRequired,
-            int durationMs) {
-
-        static ParseResult ok(
-                String normalizedText,
-                int codePointCount,
-                int alnumCount,
-                int pageCount,
-                boolean hasRasterImages,
-                Integer minImagePageAlnum,
-                PiiRedactor.RedactedWindow redactedWindow,
-                int durationMs) {
+            int durationMs
+        ) {
             return new ParseResult(
-                    true,
-                    normalizedText,
-                    codePointCount,
-                    alnumCount,
-                    pageCount,
-                    hasRasterImages,
-                    minImagePageAlnum,
-                    TextNormalizer.sha256Hex(normalizedText),
-                    SimHash64.compute(normalizedText),
-                    redactedWindow,
-                    null,
-                    null,
-                    null,
-                    false,
-                    false,
-                    durationMs);
-        }
-
-        static ParseResult fail(
-                String screeningStatus,
-                String safeReason,
-                String reasonCode,
-                boolean retryEligible,
-                boolean humanReviewRequired,
-                int durationMs) {
-            return new ParseResult(
-                    false, null, 0, 0, 0, false, null, null, null, null,
-                    screeningStatus, safeReason, reasonCode, retryEligible, humanReviewRequired, durationMs);
+                false,
+                null,
+                0,
+                0,
+                0,
+                false,
+                null,
+                null,
+                null,
+                null,
+                screeningStatus,
+                safeReason,
+                reasonCode,
+                retryEligible,
+                humanReviewRequired,
+                durationMs
+            );
         }
     }
 
     public ParseResult parseFile(Path file, String mediaType) {
         long startNanos = System.nanoTime();
         if (file == null || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-            return ParseResult.fail("PROCESSING_FAILED", "TEMPORARILY_UNAVAILABLE",
-                    "TRANSIENT_PARSER_TIMEOUT", true, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "PROCESSING_FAILED",
+                "TEMPORARILY_UNAVAILABLE",
+                "TRANSIENT_PARSER_TIMEOUT",
+                true,
+                false,
+                elapsedMs(startNanos)
+            );
         }
         try (InputStream in = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             byte[] bytes = in.readNBytes(MAX_FILE_BYTES + 1);
             if (bytes.length == 0) {
-                return ParseResult.fail("INVALID_FILE", "INVALID_EXTRACTION",
-                        "EMPTY_OR_UNREADABLE_TEXT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "INVALID_EXTRACTION",
+                    "EMPTY_OR_UNREADABLE_TEXT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             if (bytes.length > MAX_FILE_BYTES) {
-                return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                        "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "OVERSIZED",
+                    "OVERSIZED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             return parseBytes(bytes, mediaType);
         } catch (IOException io) {
-            return ParseResult.fail("PROCESSING_FAILED", "TEMPORARILY_UNAVAILABLE",
-                    "TRANSIENT_PARSER_TIMEOUT", true, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "PROCESSING_FAILED",
+                "TEMPORARILY_UNAVAILABLE",
+                "TRANSIENT_PARSER_TIMEOUT",
+                true,
+                false,
+                elapsedMs(startNanos)
+            );
         }
     }
 
@@ -212,17 +297,37 @@ public class SafeDocumentParser {
         long deadlineNanos = startNanos + TimeUnit.MILLISECONDS.toNanos(props.timeoutMs());
 
         if (bytes == null || bytes.length == 0) {
-            return ParseResult.fail("INVALID_FILE", "INVALID_EXTRACTION",
-                    "EMPTY_OR_UNREADABLE_TEXT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "INVALID_EXTRACTION",
+                "EMPTY_OR_UNREADABLE_TEXT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
         if (bytes.length > MAX_FILE_BYTES) {
-            return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                    "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "OVERSIZED",
+                "OVERSIZED_DOCUMENT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
-        if (!UploadContentValidator.MEDIA_PDF.equals(mediaType)
-                && !UploadContentValidator.MEDIA_DOCX.equals(mediaType)) {
-            return ParseResult.fail("INVALID_FILE", "UNSAFE_CONTENT",
-                    "UNSUPPORTED_FORMAT", false, false, elapsedMs(startNanos));
+        if (
+            !UploadContentValidator.MEDIA_PDF.equals(mediaType) &&
+            !UploadContentValidator.MEDIA_DOCX.equals(mediaType)
+        ) {
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "UNSAFE_CONTENT",
+                "UNSUPPORTED_FORMAT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
 
         long waitNanos = deadlineNanos - System.nanoTime();
@@ -231,12 +336,24 @@ public class SafeDocumentParser {
             acquired = waitNanos > 0L && parseSlots.tryAcquire(waitNanos, TimeUnit.NANOSECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return ParseResult.fail("PROCESSING_FAILED", "TEMPORARILY_UNAVAILABLE",
-                    "TRANSIENT_PARSER_TIMEOUT", true, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "PROCESSING_FAILED",
+                "TEMPORARILY_UNAVAILABLE",
+                "TRANSIENT_PARSER_TIMEOUT",
+                true,
+                false,
+                elapsedMs(startNanos)
+            );
         }
         if (!acquired) {
-            return ParseResult.fail("PROCESSING_FAILED", "TEMPORARILY_UNAVAILABLE",
-                    "TRANSIENT_PARSER_TIMEOUT", true, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "PROCESSING_FAILED",
+                "TEMPORARILY_UNAVAILABLE",
+                "TRANSIENT_PARSER_TIMEOUT",
+                true,
+                false,
+                elapsedMs(startNanos)
+            );
         }
 
         AtomicBoolean workerStarted = new AtomicBoolean(false);
@@ -250,8 +367,8 @@ public class SafeDocumentParser {
                         testHookBeforeParse.run();
                     }
                     return UploadContentValidator.MEDIA_PDF.equals(mediaType)
-                            ? parsePdfInternal(bytes, startNanos)
-                            : parseDocxInternal(bytes, startNanos);
+                        ? parsePdfInternal(bytes, startNanos)
+                        : parseDocxInternal(bytes, startNanos);
                 } finally {
                     // Release slot ONLY when the worker actually finishes/exits, preventing zombie-thread oversubscription (HIGH-4).
                     if (permitReleased.compareAndSet(false, true)) {
@@ -268,8 +385,14 @@ public class SafeDocumentParser {
             if (permitReleased.compareAndSet(false, true)) {
                 parseSlots.release();
             }
-            return ParseResult.fail("PROCESSING_FAILED", "TEMPORARILY_UNAVAILABLE",
-                    "TRANSIENT_PARSER_TIMEOUT", true, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "PROCESSING_FAILED",
+                "TEMPORARILY_UNAVAILABLE",
+                "TRANSIENT_PARSER_TIMEOUT",
+                true,
+                false,
+                elapsedMs(startNanos)
+            );
         } catch (TimeoutException timeout) {
             if (future != null) {
                 future.cancel(true);
@@ -277,8 +400,14 @@ public class SafeDocumentParser {
             if (!workerStarted.get() && permitReleased.compareAndSet(false, true)) {
                 parseSlots.release();
             }
-            return ParseResult.fail("PROCESSING_FAILED", "UNSAFE_CONTENT",
-                    "TRANSIENT_PARSER_TIMEOUT", true, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "PROCESSING_FAILED",
+                "UNSAFE_CONTENT",
+                "TRANSIENT_PARSER_TIMEOUT",
+                true,
+                false,
+                elapsedMs(startNanos)
+            );
         } catch (InterruptedException interrupted) {
             if (future != null) {
                 future.cancel(true);
@@ -287,54 +416,116 @@ public class SafeDocumentParser {
                 parseSlots.release();
             }
             Thread.currentThread().interrupt();
-            return ParseResult.fail("PROCESSING_FAILED", "TEMPORARILY_UNAVAILABLE",
-                    "TRANSIENT_PARSER_TIMEOUT", true, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "PROCESSING_FAILED",
+                "TEMPORARILY_UNAVAILABLE",
+                "TRANSIENT_PARSER_TIMEOUT",
+                true,
+                false,
+                elapsedMs(startNanos)
+            );
         } catch (ExecutionException exec) {
             Throwable cause = exec.getCause();
             if (cause instanceof OutOfMemoryError) {
-                return ParseResult.fail("INVALID_FILE", "UNSAFE_CONTENT",
-                        "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "UNSAFE_CONTENT",
+                    "OVERSIZED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
-            return ParseResult.fail("INVALID_FILE", "CORRUPT_ARCHIVE",
-                    "CORRUPT_DOCUMENT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "CORRUPT_ARCHIVE",
+                "CORRUPT_DOCUMENT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
     }
 
     private ParseResult parsePdfInternal(byte[] bytes, long startNanos) throws InterruptedException {
         if (!matchesPrefix(bytes, PDF_MAGIC)) {
-            return ParseResult.fail("INVALID_FILE", "CORRUPT_ARCHIVE",
-                    "UNSUPPORTED_FORMAT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "CORRUPT_ARCHIVE",
+                "UNSUPPORTED_FORMAT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
         int tailLen = Math.min(bytes.length, 2048);
         String tail = new String(bytes, bytes.length - tailLen, tailLen, StandardCharsets.ISO_8859_1);
         if (!tail.contains("%%EOF")) {
-            return ParseResult.fail("INVALID_FILE", "CORRUPT_ARCHIVE",
-                    "CORRUPT_DOCUMENT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "CORRUPT_ARCHIVE",
+                "CORRUPT_DOCUMENT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
 
         var streamCache = MemoryUsageSetting.setupMainMemoryOnly(props.maxWorkingBufferBytes()).streamCache;
-        try (PDDocument doc = Loader.loadPDF(new RandomAccessReadBuffer(bytes), "", null, null, streamCache)) {
+        try (
+            PDDocument doc = Loader.loadPDF(new RandomAccessReadBuffer(bytes), "", null, null, streamCache)
+        ) {
             if (doc.isEncrypted()) {
-                return ParseResult.fail("INVALID_FILE", "UNSAFE_CONTENT",
-                        "ENCRYPTED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "UNSAFE_CONTENT",
+                    "ENCRYPTED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             int xrefSize = doc.getDocument().getXrefTable().size();
             if (xrefSize > props.maxPdfObjects()) {
-                return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                        "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "OVERSIZED",
+                    "OVERSIZED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             int numPages = doc.getNumberOfPages();
             if (numPages <= 0) {
-                return ParseResult.fail("INVALID_FILE", "INVALID_EXTRACTION",
-                        "EMPTY_OR_UNREADABLE_TEXT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "INVALID_EXTRACTION",
+                    "EMPTY_OR_UNREADABLE_TEXT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             if (numPages > props.maxPages()) {
-                return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                        "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "OVERSIZED",
+                    "OVERSIZED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             if (hasActivePdfContent(doc)) {
-                return ParseResult.fail("QUARANTINED", "UNSAFE_CONTENT",
-                        "ACTIVE_CONTENT_BLOCKED", false, true, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "QUARANTINED",
+                    "UNSAFE_CONTENT",
+                    "ACTIVE_CONTENT_BLOCKED",
+                    false,
+                    true,
+                    elapsedMs(startNanos)
+                );
             }
 
             PDFTextStripper stripper = new PDFTextStripper();
@@ -366,8 +557,8 @@ public class SafeDocumentParser {
 
                 if (pageHasImages) {
                     minImagePageAlnum = (minImagePageAlnum == null)
-                            ? pageAlnum
-                            : Math.min(minImagePageAlnum, pageAlnum);
+                        ? pageAlnum
+                        : Math.min(minImagePageAlnum, pageAlnum);
                 }
                 if (!normPageText.isEmpty()) {
                     if (!combined.isEmpty()) {
@@ -377,8 +568,14 @@ public class SafeDocumentParser {
                     int pageCp = TextNormalizer.codePointLength(normPageText);
                     runningCodePoints += pageCp;
                     if (runningCodePoints > props.maxCodePoints()) {
-                        return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                                "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                        return ParseResult.fail(
+                            "INVALID_FILE",
+                            "OVERSIZED",
+                            "OVERSIZED_DOCUMENT",
+                            false,
+                            false,
+                            elapsedMs(startNanos)
+                        );
                     }
                     combined.append(normPageText);
                 }
@@ -387,57 +584,116 @@ public class SafeDocumentParser {
             String normalized = TextNormalizer.normalize(combined.toString());
             int totalCp = TextNormalizer.codePointLength(normalized);
             if (totalCp > props.maxCodePoints()) {
-                return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                        "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "OVERSIZED",
+                    "OVERSIZED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             int totalAlnum = TextNormalizer.countAlnumCodePoints(normalized);
 
             // Exact TG-007 P2 Scan-Only PDF Policy (raster scans + vector-outlined/graphic-only zero-text PDFs).
-            boolean rasterScanOnly = anyRasterImages && (totalAlnum < props.minDocAlnumWithImages()
-                    || (minImagePageAlnum != null && minImagePageAlnum < props.minImagePageAlnum()));
+            boolean rasterScanOnly =
+                anyRasterImages &&
+                (totalAlnum < props.minDocAlnumWithImages() ||
+                    (minImagePageAlnum != null && minImagePageAlnum < props.minImagePageAlnum()));
             boolean graphicOnlyNoText = totalAlnum == 0 && anyGraphicPaintOps;
             if (rasterScanOnly || graphicOnlyNoText) {
-                return ParseResult.fail("INVALID_FILE", "SCAN_ONLY_UNSUPPORTED",
-                        "SCAN_ONLY_UNSUPPORTED", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "SCAN_ONLY_UNSUPPORTED",
+                    "SCAN_ONLY_UNSUPPORTED",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             if (totalAlnum == 0) {
-                return ParseResult.fail("INVALID_FILE", "INVALID_EXTRACTION",
-                        "EMPTY_OR_UNREADABLE_TEXT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "INVALID_EXTRACTION",
+                    "EMPTY_OR_UNREADABLE_TEXT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
 
             PiiRedactor.RedactedWindow window = redactor.redactAndWindow(
-                    normalized, props.maxRedactedWindowCodePoints());
+                normalized,
+                props.maxRedactedWindowCodePoints()
+            );
             return ParseResult.ok(
-                    normalized, totalCp, totalAlnum, numPages, anyRasterImages,
-                    minImagePageAlnum, window, elapsedMs(startNanos));
+                normalized,
+                totalCp,
+                totalAlnum,
+                numPages,
+                anyRasterImages,
+                minImagePageAlnum,
+                window,
+                elapsedMs(startNanos)
+            );
         } catch (InvalidPasswordException encrypted) {
-            return ParseResult.fail("INVALID_FILE", "UNSAFE_CONTENT",
-                    "ENCRYPTED_DOCUMENT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "UNSAFE_CONTENT",
+                "ENCRYPTED_DOCUMENT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         } catch (IOException ioEx) {
             if (isWorkingBufferExhaustion(ioEx)) {
-                return ParseResult.fail("INVALID_FILE", "UNSAFE_CONTENT",
-                        "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "UNSAFE_CONTENT",
+                    "OVERSIZED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
-            return ParseResult.fail("INVALID_FILE", "CORRUPT_ARCHIVE",
-                    "CORRUPT_DOCUMENT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "CORRUPT_ARCHIVE",
+                "CORRUPT_DOCUMENT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         } catch (RuntimeException corruptPdf) {
-            return ParseResult.fail("INVALID_FILE", "CORRUPT_ARCHIVE",
-                    "CORRUPT_DOCUMENT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "CORRUPT_ARCHIVE",
+                "CORRUPT_DOCUMENT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
     }
 
     private ParseResult parseDocxInternal(byte[] bytes, long startNanos) throws InterruptedException {
         OoxmlSecurityInspector.InspectionFailure secFail = OoxmlSecurityInspector.inspect(
-                bytes,
-                props.maxZipEntries(),
-                props.maxZipEntryBytes(),
-                props.maxZipTotalBytes(),
-                props.maxExpansionRatio(),
-                true);
+            bytes,
+            props.maxZipEntries(),
+            props.maxZipEntryBytes(),
+            props.maxZipTotalBytes(),
+            props.maxExpansionRatio(),
+            true
+        );
         if (secFail != null) {
             return ParseResult.fail(
-                    secFail.screeningStatus(), secFail.safeReason(), secFail.reasonCode(),
-                    false, secFail.humanReviewRequired(), elapsedMs(startNanos));
+                secFail.screeningStatus(),
+                secFail.safeReason(),
+                secFail.reasonCode(),
+                false,
+                secFail.humanReviewRequired(),
+                elapsedMs(startNanos)
+            );
         }
 
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(bytes))) {
@@ -448,36 +704,69 @@ public class SafeDocumentParser {
                 checkInterrupted();
                 runningCodePoints = appendBodyElement(element, blocks, runningCodePoints, 0);
                 if (runningCodePoints > props.maxCodePoints()) {
-                    return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                            "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                    return ParseResult.fail(
+                        "INVALID_FILE",
+                        "OVERSIZED",
+                        "OVERSIZED_DOCUMENT",
+                        false,
+                        false,
+                        elapsedMs(startNanos)
+                    );
                 }
             }
 
             String normalized = TextNormalizer.normalize(String.join("\n", blocks));
             int totalCp = TextNormalizer.codePointLength(normalized);
             if (totalCp > props.maxCodePoints()) {
-                return ParseResult.fail("INVALID_FILE", "OVERSIZED",
-                        "OVERSIZED_DOCUMENT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "OVERSIZED",
+                    "OVERSIZED_DOCUMENT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
             int totalAlnum = TextNormalizer.countAlnumCodePoints(normalized);
             if (totalAlnum == 0) {
-                return ParseResult.fail("INVALID_FILE", "INVALID_EXTRACTION",
-                        "EMPTY_OR_UNREADABLE_TEXT", false, false, elapsedMs(startNanos));
+                return ParseResult.fail(
+                    "INVALID_FILE",
+                    "INVALID_EXTRACTION",
+                    "EMPTY_OR_UNREADABLE_TEXT",
+                    false,
+                    false,
+                    elapsedMs(startNanos)
+                );
             }
 
             PiiRedactor.RedactedWindow window = redactor.redactAndWindow(
-                    normalized, props.maxRedactedWindowCodePoints());
+                normalized,
+                props.maxRedactedWindowCodePoints()
+            );
             return ParseResult.ok(
-                    normalized, totalCp, totalAlnum, 1, false,
-                    null, window, elapsedMs(startNanos));
+                normalized,
+                totalCp,
+                totalAlnum,
+                1,
+                false,
+                null,
+                window,
+                elapsedMs(startNanos)
+            );
         } catch (IOException | RuntimeException corruptDocx) {
-            return ParseResult.fail("INVALID_FILE", "CORRUPT_ARCHIVE",
-                    "CORRUPT_DOCUMENT", false, false, elapsedMs(startNanos));
+            return ParseResult.fail(
+                "INVALID_FILE",
+                "CORRUPT_ARCHIVE",
+                "CORRUPT_DOCUMENT",
+                false,
+                false,
+                elapsedMs(startNanos)
+            );
         }
     }
 
     private int appendBodyElement(IBodyElement element, List<String> blocks, int runningCodePoints, int depth)
-            throws InterruptedException {
+        throws InterruptedException {
         if (element instanceof XWPFParagraph paragraph) {
             String text = TextNormalizer.normalize(paragraph.getText());
             if (!text.isEmpty()) {
@@ -501,7 +790,7 @@ public class SafeDocumentParser {
     }
 
     private int appendTableText(XWPFTable table, List<String> blocks, int runningCodePoints, int depth)
-            throws InterruptedException {
+        throws InterruptedException {
         if (depth > 4) {
             return runningCodePoints;
         }
@@ -570,14 +859,18 @@ public class SafeDocumentParser {
                 return true;
             }
         }
-        if (catalog.containsKey(COSName.AA)
-                || catalog.containsKey(COSName.JS)
-                || catalog.containsKey(COSName.JAVA_SCRIPT)) {
+        if (
+            catalog.containsKey(COSName.AA) ||
+            catalog.containsKey(COSName.JS) ||
+            catalog.containsKey(COSName.JAVA_SCRIPT)
+        ) {
             return true;
         }
         COSDictionary names = catalog.getCOSDictionary(COSName.NAMES);
-        if (names != null && (names.containsKey(COSName.JAVA_SCRIPT)
-                || names.containsKey(COSName.EMBEDDED_FILES))) {
+        if (
+            names != null &&
+            (names.containsKey(COSName.JAVA_SCRIPT) || names.containsKey(COSName.EMBEDDED_FILES))
+        ) {
             return true;
         }
         COSDictionary acroForm = catalog.getCOSDictionary(COSName.ACRO_FORM);
@@ -586,8 +879,10 @@ public class SafeDocumentParser {
                 return true;
             }
             COSBase fields = deref(acroForm.getDictionaryObject(COSName.FIELDS));
-            if (fields instanceof COSArray fieldArray
-                    && hasDangerousFieldOrKid(fieldArray, activePath, safeVisited, 0)) {
+            if (
+                fields instanceof COSArray fieldArray &&
+                hasDangerousFieldOrKid(fieldArray, activePath, safeVisited, 0)
+            ) {
                 return true;
             }
         }
@@ -608,10 +903,12 @@ public class SafeDocumentParser {
                 if (subtype != null && DANGEROUS_ANNOT_SUBTYPES.contains(subtype)) {
                     return true;
                 }
-                if (aDict.containsKey(COSName.AA)
-                        || aDict.containsKey(COSName.FS)
-                        || aDict.containsKey(COSName.EF)
-                        || isDangerousAction(aDict.getCOSDictionary(COSName.A), activePath, safeVisited, 0)) {
+                if (
+                    aDict.containsKey(COSName.AA) ||
+                    aDict.containsKey(COSName.FS) ||
+                    aDict.containsKey(COSName.EF) ||
+                    isDangerousAction(aDict.getCOSDictionary(COSName.A), activePath, safeVisited, 0)
+                ) {
                     return true;
                 }
             }
@@ -620,8 +917,11 @@ public class SafeDocumentParser {
     }
 
     private boolean hasDangerousFieldOrKid(
-            COSArray array, Set<COSBase> activePath, Set<COSBase> safeVisited, int depth)
-            throws InterruptedException {
+        COSArray array,
+        Set<COSBase> activePath,
+        Set<COSBase> safeVisited,
+        int depth
+    ) throws InterruptedException {
         checkInterrupted();
         if (safeVisited.contains(array)) {
             return false;
@@ -640,15 +940,24 @@ public class SafeDocumentParser {
                         return true;
                     }
                     try {
-                        if (field.containsKey(COSName.AA)
-                                || field.containsKey(COSName.JS)
-                                || field.containsKey(COSName.JAVA_SCRIPT)
-                                || isDangerousAction(field.getCOSDictionary(COSName.A), activePath, safeVisited, depth + 1)) {
+                        if (
+                            field.containsKey(COSName.AA) ||
+                            field.containsKey(COSName.JS) ||
+                            field.containsKey(COSName.JAVA_SCRIPT) ||
+                            isDangerousAction(
+                                field.getCOSDictionary(COSName.A),
+                                activePath,
+                                safeVisited,
+                                depth + 1
+                            )
+                        ) {
                             return true;
                         }
                         COSBase kids = deref(field.getDictionaryObject(COSName.KIDS));
-                        if (kids instanceof COSArray kidsArr
-                                && hasDangerousFieldOrKid(kidsArr, activePath, safeVisited, depth + 1)) {
+                        if (
+                            kids instanceof COSArray kidsArr &&
+                            hasDangerousFieldOrKid(kidsArr, activePath, safeVisited, depth + 1)
+                        ) {
                             return true;
                         }
                         safeVisited.add(field);
@@ -665,11 +974,12 @@ public class SafeDocumentParser {
     }
 
     private boolean hasDangerousOutline(
-            COSDictionary root,
-            Set<COSBase> outlineVisited,
-            Set<COSBase> activePath,
-            Set<COSBase> safeVisited,
-            int depth) throws InterruptedException {
+        COSDictionary root,
+        Set<COSBase> outlineVisited,
+        Set<COSBase> activePath,
+        Set<COSBase> safeVisited,
+        int depth
+    ) throws InterruptedException {
         checkInterrupted();
         if (depth > MAX_ACTION_DEPTH) {
             return true;
@@ -681,12 +991,16 @@ public class SafeDocumentParser {
             if (++siblingGuard > 2000 || !outlineVisited.add(current)) {
                 return true;
             }
-            if (current.containsKey(COSName.AA)
-                    || isDangerousAction(current.getCOSDictionary(COSName.A), activePath, safeVisited, depth + 1)) {
+            if (
+                current.containsKey(COSName.AA) ||
+                isDangerousAction(current.getCOSDictionary(COSName.A), activePath, safeVisited, depth + 1)
+            ) {
                 return true;
             }
-            if (current.containsKey(COSName.FIRST)
-                    && hasDangerousOutline(current, outlineVisited, activePath, safeVisited, depth + 1)) {
+            if (
+                current.containsKey(COSName.FIRST) &&
+                hasDangerousOutline(current, outlineVisited, activePath, safeVisited, depth + 1)
+            ) {
                 return true;
             }
             current = current.getCOSDictionary(COSName.NEXT);
@@ -695,8 +1009,11 @@ public class SafeDocumentParser {
     }
 
     private boolean isDangerousAction(
-            COSDictionary action, Set<COSBase> activePath, Set<COSBase> safeVisited, int depth)
-            throws InterruptedException {
+        COSDictionary action,
+        Set<COSBase> activePath,
+        Set<COSBase> safeVisited,
+        int depth
+    ) throws InterruptedException {
         checkInterrupted();
         if (action == null) {
             return false;
@@ -708,10 +1025,12 @@ public class SafeDocumentParser {
             return true; // Fail closed on true cyclic /Next or excessive chain depth!
         }
         try {
-            if (action.containsKey(COSName.JS)
-                    || action.containsKey(COSName.JAVA_SCRIPT)
-                    || action.containsKey(COSName.FS)
-                    || action.containsKey(COSName.EF)) {
+            if (
+                action.containsKey(COSName.JS) ||
+                action.containsKey(COSName.JAVA_SCRIPT) ||
+                action.containsKey(COSName.FS) ||
+                action.containsKey(COSName.EF)
+            ) {
                 return true;
             }
             String actionType = action.getNameAsString(COSName.S);
@@ -719,15 +1038,19 @@ public class SafeDocumentParser {
                 return true;
             }
             COSBase next = deref(action.getDictionaryObject(COSName.NEXT));
-            if (next instanceof COSDictionary nextDict
-                    && isDangerousAction(nextDict, activePath, safeVisited, depth + 1)) {
+            if (
+                next instanceof COSDictionary nextDict &&
+                isDangerousAction(nextDict, activePath, safeVisited, depth + 1)
+            ) {
                 return true;
             }
             if (next instanceof COSArray arr) {
                 for (int i = 0; i < arr.size(); i++) {
                     COSBase item = deref(arr.getObject(i));
-                    if (item instanceof COSDictionary d
-                            && isDangerousAction(d, activePath, safeVisited, depth + 1)) {
+                    if (
+                        item instanceof COSDictionary d &&
+                        isDangerousAction(d, activePath, safeVisited, depth + 1)
+                    ) {
                         return true;
                     }
                 }
@@ -763,7 +1086,7 @@ public class SafeDocumentParser {
     }
 
     private PageVisuals resourcesVisuals(PDResources resources, Set<COSBase> visited, int depth)
-            throws IOException, InterruptedException {
+        throws IOException, InterruptedException {
         checkInterrupted();
         if (resources == null || depth > MAX_RESOURCE_DEPTH) {
             return new PageVisuals(false, false);
@@ -796,7 +1119,8 @@ public class SafeDocumentParser {
         return new PageVisuals(hasRaster, hasGraphic);
     }
 
-    private PageVisuals scanContentStream(PDFStreamParser streamParser) throws IOException, InterruptedException {
+    private PageVisuals scanContentStream(PDFStreamParser streamParser)
+        throws IOException, InterruptedException {
         boolean hasRaster = false;
         boolean hasGraphic = false;
         int tokens = 0;
@@ -853,5 +1177,69 @@ public class SafeDocumentParser {
             }
         }
         return true;
+    }
+
+    private static void installHeadlessStandard14FontMapper() {
+        synchronized (FontMappers.class) {
+            FontMapper current = FontMappers.instance();
+            if (!(current instanceof HeadlessStandard14FontMapper)) {
+                FontMappers.set(new HeadlessStandard14FontMapper(current));
+            }
+        }
+    }
+
+    /**
+     * On headless Linux JVMs without system Helvetica/Arial fonts, PDFBox substitutes its bundled
+     * LiberationSans-Regular.ttf for PDF Standard-14 base fonts but marks the mapping as fallback,
+     * emitting repeated WARN logs during text extraction. Treating PDFBox's bundled substitute for
+     * Standard-14 fonts as intentional eliminates OS font dependence while preserving fallback
+     * warnings for non-Standard-14 fonts.
+     */
+    private static final class HeadlessStandard14FontMapper implements FontMapper {
+
+        private final FontMapper delegate;
+
+        private HeadlessStandard14FontMapper(FontMapper delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public FontMapping<TrueTypeFont> getTrueTypeFont(String baseFont, PDFontDescriptor fontDescriptor) {
+            FontMapping<TrueTypeFont> mapped = delegate.getTrueTypeFont(baseFont, fontDescriptor);
+            if (
+                mapped != null &&
+                mapped.isFallback() &&
+                mapped.getFont() != null &&
+                baseFont != null &&
+                Standard14Fonts.containsName(baseFont)
+            ) {
+                return new FontMapping<>(mapped.getFont(), false);
+            }
+            return mapped;
+        }
+
+        @Override
+        public FontMapping<FontBoxFont> getFontBoxFont(String baseFont, PDFontDescriptor fontDescriptor) {
+            FontMapping<FontBoxFont> mapped = delegate.getFontBoxFont(baseFont, fontDescriptor);
+            if (
+                mapped != null &&
+                mapped.isFallback() &&
+                mapped.getFont() != null &&
+                baseFont != null &&
+                Standard14Fonts.containsName(baseFont)
+            ) {
+                return new FontMapping<>(mapped.getFont(), false);
+            }
+            return mapped;
+        }
+
+        @Override
+        public CIDFontMapping getCIDFont(
+            String baseFont,
+            PDFontDescriptor fontDescriptor,
+            PDCIDSystemInfo cidSystemInfo
+        ) {
+            return delegate.getCIDFont(baseFont, fontDescriptor, cidSystemInfo);
+        }
     }
 }
