@@ -94,6 +94,9 @@
         <configuration>
           <argLine>"-javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${byte-buddy.version}/byte-buddy-agent-${byte-buddy.version}.jar"</argLine>
           <excludedGroups>${test.excludedGroups}</excludedGroups>
+          <systemPropertyVariables>
+            <spring.test.context.cache.maxSize>4</spring.test.context.cache.maxSize>
+          </systemPropertyVariables>
           <includes>
             <include>**/Test*.java</include>
             <include>**/*Test.java</include>
