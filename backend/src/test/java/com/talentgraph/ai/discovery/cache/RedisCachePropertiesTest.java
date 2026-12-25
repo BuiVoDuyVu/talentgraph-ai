@@ -44,6 +44,22 @@ class RedisCachePropertiesTest {
     }
 
     @Test
+    void sharedRedisCannotUsePerInstanceRandomKeysEvenInTest() {
+        var env = new MockEnvironment().withProperty("app.cache.redis.enabled", "true");
+        env.setActiveProfiles("test");
+        var config = new RedisCacheConfiguration();
+        assertThatThrownBy(() -> config.redisCacheKeys(env))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("Shared Redis requires a stable cache key");
+        env.setProperty("app.cache.hmac-key", java.util.UUID.randomUUID().toString());
+        var first = config.redisCacheKeys(env);
+        var second = config.redisCacheKeys(env);
+        assertThat(first.tag("tg:v1:rl", "login/synthetic")).isEqualTo(
+            second.tag("tg:v1:rl", "login/synthetic")
+        );
+    }
+
+    @Test
     void missingKeyRequiresOnlySafeProfiles() {
         var env = new MockEnvironment();
         var config = new RedisCacheConfiguration();

@@ -4,6 +4,7 @@ import static com.talentgraph.ai.identity.RoutePolicy.Guard.*;
 import static com.talentgraph.ai.shared.api.ApiErrorCode.*;
 
 import com.talentgraph.ai.shared.api.*;
+import com.talentgraph.ai.shared.web.ClientAddressResolver;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
@@ -33,6 +34,7 @@ class IdentitySecurity {
         IdentityService identity,
         RateLimits limits,
         RefreshCookie cookie,
+        ClientAddressResolver addresses,
         org.springframework.core.env.Environment env,
         @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors
     ) throws Exception {
@@ -72,6 +74,7 @@ class IdentitySecurity {
                             identity,
                             limits,
                             cookie,
+                            addresses,
                             uploadPerMin,
                             publicDemoReadOnly
                         );
@@ -145,15 +148,16 @@ class IdentitySecurity {
         IdentityService identity,
         RateLimits limits,
         RefreshCookie cookie,
+        ClientAddressResolver addresses,
         int uploadPerMin,
         boolean publicDemoReadOnly
     ) throws IOException {
         var guard = route == null ? null : route.guard();
-        String peer = req.getRemoteAddr();
+        String peer = addresses.clientAddress(req);
         if (
             guard == Public &&
             (path.equals("/api/v1/health") || path.equals("/api/v1/ready")) &&
-            Set.of("127.0.0.1", "::1", "0:0:0:0:0:0:0:1").contains(peer)
+            addresses.directLoopback(req)
         ) return;
         res.setHeader(HttpHeaders.CACHE_CONTROL, NO_STORE);
         String template = route == null ? path : route.template();

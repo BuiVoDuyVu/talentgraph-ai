@@ -3,6 +3,7 @@ package com.talentgraph.ai.discovery.cache;
 import io.lettuce.core.ClientOptions;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
+import io.lettuce.core.ScriptOutputType;
 import io.lettuce.core.SetArgs;
 import io.lettuce.core.SocketOptions;
 import io.lettuce.core.api.StatefulRedisConnection;
@@ -75,6 +76,24 @@ class RedisCacheStore implements AutoCloseable {
         } catch (RuntimeException failure) {
             nextReconnectNanos = nanoTime.getAsLong() + cooldown;
             throw failure;
+        }
+    }
+
+    long take(String script, String key, int capacity) {
+        return limiterCommands().eval(
+            script,
+            ScriptOutputType.INTEGER,
+            new String[] { key },
+            Integer.toString(capacity)
+        );
+    }
+
+    private RedisCommands<String, String> limiterCommands() {
+        var current = connection;
+        if (current != null && current.isOpen()) return current.sync();
+        // Coalesce cold starts so concurrent first requests do not get independent local quotas.
+        synchronized (this) {
+            return commands();
         }
     }
 

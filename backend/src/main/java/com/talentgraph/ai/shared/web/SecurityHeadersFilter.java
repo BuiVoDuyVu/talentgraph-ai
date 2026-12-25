@@ -10,16 +10,31 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class SecurityHeadersFilter extends OncePerRequestFilter {
+
+    private final ClientAddressResolver addresses;
+
+    public SecurityHeadersFilter(ClientAddressResolver addresses) {
+        this.addresses = addresses;
+    }
+
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-            throws ServletException, IOException {
+    protected void doFilterInternal(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        FilterChain chain
+    ) throws ServletException, IOException {
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader("X-Frame-Options", "DENY");
         response.setHeader("Referrer-Policy", "no-referrer");
+        response.setHeader("Content-Security-Policy", "default-src 'none'");
+        response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+        if (addresses.isSecureTransport(request)) response.setHeader(
+            "Strict-Transport-Security",
+            "max-age=31536000"
+        );
         chain.doFilter(request, response);
     }
 }

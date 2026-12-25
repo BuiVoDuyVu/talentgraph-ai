@@ -1,37 +1,66 @@
 package com.talentgraph.ai.identity;
 
-import java.security.*;
-import java.util.*;
-import java.nio.charset.StandardCharsets;
-import com.talentgraph.ai.shared.api.*;
+import com.talentgraph.ai.shared.api.ApiErrorCode;
+import com.talentgraph.ai.shared.api.ApiException;
+import com.talentgraph.ai.shared.ports.RateLimitStore;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.OptionalInt;
+import java.util.function.LongSupplier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
 class RateLimits {
-    private record Bucket(double tokens, long at) {}
-    // Access order lets idle expiry stop at the first active bucket.
-    private final LinkedHashMap<String,Bucket> buckets = new LinkedHashMap<>(128,0.75f,true);
-    private final byte[] salt = new byte[32];
-    RateLimits() { new SecureRandom().nextBytes(salt); }
 
-    void login(String name) {
-        try {
-            var md = MessageDigest.getInstance("SHA-256");
-            md.update(salt);
-            take("login/"+HexFormat.of().formatHex(md.digest(name.getBytes(StandardCharsets.UTF_8))),5);
-        } catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    private static final int MAX_BUCKETS = 16384;
+    private static final long IDLE_NANOS = Duration.ofMinutes(10).toNanos();
+    private static final long MINUTE_NANOS = Duration.ofMinutes(1).toNanos();
+
+    private record Bucket(double tokens, long at) {}
+
+    private final LinkedHashMap<String, Bucket> buckets = new LinkedHashMap<>(128, 0.75f, true);
+    private final RateLimitStore store;
+    private final LongSupplier clock;
+
+    @Autowired
+    RateLimits(RateLimitStore store) {
+        this(store, System::nanoTime);
     }
 
-    synchronized void take(String key, int capacity) {
-        long now = System.nanoTime();
-        while (!buckets.isEmpty() && now-buckets.firstEntry().getValue().at()>=600_000_000_000L) buckets.pollFirstEntry();
-        var old = buckets.get(key);
-        if (old==null && buckets.size()>=16384) throw new ApiException(ApiErrorCode.RATE_LIMITED,60);
-        double tokens = old==null ? capacity : Math.min(capacity,old.tokens()+(now-old.at())*capacity/60_000_000_000d);
-        if (tokens<1) {
-            buckets.put(key,new Bucket(tokens,now));
-            throw new ApiException(ApiErrorCode.RATE_LIMITED,(int)Math.ceil((1-tokens)*60/capacity));
-        }
-        buckets.put(key,new Bucket(tokens-1,now));
+    RateLimits(RateLimitStore store, LongSupplier clock) {
+        this.store = store;
+        this.clock = clock;
+    }
+
+    void login(String name) {
+        take("login/" + name, 5);
+    }
+
+    void take(String subject, int capacity) {
+        String key = store.opaqueKey(subject);
+        OptionalInt shared = store.retryAfter(key, capacity);
+        int retry = recordAttempt(key, capacity, shared);
+        if (retry > 0) throw new ApiException(ApiErrorCode.RATE_LIMITED, retry);
+    }
+
+    // Mirror this instance's traffic so losing Redis does not immediately refill its buckets.
+    private synchronized int recordAttempt(String key, int capacity, OptionalInt shared) {
+        long now = clock.getAsLong();
+        while (
+            !buckets.isEmpty() && now - buckets.firstEntry().getValue().at() >= IDLE_NANOS
+        ) buckets.pollFirstEntry();
+        Bucket old = buckets.get(key);
+        if (old == null && buckets.size() >= MAX_BUCKETS) return shared.orElse(60);
+        double available = old == null
+            ? capacity
+            : Math.min(capacity, old.tokens() + ((now - old.at()) * (double) capacity) / MINUTE_NANOS);
+        int retry = shared.orElseGet(() ->
+            available >= 1 ? 0 : (int) Math.ceil(((1 - available) * 60) / capacity)
+        );
+        double remaining = retry == 0 ? Math.max(0, available - 1) : available;
+        if (shared.isPresent() && retry > 0) remaining = 0;
+        buckets.put(key, new Bucket(remaining, now));
+        return retry;
     }
 }

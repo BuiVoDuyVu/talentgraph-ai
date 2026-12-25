@@ -24,6 +24,9 @@ class RedisCacheConfiguration {
         if (!raw.isEmpty()) return new RedisCacheKeyCodec(
             RedisCacheProperties.credential(raw).getBytes(StandardCharsets.UTF_8)
         );
+        if (env.getProperty("app.cache.redis.enabled", Boolean.class, false)) throw new IllegalStateException(
+            "Shared Redis requires a stable cache key"
+        );
         String[] active = env.getActiveProfiles();
         String[] profiles = active.length == 0 ? env.getDefaultProfiles() : active;
         if (
