@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.talentgraph.ai.administration.AdministrationService;
+import com.talentgraph.ai.administration.AuditTrailService;
 import com.talentgraph.ai.identity.ActorRole;
 import com.talentgraph.ai.identity.ActorView;
 import com.talentgraph.ai.identity.AdminPopulationGuard;
@@ -20,6 +21,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
@@ -31,7 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 @Tag("postgres-it")
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @ActiveProfiles("postgres-it")
 @ContextConfiguration(initializers = PostgresSchemaAndFlywayIT.TestDatabaseOnly.class)
 class CompanyAndJobIT {
@@ -47,6 +49,9 @@ class CompanyAndJobIT {
 
     @Autowired
     AdministrationService administrationService;
+
+    @Autowired
+    AuditTrailService auditTrail;
 
     @Autowired
     ObjectMapper json;
@@ -831,8 +836,9 @@ class CompanyAndJobIT {
             .andExpect(jsonPath("$.items[0].jobId").value(job2Id.toString()));
 
         // Verify redacted audit events recorded for JOB_SUPPRESSED and COMPANY_DISABLED.
+        String jobTargetToken = auditTrail.opaqueToken("JOB", job1Id);
         var supAuditPage = send(
-            get("/api/v1/admin/audit-events?action=JOB_SUPPRESSED").header(
+            get("/api/v1/admin/audit-events?action=JOB_SUPPRESSED&targetToken=" + jobTargetToken).header(
                 "Authorization",
                 "Bearer " + admin.token()
             )
@@ -842,11 +848,11 @@ class CompanyAndJobIT {
             .getResponse()
             .getContentAsString();
         assertThat(supAuditPage).contains(supAuditId.toString()).doesNotContain(job1Id.toString());
+        String companyTargetToken = auditTrail.opaqueToken("COMPANY", companyId);
         var disAuditPage = send(
-            get("/api/v1/admin/audit-events?action=COMPANY_DISABLED").header(
-                "Authorization",
-                "Bearer " + admin.token()
-            )
+            get(
+                "/api/v1/admin/audit-events?action=COMPANY_DISABLED&targetToken=" + companyTargetToken
+            ).header("Authorization", "Bearer " + admin.token())
         )
             .andExpect(status().isOk())
             .andReturn()

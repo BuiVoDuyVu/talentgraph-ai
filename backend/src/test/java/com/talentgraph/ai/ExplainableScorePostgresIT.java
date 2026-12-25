@@ -18,17 +18,20 @@ import com.talentgraph.ai.identity.AdminPopulationGuard;
 import com.talentgraph.ai.profiles.SyntheticProfileProvenance;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
@@ -46,7 +49,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 @Tag("postgres-it")
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @ActiveProfiles("postgres-it")
 @ContextConfiguration(initializers = PostgresSchemaAndFlywayIT.TestDatabaseOnly.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -79,34 +82,53 @@ class ExplainableScorePostgresIT {
     @Autowired
     SyntheticProfileProvenance provenance;
 
+    @Autowired
+    Flyway flyway;
+
     @MockitoSpyBean
     TieredAiProviderGateway provider;
 
     @MockitoSpyBean(name = "jdbcMatchingRepository")
     Object matchingRepository;
 
+    private final List<UUID> ownedAuditIds = new ArrayList<>();
     private final List<UUID> companies = new ArrayList<>();
     private final List<UUID> profileIds = new ArrayList<>();
     private final List<UUID> accountIds = new ArrayList<>();
 
     @AfterEach
-    void cleanup() {
-        for (UUID id : profileIds) {
-            db.update("DELETE FROM search_document WHERE profile_id = ?", id);
-            db.update("DELETE FROM profile_fact WHERE profile_id = ?", id);
-            db.update("DELETE FROM profile WHERE id = ?", id);
-        }
-        for (UUID id : companies) {
-            db.update(
-                "DELETE FROM search_document WHERE job_id IN (SELECT id FROM job WHERE company_id = ?)",
-                id
-            );
-            db.update("DELETE FROM job WHERE company_id = ?", id);
-            db.update("DELETE FROM company WHERE id = ?", id);
-        }
-        for (UUID id : accountIds) {
-            db.update("DELETE FROM session WHERE account_id = ?", id);
-            db.update("DELETE FROM account WHERE id = ?", id);
+    void cleanup() throws SQLException {
+        try {
+            if (!ownedAuditIds.isEmpty()) {
+                try (
+                    var conn = flyway.getConfiguration().getDataSource().getConnection();
+                    var ps = conn.prepareStatement("DELETE FROM audit_event WHERE id = ?")
+                ) {
+                    for (UUID auditId : ownedAuditIds) {
+                        ps.setObject(1, auditId);
+                        ps.executeUpdate();
+                    }
+                }
+            }
+            for (UUID id : profileIds) {
+                db.update("DELETE FROM search_document WHERE profile_id = ?", id);
+                db.update("DELETE FROM profile_fact WHERE profile_id = ?", id);
+                db.update("DELETE FROM profile WHERE id = ?", id);
+            }
+            for (UUID id : companies) {
+                db.update(
+                    "DELETE FROM search_document WHERE job_id IN (SELECT id FROM job WHERE company_id = ?)",
+                    id
+                );
+                db.update("DELETE FROM job WHERE company_id = ?", id);
+                db.update("DELETE FROM company WHERE id = ?", id);
+            }
+            for (UUID id : accountIds) {
+                db.update("DELETE FROM session WHERE account_id = ?", id);
+                db.update("DELETE FROM account WHERE id = ?", id);
+            }
+        } finally {
+            ownedAuditIds.clear();
         }
     }
 
@@ -370,11 +392,20 @@ class ExplainableScorePostgresIT {
         insertJobWithState(company, closedJob, "CLOSED", 1L, 1L, reqs);
         insertJobWithState(company, suppressedJob, "PUBLISHED", 1L, 1L, reqs);
         String adminToken = token("ADMIN");
-        send(
-            auth(post("/api/v1/admin/jobs/" + suppressedJob + "/suppression"), adminToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"expectedRevision\":1,\"contentRevision\":1,\"reasonCode\":\"POLICY_VIOLATION\"}")
-        ).andExpect(status().isOk());
+        var suppressed = json.readTree(
+            send(
+                auth(post("/api/v1/admin/jobs/" + suppressedJob + "/suppression"), adminToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"expectedRevision\":1,\"contentRevision\":1,\"reasonCode\":\"POLICY_VIOLATION\"}"
+                    )
+            )
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsByteArray()
+        );
+        ownedAuditIds.add(UUID.fromString(suppressed.required("auditId").asText()));
         insertJobWithState(disabledCompany, disabledCompanyJob, "PUBLISHED", 1L, 1L, reqs);
 
         for (UUID hidden : List.of(draftJob, closedJob, suppressedJob, disabledCompanyJob, missingJob)) {
