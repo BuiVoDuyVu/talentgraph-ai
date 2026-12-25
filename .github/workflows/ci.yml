@@ -158,6 +158,13 @@ jobs:
               if re.search(sensitive, text) or any(value in text for value in credentials):
                   raise SystemExit(f"Sensitive data found in {path.name}")
               if re.search(r"\[WARNING\]|\bWARN\s|\bwarning:", text, re.IGNORECASE):
+                  redact = r"(?i)(?:Bearer\s+\S+|(?:authorization|cookie|set-cookie|password|secret|token)\s*[:=]\s*\S+)|" + sensitive
+                  matches = [line for line in text.splitlines() if re.search(r"\[WARNING\]|\bWARN\s|\bwarning:", line, re.IGNORECASE)]
+                  for line in matches[:5]:
+                      safe = re.sub(redact, "[REDACTED]", line)
+                      for value in credentials:
+                          safe = safe.replace(value, "[REDACTED]")
+                      print(f"NFR-08 warning ({path.name}): {safe[:200]}", flush=True)
                   raise SystemExit(f"Unexpected build or runtime warning in {path.name}")
       - name: Remove private logs
         if: always()
