@@ -51,7 +51,7 @@ See the full methodology, query plan, and limitations in the [Local Benchmark Re
 - **Offline Evaluation Harness (`eval/`, held-out synthetic `10,000` profiles / `1,000` jobs / `300` CVs):**
   - Stage 1 CV Quality Gate avoided `40.00%` of modeled Stage 2 calls, blocked `14/14` held-out prompt-injection samples, and recorded `0/126` legitimate-CV false positives (two-sided 95% Clopper–Pearson upper bound `2.89%`).
   - Full offline BM25 + `eval-1` Hybrid RRF (`k=60`) reached Precision@10 `0.887500` vs. `0.081250` for the live-default mock embedding mirror (full breakdown in the [Offline Evaluation Report](docs/evaluation/EVALUATION-REPORT.md)).
-- **Automated Test Suite (local execution):** `653` backend unit/MockMvc tests, `129` live PostgreSQL 18 integration tests, `12` live Docker RabbitMQ tests, `8` live Docker Redis cache tests, `5` live Docker Redis security/rate-limit tests, and `75` frontend Vitest tests.
+- **Automated Test Suite (local execution):** `654` backend unit/MockMvc tests, `129` live PostgreSQL 18 integration tests, `12` live Docker RabbitMQ tests, `8` live Docker Redis cache tests, `5` live Docker Redis security/rate-limit tests, and `75` frontend Vitest tests.
 
 ---
 
